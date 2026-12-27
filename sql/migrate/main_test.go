@@ -89,3 +89,17 @@ func writeMigration(t *testing.T, root, name, body string) {
 		t.Fatalf("write migration: %v", err)
 	}
 }
+
+func TestCatalogRejectsChangedUnappliedSQL(t *testing.T) {
+	files, err := loadMigrations("../migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = verifyMigrations(files); err != nil {
+		t.Fatal(err)
+	}
+	files[len(files)-1].sql += "\nSELECT 1;"
+	if verifyMigrations(files) == nil {
+		t.Fatal("tampered new migration passed")
+	}
+}

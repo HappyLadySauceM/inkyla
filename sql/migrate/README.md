@@ -62,3 +62,11 @@ SQLite 连接层保留驱动的 context 接口，并在失败 COMMIT 后执行 R
 连接使用 [SQLite file URI](https://www.sqlite.org/uri.html) 对路径中的百分号、空格及井号转义，
 Windows 驱动器路径使用 `/X:/` 形式。双方言延迟所有权校验依据
 [SQLite 延迟外键](https://www.sqlite.org/foreignkeys.html#fk_deferred) 的提交行为验证。
+
+## V3 迁移清单
+
+在项目根目录运行 `go run ./tools/migrationhash` 核对两套 Atlas 清单。新增 SQL 后，先审查数字顺序、数据兼容性和恢复策略，再执行 `go run ./tools/migrationhash -write`。把 SQL 和对应的 `atlas.sum` 一并交付。PostgreSQL 的目录按数字编号跨领域排序，需使用项目命令生成清单。SQLite 清单统一使用 LF 换行。
+
+迁移程序用内嵌清单校验本次将执行的全部 SQL，再对照数据库中已应用的历史。未知记录、缺口、校验和不符都会停止迁移。不要通过重算清单覆盖已应用的变更。恢复旧实例时请使用与备份匹配的程序和密钥，在空环境核对后切换。
+
+V3 首次部署需要空库。SQLite 服务启动时拒绝直接迁移旧库，v2.7.0 的完整 SQLite 归档按[单向迁移说明](../../docs/backup-restore.md)导入新目录。PostgreSQL 迁移命令为新账本设置 baseline_major，以区分初始化中断和已有旧库。旧 PostgreSQL 库请保持原状，等待独立导入工具。

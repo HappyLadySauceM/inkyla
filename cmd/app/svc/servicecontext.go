@@ -128,7 +128,7 @@ func NewServiceContext(parent context.Context, cfg config.Config) (result *Servi
 		return nil, err
 	}
 	if cfg.Database.Driver == "sqlite" {
-		if err := sqlitemigrations.Apply(ctx, sqlDB); err != nil {
+		if err := sqlitemigrations.ApplyForStartup(ctx, sqlDB); err != nil {
 			return nil, err
 		}
 	}
