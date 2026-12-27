@@ -19,7 +19,11 @@ just build
 
 `just build` 先通过 `just binary` 编译 `linux/amd64` 的 `bin/inkyla`（保留 `bin/knowledge-core`），再构建 Next.js Standalone、组装生产依赖及版本清单，最后构建本地 Docker 镜像，默认名称为 `knowledge-core:<版本号>`。该流程不会创建 Git 标签，也不会推送镜像。
 
-## GitHub 发行
+## V3 发行边界
+
+V3 尚未发布。构建记录区分 Free 与 Pro。V3 只使用独立的 V3 源码历史和发行来源。切换到同版 Pro 需要经授权取得安装包，并校验签名、来源版别、目标版别、版本号及两套数据库清单。仅完成构建不能启用在线换包。V2 的发行记录、模板和恢复操作保留在私有存档，禁止跨代自动升级。参阅[备份与迁移](backup-restore.md)。
+
+## GitHub 发行（目标流程，尚未启用）
 
 - 官方正式版由维护者手动发行。公开仓库负责源码验证和 [Releases 分发](https://github.com/HappyLadySauceM/inkyla-v3/releases)。
 - 有效的应用、依赖或打包变更验证通过后，官方开发镜像更新 `edge`。仅修改文档不会发布。

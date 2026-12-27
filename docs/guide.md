@@ -107,7 +107,7 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 
 ## 单容器部署
 
-使用 1Panel v2 时，可从 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla/releases) 下载带 `-1panel.tar.gz` 后缀的本地应用包，按[安装指南](../deploy/1panel/README.md)配置网站地址和端口。
+V3 处于开发阶段。1Panel v2 使用独立的 [V3 本地应用](../deploy/1panel/README.md)。正式版发行后可从 [V3 下载页](https://github.com/HappyLadySauceM/inkyla-v3/releases) 下载带 `-1panel.tar.gz` 后缀的应用包。旧站请保留原程序和数据，在空环境验证[单向迁移](backup-restore.md)。
 
 组合镜像支持 Linux amd64。启动器在 3000 端口统一接收请求，Next.js 和 Go API 分别监听容器内的回环地址 3001 和 8081。对外配置 HTTPS 反向代理，保留原始 Host 和 Origin，转发到宿主机 `127.0.0.1:3000`。存活检查用 `/livez`，就绪检查用 `/readyz`。
 
@@ -117,13 +117,12 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 cp configs/config-example.yaml configs/config.yaml
 sudo install -d -m 0700 -o 10001 -g 10001 data backups
 export KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com
-export KC_TAG=v2.7.0
+export KC_TAG="$(go run ./tools/imageversion)"
+just --set image ghcr.io/happyladysaucem/inkyla-v3 build
 docker compose -f docker-compose.production.yaml up -d
 ```
 
-可将 `KC_TAG` 改为具体的稳定版本或使用默认的 `latest`。请在首次对外开放前完成改密。从 v1.0.0 迁入时需先停机备份，使用新版生产 Compose 和 v1.1.0 镜像首次启用托管启动器。之后可在后台「系统设置 → 系统更新」升级。重建时须保留版本卷，详见[更新与恢复](versioning.md)。
-
-从双容器迁入时，先在副本上检查数据路径、媒体目录及权限。停掉旧 Web 和 API 并备份后再切换，禁止新旧服务同时写入。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。使用 PostgreSQL 时保留原数据库连接并先执行迁移，外部 Redis 需显式配置驱动和地址。切换前确认网关只转发到组合容器入口。
+以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
 
 ## 构建
 
