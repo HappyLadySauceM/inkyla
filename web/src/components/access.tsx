@@ -1,4 +1,6 @@
 "use client";
+import { authError } from "./real/auth-language";
+import type { AuthKey, AuthMessages } from "@/lib/i18n/auth";
 import { DeskText } from "@/components/desk-heading";
 import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
 import { useRef, useState, useEffect } from "react";
@@ -28,12 +30,18 @@ export type Options = {
   verify: boolean;
   recovery: boolean;
 };
-export function ProviderName({ id }: { id: Provider }) {
+export function ProviderName({
+  id,
+  wechat,
+}: {
+  id: Provider;
+  wechat?: string;
+}) {
   const [name, Icon, color] = providers[id];
   return (
     <span className="inline-flex items-center gap-2">
       <Icon size={18} color={color} />
-      {name}
+      {id === "wechat" && wechat ? wechat : name}
     </span>
   );
 }
@@ -50,20 +58,22 @@ export async function authorize(
   window.location.assign(url);
 }
 export function LoginWays({
+  t,
   options,
   register,
 }: {
+  t: AuthMessages;
   options?: Options;
   register: boolean;
 }) {
-  const [note, set] = useState(""),
+  const [note, set] = useState<AuthKey | "">(""),
     [forgot, open] = useState(false),
     [busy, wait] = useState(false);
   return (
     <div className="space-y-3 text-sm">
       {options?.recovery && !register && (
         <button className="mt-4 text-primary" onClick={() => open(!forgot)}>
-          忘记密码？
+          {t.forgot}
         </button>
       )}
       {forgot && (
@@ -77,16 +87,16 @@ export function LoginWays({
                 method: "POST",
                 body: { email: new FormData(e.currentTarget).get("email") },
               });
-              set("如果该邮箱已验证，我们将发送密码重置链接。");
+              set("resetSent");
             } catch (e) {
-              set(message(e));
+              set(authError(e));
             } finally {
               wait(false);
             }
           }}
         >
           <label>
-            已验证的邮箱
+            {t.verifiedEmail}
             <input
               name="email"
               type="email"
@@ -94,13 +104,15 @@ export function LoginWays({
               className="mt-2 block w-full rounded-lg border bg-background p-2"
             />
           </label>
-          <Button disabled={busy}>发送重置链接</Button>
+          <Button className="whitespace-normal" disabled={busy}>
+            {t.sendReset}
+          </Button>
         </form>
       )}
       {!!options?.providers.length && (
         <>
           <p className="mt-5 border-t pt-4 text-center text-muted-foreground">
-            其他登录方式
+            {t.other}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {options.providers.map((id) => (
@@ -108,16 +120,16 @@ export function LoginWays({
                 key={id}
                 variant="outline"
                 onClick={() =>
-                  authorize(id, "login").catch((e) => set(message(e)))
+                  authorize(id, "login").catch((e) => set(authError(e)))
                 }
               >
-                <ProviderName id={id} />
+                <ProviderName wechat={t.wechat} id={id} />
               </Button>
             ))}
           </div>
         </>
       )}
-      {note && <p role="status">{note}</p>}
+      {note && <p role="status">{t[note]}</p>}
     </div>
   );
 }

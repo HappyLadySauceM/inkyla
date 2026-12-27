@@ -9,12 +9,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function ThemeToggle() {
+const defaults = {
+  toggle: "切换主题",
+  theme: "主题",
+  light: "浅色",
+  dark: "深色",
+  system: "跟随系统",
+};
+export function ThemeToggle({
+  labels = defaults,
+}: {
+  labels?: typeof defaults;
+}) {
   const { theme, setTheme } = useTheme();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="切换主题">
+        <Button variant="ghost" size="icon" aria-label={labels.toggle}>
           <Sun className="size-4 dark:hidden" />
           <Moon className="hidden size-4 dark:block" />
         </Button>
@@ -22,13 +33,13 @@ export function ThemeToggle() {
       <DropdownMenuContent
         align="end"
         className="theme-options"
-        aria-label="主题"
+        aria-label={labels.theme}
       >
         {(
           [
-            ["light", "浅色", Sun],
-            ["dark", "深色", Moon],
-            ["system", "跟随系统", Monitor],
+            ["light", labels.light, Sun],
+            ["dark", labels.dark, Moon],
+            ["system", labels.system, Monitor],
           ] as const
         ).map(([value, label, Icon]) => (
           <DropdownMenuItem

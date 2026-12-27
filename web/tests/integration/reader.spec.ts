@@ -87,6 +87,7 @@ test("读者资料隐私、后台管理与重置链接", async ({ page: p, brows
   await p.getByText("查看我的主页", { exact: false }).click();
   await expect(p.getByText("只给自己看的简介")).toBeVisible();
   const a = await browser.newPage({
+    locale: "zh-CN",
     ignoreHTTPSErrors: true,
     baseURL: new URL(p.url()).origin,
   });

@@ -377,6 +377,7 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
     "已保存",
   );
   const guest = await browser.newPage({
+    locale: "zh-CN",
     ignoreHTTPSErrors: true,
     baseURL: new URL(p.url()).origin,
     viewport: { width: 390, height: 844 },

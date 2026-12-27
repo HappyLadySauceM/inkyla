@@ -1,4 +1,7 @@
 "use client";
+import { useAuthLanguage, authError } from "./auth-language";
+import type { AuthKey } from "@/lib/i18n/auth";
+import type { Locale } from "@/lib/i18n/locale";
 import { LoginWays, type Options } from "../access";
 import { useData } from "../desk-data";
 import { useState, useEffect, type FormEvent } from "react";
@@ -8,7 +11,7 @@ import {
   destination as safeDestination,
 } from "@/lib/auth-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, APIError, message, clearCredentials } from "@/lib/api/client";
+import { api, APIError, clearCredentials } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
 import { SafeLink } from "../providers";
 import { Button } from "../ui/button";
@@ -18,11 +21,17 @@ import type { Site, User } from "@/lib/api/types";
 
 export function Login({
   destination = "/admin",
+  initial,
   register = false,
 }: {
   destination?: string;
+  initial: Locale;
   register?: boolean;
 }) {
+  const { t, menu, locale } = useAuthLanguage(
+    initial,
+    register ? "register" : "login",
+  );
   const site = useQuery({
     queryKey: ["site"],
     queryFn: ({ signal }) => api<Site>("/blog/site", { signal }),
@@ -32,7 +41,7 @@ export function Login({
   const registrationOpen =
     site.isSuccess && site.data?.registration_closed === false;
   const options = useData<Options>("/auth/options");
-  const [notice, inform] = useState(""),
+  const [notice, inform] = useState<AuthKey | "">(""),
     [retry, count] = useState(0);
   useEffect(() => {
     const status = new URLSearchParams(location.search).get("oauth");
@@ -40,10 +49,10 @@ export function Login({
       queueMicrotask(() =>
         inform(
           status === "link"
-            ? "此邮箱已有账号，请登录后在个人中心绑定。"
+            ? "linkAccount"
             : status === "closed"
-              ? "注册已关闭或账号存在冲突。"
-              : "授权未完成，请重新登录。",
+              ? "closedConflict"
+              : "oauthFailed",
         ),
       );
   }, []);
@@ -56,14 +65,14 @@ export function Login({
   const [visible, reveal] = useState(false);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
-    [error, setError] = useState(""),
+    [error, setError] = useState<AuthKey | "">(""),
     [pending, setPending] = useState(false);
   const client = useQueryClient();
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (pending || (register && !registrationOpen)) return;
     if (register && password !== confirm) {
-      setError("两次输入的密码不一致。");
+      setError("mismatch");
       return;
     }
     setPending(true);
@@ -76,7 +85,7 @@ export function Login({
           body: { username: username.trim(), email: email.trim(), password },
         });
         if (registration?.status === "pending") {
-          inform("请查收验证邮件，点击链接并确认注册密码后即可登录。");
+          inform("pendingEmail");
           return;
         }
       }
@@ -104,53 +113,57 @@ export function Login({
         e.message === "registration closed"
       ) {
         await site.refetch();
-        setError("站主已关闭注册。");
+        setError("closed");
         return;
       }
       if (e instanceof APIError && e.retryAfter) count(e.retryAfter);
       setError(
         register && e instanceof APIError && e.status === 409
-          ? "用户名或邮箱已被使用。"
+          ? "duplicate"
           : register && e instanceof APIError && e.status === 400
-            ? "请检查用户名和邮箱格式，避免使用常见密码或保留用户名。"
+            ? "invalid"
             : e instanceof APIError && e.status === 401
-              ? "用户名或邮箱与密码不匹配，请重新输入。"
-              : message(e),
+              ? "wrong"
+              : authError(e),
       );
     } finally {
       setPending(false);
     }
   }
   return (
-    <main className="auth-shell panel-content bg-[radial-gradient(ellipse_at_top,var(--muted),transparent_70%)] flex min-h-dvh flex-col items-center justify-center px-5 py-10 sm:py-16">
+    <main
+      lang={locale}
+      className="auth-shell panel-content bg-[radial-gradient(ellipse_at_top,var(--muted),transparent_70%)] flex min-h-dvh flex-col items-center justify-center px-5 py-10 sm:py-16"
+    >
       <div className="mb-8 flex w-full max-w-md items-center justify-between">
         <SafeLink href="/">
           <Brand />
         </SafeLink>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          {menu}
+          <ThemeToggle labels={t} />
+        </div>
       </div>
       <section className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-lg shadow-black/5 sm:p-10">
         <h1 className="text-2xl font-semibold tracking-tight">
-          {register ? "创建账号" : "登录"}
+          {register ? t.create : t.login}
         </h1>
         {register && !registrationOpen ? (
           <p role="status" className="mt-3 text-sm">
             {site.isPending
-              ? "正在确认注册状态…"
+              ? t.checking
               : site.isSuccess && site.data?.registration_closed === true
-                ? "站主已关闭注册。"
-                : "暂时无法确认注册状态，请稍后重试。"}
+                ? t.closed
+                : t.unavailable}
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <p className="mb-8 mt-3 text-sm leading-7 text-muted-foreground">
-              {register
-                ? "注册后可使用自己的昵称参与评论。"
-                : "使用用户名或邮箱登录 inkyla。"}
+              {register ? t.registerIntro : t.intro}
             </p>
             {register && (
               <label className="block">
-                用户名
+                {t.username}
                 <input
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
@@ -161,13 +174,12 @@ export function Login({
                   onChange={(e) => setUsername(e.target.value)}
                 />
                 <small className="text-muted-foreground">
-                  3–64
-                  位，使用英文字母、数字、点、短横线或下划线，首尾为字母或数字。
+                  {t.usernameRule}
                 </small>
               </label>
             )}
             <label className="block">
-              {register ? "邮箱" : "用户名或邮箱"}
+              {register ? t.email : t.identifier}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={register ? "email" : "text"}
@@ -179,7 +191,7 @@ export function Login({
               />
             </label>
             <label className="block">
-              密码
+              {t.password}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={visible ? "text" : "password"}
@@ -193,7 +205,7 @@ export function Login({
             </label>
             {register && (
               <label className="block">
-                确认密码
+                {t.confirm}
                 <input
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
@@ -203,7 +215,7 @@ export function Login({
                   onChange={(e) => setConfirm(e.target.value)}
                 />
                 <small className="text-muted-foreground">
-                  请使用 8–128 位非常见密码。
+                  {t.passwordRule}
                 </small>
               </label>
             )}
@@ -213,56 +225,66 @@ export function Login({
               aria-pressed={visible}
               onClick={() => reveal(!visible)}
             >
-              {visible ? "隐藏密码" : "显示密码"}
+              {visible ? t.hide : t.show}
             </button>
             {error && (
               <p role="alert" className="text-destructive">
-                {error}
+                {t[error]}
               </p>
             )}
-            <Button className="min-h-11 w-full" disabled={pending || retry > 0}>
+            <Button
+              className="min-h-11 w-full whitespace-normal"
+              disabled={pending || retry > 0}
+            >
               {retry > 0
-                ? retry + " 秒后重试"
+                ? t.retry.replace("{seconds}", retry.toLocaleString(locale))
                 : pending
-                  ? "请稍候…"
+                  ? t.wait
                   : register
                     ? options.data?.verify
-                      ? "发送注册验证邮件"
-                      : "注册并登录"
-                    : "登录"}
+                      ? t.sendVerify
+                      : t.registerLogin
+                    : t.login}
             </Button>
           </form>
         )}
         {notice && (
           <p role="status" className="mt-3 text-sm">
-            {notice}
+            {t[notice]}
           </p>
         )}
         {(!register || registrationOpen) && (
-          <LoginWays options={options.data} register={register} />
+          <LoginWays t={t} options={options.data} register={register} />
         )}
-        <div className="mt-6 flex items-center justify-between text-sm">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
           {register || registrationOpen ? (
             <SafeLink
               href={authPath(register ? "/login" : "/register", target)}
               className="text-primary"
             >
-              {register ? "已有账号，去登录" : "注册账号"}
+              {register ? t.existing : t.register}
             </SafeLink>
           ) : null}
           <SafeLink href="/" className="text-sm text-primary action-link">
-            返回博客首页
+            {t.home}
           </SafeLink>
         </div>
       </section>
     </main>
   );
 }
-export function ForcePasswordChange({ destination }: { destination?: string }) {
+export function ForcePasswordChange({
+  initial,
+  destination,
+}: {
+  initial: Locale;
+  destination?: string;
+}) {
+  const { t, menu, locale } = useAuthLanguage(initial, "change");
   const [current, setCurrent] = useState(""),
     [next, setNext] = useState(""),
     [confirm, setConfirm] = useState(""),
-    [error, setError] = useState(""),
+    [error, setError] = useState<AuthKey | "">(""),
     [pending, setPending] = useState(false);
   const session = useSession(),
     client = useQueryClient();
@@ -270,7 +292,7 @@ export function ForcePasswordChange({ destination }: { destination?: string }) {
     event.preventDefault();
     if (pending) return;
     if (next !== confirm) {
-      setError("两次输入的新密码不一致。");
+      setError("mismatch");
       return;
     }
     setPending(true);
@@ -286,44 +308,49 @@ export function ForcePasswordChange({ destination }: { destination?: string }) {
       await client.invalidateQueries({ queryKey: ["session"] });
       window.location.replace(safeDestination(destination));
     } catch (e) {
-      setError(message(e));
+      setError(authError(e));
     } finally {
       setPending(false);
     }
   }
   return (
-    <main className="auth-shell panel-content mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-5 py-12">
+    <main
+      lang={locale}
+      className="auth-shell panel-content mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-5 py-12"
+    >
       <div className="mb-8 flex items-center justify-between">
         <SafeLink href="/">
           <Brand />
         </SafeLink>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          {menu}
+          <ThemeToggle labels={t} />
+        </div>
       </div>
       <section className="space-y-6 rounded-lg border bg-card p-6 sm:p-8">
         <div>
-          <h1 className="text-2xl font-semibold">修改账号密码</h1>
+          <h1 className="text-2xl font-semibold">{t.change}</h1>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            首次登录需要设置新的密码，新密码为 8–128
-            个字符。修改后请牢记新密码。
+            {t.changeIntro}
           </p>
         </div>
         {session.isPending ? (
-          <p role="status">正在读取会话…</p>
+          <p role="status">{t.loading}</p>
         ) : session.error ? (
-          <p role="alert">{message(session.error)}</p>
+          <p role="alert">{t[authError(session.error)]}</p>
         ) : !session.data ? (
           <SafeLink href="/login?next=%2Fforce-password-change">
-            先登录需要修改密码的账号
+            {t.signInFirst}
           </SafeLink>
         ) : !session.data.must_change_password ? (
           <p role="status">
-            当前账号无需修改密码。
-            <SafeLink href="/admin">进入后台</SafeLink>
+            {t.unchanged}
+            <SafeLink href="/admin">{t.admin}</SafeLink>
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <label className="block">
-              当前密码
+              {t.current}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -334,7 +361,7 @@ export function ForcePasswordChange({ destination }: { destination?: string }) {
               />
             </label>
             <label className="block">
-              新密码
+              {t.newPassword}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -347,7 +374,7 @@ export function ForcePasswordChange({ destination }: { destination?: string }) {
               />
             </label>
             <label className="block">
-              确认新密码
+              {t.confirmNew}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -359,11 +386,14 @@ export function ForcePasswordChange({ destination }: { destination?: string }) {
             </label>
             {error && (
               <p role="alert" className="text-destructive">
-                {error}
+                {t[error]}
               </p>
             )}
-            <Button className="min-h-11 w-full" disabled={pending}>
-              {pending ? "正在保存…" : "保存新密码"}
+            <Button
+              className="min-h-11 w-full whitespace-normal"
+              disabled={pending}
+            >
+              {pending ? t.saving : t.save}
             </Button>
           </form>
         )}

@@ -9,6 +9,7 @@ export default defineConfig({
   expect: { timeout: 10000 },
   reporter: "list",
   use: {
+    locale: "zh-CN",
     baseURL: `https://localhost:${port}`,
     ignoreHTTPSErrors: true,
     trace: "retain-on-failure",

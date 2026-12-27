@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { authLocale, authMetadata } from "@/lib/i18n/auth-server";
 import { Login } from "@/components/real/auth";
-export const metadata: Metadata = {
-  title: "登录",
-  robots: { index: false, follow: false },
-};
+
+export async function generateMetadata() {
+  return authMetadata("login");
+}
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
   const params = await searchParams;
-  return <Login destination={params.next} />;
+  return <Login initial={await authLocale()} destination={params.next} />;
 }
