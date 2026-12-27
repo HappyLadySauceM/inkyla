@@ -12,6 +12,15 @@ import (
 	idinfra "github.com/HappyLadySauceM/inkyla/internal/identity/infrastructure"
 )
 
+func agentStore(t *testing.T, f *fixture) infra.Store {
+	t.Helper()
+	pool, err := f.db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return infra.NewStore(pool, f.db.Name())
+}
+
 func TestAgentAccessAndLimits(t *testing.T) {
 	for _, db := range []string{"sqlite", "postgres"} {
 		t.Run(db, func(t *testing.T) {
@@ -72,7 +81,7 @@ func TestAgentAccessAndLimits(t *testing.T) {
 			if _, e = access.Verify(ctx, next); e == nil {
 				t.Fatal("revoked token still accepted")
 			}
-			store := infra.Store{DB: f.db}
+			store := agentStore(t, f)
 			s := ai.New(store, infra.NewProvider(base64.StdEncoding.EncodeToString(make([]byte, 32))))
 			view, e := s.Config(ctx)
 			if e != nil || view.Chat || view.HasKey {
@@ -101,7 +110,7 @@ func TestCallMetricsStorage(t *testing.T) {
 	for _, db := range []string{"sqlite", "postgres"} {
 		t.Run(db, func(t *testing.T) {
 			f := organizationFixture(t, db)
-			models := infra.Store{DB: f.db}
+			models := agentStore(t, f)
 			tools := idinfra.MCPStore{DB: f.db}
 			now := time.Now().UTC()
 			start := now.Unix()
