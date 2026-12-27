@@ -77,3 +77,43 @@ test("语言切换不消耗邮件令牌，错误提示随选择即时变化", as
   await expect(page).toHaveURL(/verify-email\?token=example$/);
   await expect(page.getByRole("heading")).toHaveText("Verificar e-mail");
 });
+
+test("注册验证和找回密码使用提交时选择的语言", async ({ page }) => {
+  await page.route("**/api/v1/auth/options", (route) =>
+    route.fulfill({
+      json: {
+        data: { mail: true, verify: true, recovery: true, providers: [] },
+      },
+    }),
+  );
+  const languages: string[] = [];
+  for (const path of ["register", "password/forgot"]) {
+    await page.route("**/api/v1/auth/" + path, (route) => {
+      languages.push(route.request().postDataJSON().locale);
+      return route.fulfill({
+        json: {
+          data: { status: path === "register" ? "pending" : "accepted" },
+        },
+      });
+    });
+  }
+  await page.goto("/register");
+  await page.getByRole("combobox").selectOption("de");
+  await page.locator("input[autocomplete=username]").fill("testreader");
+  await page.locator("input[type=email]").fill("test@example.test");
+  for (const field of await page.locator("input[type=password]").all())
+    await field.fill("Only-for-isolated-tests-2026");
+  await page
+    .getByRole("button", { name: "Bestätigungs-E-Mail senden" })
+    .click();
+  await expect(page.getByText(/Öffne den Link/)).toBeVisible();
+  await page.goto("/login");
+  await page.getByRole("combobox").selectOption("es");
+  await page.getByRole("button", { name: "¿Olvidaste tu contraseña?" }).click();
+  await page.locator("input[type=email]").fill("test@example.test");
+  await page
+    .getByRole("button", { name: "Enviar enlace de recuperación" })
+    .click();
+  await expect(page.getByText(/Si el correo está verificado/)).toBeVisible();
+  expect(languages).toEqual(["de", "es"]);
+});

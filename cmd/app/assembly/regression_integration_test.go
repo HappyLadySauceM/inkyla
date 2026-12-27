@@ -163,7 +163,7 @@ func TestPasswordResetTokenHasOneWinner(t *testing.T) {
 			f := organizationFixture(t, backend)
 			a := f.account(t, "reset@example.com")
 			old := f.login(t, a)
-			if e := f.identity.RequestPasswordReset(f.ctx, string(a.Snapshot().Email)); e != nil {
+			if e := f.identity.RequestPasswordReset(f.ctx, identity.RequestPasswordResetCommand{Email: string(a.Snapshot().Email)}); e != nil {
 				t.Fatal(e)
 			}
 			raw := f.mail.token(t)
@@ -428,7 +428,7 @@ func TestReaderVerificationAndReset(t *testing.T) {
 			s, e := identity.New(identity.Dependencies{Accounts: f.ids, Profiles: f.ids, Sessions: f.ids, Tokens: f.ids, Security: f.ids, Flows: f.ids, Access: &identity.AccessConfig{Mail: m, RegistrationOpen: func(context.Context) (bool, error) { return true, nil }}, Work: assembly.NewIdentityWork(f.db, nil), Passwords: passwordStub{}, EmailPreparer: f.mail}, "https://example.com", 30*time.Minute, 24*time.Hour)
 			check(e)
 			owner := string(f.account(t, idomain.BootstrapEmail).Snapshot().ID)
-			check(s.VerifyAddress(f.ctx, owner, "real-owner@example.org", "", ""))
+			check(s.VerifyAddress(f.ctx, identity.VerifyAddressCommand{UserID: owner, Email: "real-owner@example.org"}))
 			verify := f.mail.token(t)
 			if e = s.ConfirmAddress(f.ctx, verify, "", ""); !errors.Is(e, identity.ErrInvalidToken) {
 				t.Fatal("missing user accepted", e)
@@ -441,7 +441,10 @@ func TestReaderVerificationAndReset(t *testing.T) {
 			}
 			const email = "new-reader@example.org"
 			const pass = "Secret-1234-demo"
-			check(s.VerifyAddress(f.ctx, "", email, "new-reader", pass))
+			check(s.VerifyAddress(f.ctx, identity.VerifyAddressCommand{Email: email, Username: "new-reader", Password: pass, Locale: "zh-TW"}))
+			if f.mail.commands[len(f.mail.commands)-1].Locale != "zh-TW" {
+				t.Fatal("registration language lost")
+			}
 			if _, e = f.ids.AccountByEmail(f.ctx, email); !errors.Is(e, identity.ErrNotFound) {
 				t.Fatal("account created before verification")
 			}
@@ -458,7 +461,7 @@ func TestReaderVerificationAndReset(t *testing.T) {
 			if u.User.EmailVerifiedAt == nil {
 				t.Fatal("missing verification")
 			}
-			check(s.RequestPasswordReset(f.ctx, email))
+			check(s.RequestPasswordReset(f.ctx, identity.RequestPasswordResetCommand{Email: email}))
 			check(s.ResetPassword(f.ctx, identity.ResetPasswordCommand{Token: f.mail.token(t), Password: "Changed-pass#2026"}))
 			if _, _, e = s.Authenticate(f.ctx, u.SessionToken); e == nil {
 				t.Fatal("old session survived reset")

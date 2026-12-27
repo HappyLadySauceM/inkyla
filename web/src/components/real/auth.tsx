@@ -82,7 +82,12 @@ export function Login({
       if (register) {
         const registration = await api<{ status: string }>("/auth/register", {
           method: "POST",
-          body: { username: username.trim(), email: email.trim(), password },
+          body: {
+            username: username.trim(),
+            email: email.trim(),
+            password,
+            locale,
+          },
         });
         if (registration?.status === "pending") {
           inform("pendingEmail");
@@ -254,7 +259,12 @@ export function Login({
           </p>
         )}
         {(!register || registrationOpen) && (
-          <LoginWays t={t} options={options.data} register={register} />
+          <LoginWays
+            locale={locale}
+            t={t}
+            options={options.data}
+            register={register}
+          />
         )}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
           {register || registrationOpen ? (

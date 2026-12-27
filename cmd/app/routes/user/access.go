@@ -92,7 +92,7 @@ func accessRoutes(public, auth *gin.RouterGroup, s *id.Service, owners *org.Serv
 			fail(c, id.ErrReauthenticationRequired)
 			return
 		}
-		common.Result(c, fail, nil, s.VerifyAddress(c.Request.Context(), current.UserID, in.Email, "", ""))
+		common.Result(c, fail, nil, s.VerifyAddress(c.Request.Context(), id.VerifyAddressCommand{UserID: current.UserID, Email: in.Email, Locale: in.Locale}))
 	})
 	public.POST("/auth/email/confirm", l.RateLimit("identity-reset-complete", 20, time.Hour, nil), func(c *gin.Context) {
 		var in v1.EmailConfirmationRequest

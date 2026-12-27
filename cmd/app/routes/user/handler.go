@@ -55,7 +55,7 @@ func Register(engine *gin.Engine, service *identity.Service, limiter *middleware
 				return
 			}
 			if m.Verify {
-				if e = service.VerifyAddress(c.Request.Context(), "", in.Email, in.Username, in.Password); e != nil {
+				if e = service.VerifyAddress(c.Request.Context(), identity.VerifyAddressCommand{Email: in.Email, Username: in.Username, Password: in.Password, Locale: in.Locale}); e != nil {
 					fail(c, e)
 					return
 				}
@@ -110,7 +110,7 @@ func Register(engine *gin.Engine, service *identity.Service, limiter *middleware
 				return
 			}
 		}
-		if err := service.RequestPasswordReset(c.Request.Context(), in.Email); err != nil {
+		if err := service.RequestPasswordReset(c.Request.Context(), identity.RequestPasswordResetCommand{Email: in.Email, Locale: in.Locale}); err != nil {
 			fail(c, err)
 			return
 		}

@@ -218,14 +218,14 @@ func TestPrepareReportsInvalidRenderedBodySeparatelyFromCommandErrors(t *testing
 		Variables:   map[string]string{"action_url": "https://app.example.com/account?event=login"},
 		AvailableAt: now, ExpiresAt: now.Add(time.Hour),
 	}
-	definition := service.templates[command.Template]
+	definition := service.templates["zh-CN"][command.Template]
 	definition.body = template.Must(template.New("empty").Parse(""))
-	service.templates[command.Template] = definition
+	service.templates["zh-CN"][command.Template] = definition
 	if _, err := service.Prepare(context.Background(), command); !errors.Is(err, ErrInvalidRenderedBody) {
 		t.Fatalf("empty rendered body error = %v, want %v", err, ErrInvalidRenderedBody)
 	}
 	definition.body = template.Must(template.New("oversized").Parse(strings.Repeat("x", maxEmailBodyBytes+1)))
-	service.templates[command.Template] = definition
+	service.templates["zh-CN"][command.Template] = definition
 	if _, err := service.Prepare(context.Background(), command); !errors.Is(err, ErrInvalidRenderedBody) {
 		t.Fatalf("oversized rendered body error = %v, want %v", err, ErrInvalidRenderedBody)
 	}

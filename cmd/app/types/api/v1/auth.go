@@ -3,7 +3,8 @@
 package v1
 
 type EmailRequest struct {
-	Email string `json:"email" binding:"required,max=254"`
+	Locale string `json:"locale,omitempty" binding:"omitempty,oneof=zh-CN zh-TW en ja ko fr de es pt ru"`
+	Email  string `json:"email" binding:"required,max=254"`
 }
 
 type LoginRequest struct {
@@ -63,6 +64,7 @@ type MessageResponse struct {
 }
 
 type ReaderRegistrationRequest struct {
+	Locale   string `json:"locale,omitempty" binding:"omitempty,oneof=zh-CN zh-TW en ja ko fr de es pt ru"`
 	Username string `json:"username"`
 	Email    string `json:"email"`
 	Password string `json:"password"`

@@ -8578,6 +8578,21 @@ const docTemplate = `{
                 "email": {
                     "type": "string",
                     "maxLength": 254
+                },
+                "locale": {
+                    "type": "string",
+                    "enum": [
+                        "zh-CN",
+                        "zh-TW",
+                        "en",
+                        "ja",
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "pt",
+                        "ru"
+                    ]
                 }
             }
         },
@@ -9527,6 +9542,21 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string"
+                },
+                "locale": {
+                    "type": "string",
+                    "enum": [
+                        "zh-CN",
+                        "zh-TW",
+                        "en",
+                        "ja",
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "pt",
+                        "ru"
+                    ]
                 },
                 "password": {
                     "type": "string"

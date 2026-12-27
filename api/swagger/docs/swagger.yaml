@@ -662,6 +662,19 @@ definitions:
       email:
         maxLength: 254
         type: string
+      locale:
+        enum:
+        - zh-CN
+        - zh-TW
+        - en
+        - ja
+        - ko
+        - fr
+        - de
+        - es
+        - pt
+        - ru
+        type: string
     required:
     - email
     type: object
@@ -1289,6 +1302,19 @@ definitions:
   v1.ReaderRegistrationRequest:
     properties:
       email:
+        type: string
+      locale:
+        enum:
+        - zh-CN
+        - zh-TW
+        - en
+        - ja
+        - ko
+        - fr
+        - de
+        - es
+        - pt
+        - ru
         type: string
       password:
         type: string

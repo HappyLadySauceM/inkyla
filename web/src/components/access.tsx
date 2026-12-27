@@ -1,5 +1,6 @@
 "use client";
 import { authError } from "./real/auth-language";
+import type { Locale } from "@/lib/i18n/locale";
 import type { AuthKey, AuthMessages } from "@/lib/i18n/auth";
 import { DeskText } from "@/components/desk-heading";
 import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
@@ -58,10 +59,12 @@ export async function authorize(
   window.location.assign(url);
 }
 export function LoginWays({
+  locale,
   t,
   options,
   register,
 }: {
+  locale: Locale;
   t: AuthMessages;
   options?: Options;
   register: boolean;
@@ -85,7 +88,10 @@ export function LoginWays({
             try {
               await api("/auth/password/forgot", {
                 method: "POST",
-                body: { email: new FormData(e.currentTarget).get("email") },
+                body: {
+                  locale,
+                  email: new FormData(e.currentTarget).get("email"),
+                },
               });
               set("resetSent");
             } catch (e) {

@@ -544,10 +544,10 @@ func TestPasswordResetPreparesResetNotification(t *testing.T) {
 	r := &registrationStoreStub{account: a}
 	p := &emailPreparerStub{}
 	s := testService(t, r, p, nil)
-	if e := s.RequestPasswordReset(context.Background(), "Alice@example.com"); e != nil {
+	if e := s.RequestPasswordReset(context.Background(), RequestPasswordResetCommand{Email: "Alice@example.com", Locale: "ko"}); e != nil {
 		t.Fatal(e)
 	}
-	if digest(tokenFromURL(t, p.command.Variables["action_url"])) != string(r.token.Snapshot().Hash) || p.command.Template != notification.TemplatePasswordReset {
+	if digest(tokenFromURL(t, p.command.Variables["action_url"])) != string(r.token.Snapshot().Hash) || p.command.Template != notification.TemplatePasswordReset || p.command.Locale != "ko" {
 		t.Fatal("reset handoff mismatch")
 	}
 }

@@ -240,7 +240,12 @@ type pendingReader struct {
 	Version        int64
 }
 
-func (s *Service) VerifyAddress(ctx context.Context, uid, email, username, password string) error {
+type VerifyAddressCommand struct {
+	UserID, Email, Username, Password, Locale string
+}
+
+func (s *Service) VerifyAddress(ctx context.Context, cmd VerifyAddressCommand) error {
+	uid, email, username, password := cmd.UserID, cmd.Email, cmd.Username, cmd.Password
 	cfg, e := s.Mail().Settings(ctx)
 	if e != nil || !cfg.Enabled || uid == "" && !cfg.Verify {
 		return ErrUnavailable
@@ -283,7 +288,7 @@ func (s *Service) VerifyAddress(ctx context.Context, uid, email, username, passw
 	}
 	now := time.Now().UTC()
 	end := now.Add(verificationTTL)
-	msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Template: n.TemplateEmailVerification, Recipient: string(addr), AvailableAt: now, ExpiresAt: end, Variables: map[string]string{"action_url": s.webURL + "/verify-email?token=" + raw}})
+	msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Locale: cmd.Locale, Template: n.TemplateEmailVerification, Recipient: string(addr), AvailableAt: now, ExpiresAt: end, Variables: map[string]string{"action_url": s.webURL + "/verify-email?token=" + raw}})
 	if e != nil {
 		return ErrUnavailable
 	}
