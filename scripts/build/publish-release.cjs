@@ -5,9 +5,12 @@ const assert = require("node:assert/strict");
 // Keep the release in draft until every asset has been uploaded intact.
 // 在全部附件完整上传之前保持发行版为草稿。
 module.exports = async ({ github, context }) => {
-  const { version, commit, archive, notes, sha256 } = JSON.parse(
+  const { version, commit, archive, notes, sha256, edition, from_edition } = JSON.parse(
     readFileSync("dist/manifest.json"),
   );
+  assert.equal(edition, "free");
+  assert.equal(from_edition, "free");
+  assert.equal(context.repo.repo, "inkyla-v3");
   assert.equal(context.ref, "refs/heads/main");
   assert.equal(version, process.env.RELEASE_VERSION);
   const prerelease = version.includes("-rc.");

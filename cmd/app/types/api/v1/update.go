@@ -29,6 +29,8 @@ type ReleaseMigrations struct {
 }
 
 type ReleaseResponse struct {
+	FromEdition        string            `json:"from_edition,omitempty"`
+	Edition            string            `json:"edition,omitempty"`
 	ManifestSHA256     string            `json:"manifest_sha256"`
 	RollbackCompatible bool              `json:"rollback_compatible"`
 	Migrations         ReleaseMigrations `json:"migrations"`

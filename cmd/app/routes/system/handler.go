@@ -98,7 +98,7 @@ func readinessHandler(checker ReadinessChecker, ready *atomic.Bool, timeout time
 func versionHandler(c *gin.Context) {
 	info := version.Current()
 	common.Success(c, v1.VersionResponse{
-		Name: info.Name, Version: info.Version, Commit: info.Commit, BuildDate: info.BuildDate, GoVersion: info.GoVersion,
+		Name: info.Name, Version: info.Version, Edition: info.Edition, Commit: info.Commit, BuildDate: info.BuildDate, GoVersion: info.GoVersion,
 	})
 }
 
@@ -148,7 +148,7 @@ func releaseResponse(v *version.Release) *v1.ReleaseResponse {
 	}
 	out := &v1.ReleaseResponse{
 		ManifestSHA256: v.ManifestSHA256, RollbackCompatible: v.RollbackCompatible,
-		SourceBranch: v.SourceBranch, Version: v.Version, Commit: v.Commit, PublishedAt: v.PublishedAt,
+		FromEdition: v.FromEdition, Edition: v.Edition, SourceBranch: v.SourceBranch, Version: v.Version, Commit: v.Commit, PublishedAt: v.PublishedAt,
 		Notes: v.Notes, Platform: v.Platform, Runtime: v.Runtime, MinLauncher: v.MinLauncher,
 		MinVersion: v.MinVersion, Archive: v.Archive, Size: v.Size, SHA256: v.SHA256,
 	}

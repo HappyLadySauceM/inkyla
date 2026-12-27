@@ -2,13 +2,15 @@
 
 # inkyla
 
+> V3 正在开发，尚未发行。请在独立的空目录中测试，勿直接挂载 V2 数据卷。
+
 **AI 原生的博客管理系统，从写文章到设计页面、维护站点，都能交给你的 Agent。**
 
 通过 MCP 连接你常用的 AI Agent，用自然语言整理草稿、设计独立页面、调整导航和管理评论。<br>
 博客部署在自己的服务器上，由你决定每个 Agent 能看什么、改什么、发布什么。
 
-[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla/stargazers)
-[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla?style=flat-square)](https://github.com/HappyLadySauceM/inkyla/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla-v3?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla-v3/stargazers)
+[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla-v3?style=flat-square)](https://github.com/HappyLadySauceM/inkyla-v3/releases)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](#快速安装)
 [![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-087E73?style=flat-square)](#连接-agent)
 
@@ -88,7 +90,7 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 **1. 启动博客。** 在持久化磁盘上首次安装，将示例域名换成你的 HTTPS 地址，末尾不加斜杠。
 
 ```bash
-git clone --depth 1 https://github.com/HappyLadySauceM/inkyla.git inkyla
+git clone --depth 1 https://github.com/HappyLadySauceM/inkyla-v3.git inkyla
 cd inkyla
 cp configs/config-example.yaml configs/config.yaml
 sudo install -d -m 0700 -o 10001 -g 10001 data backups
@@ -102,7 +104,7 @@ docker compose -f docker-compose.production.yaml up -d --pull always
 
 新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有站点请沿用原安装目录、Compose 项目名和数据卷。
 
-默认拉取 `ghcr.io/happyladysaucem/inkyla:latest`。要固定本版，可在首次启动前将 `KC_TAG=v2.7.0` 写入 `.env`。已有站点请先阅读 [v2.7.0 升级说明](docs/releases/v2.7.0.md)。
+此分支的部署模板预留了独立的 V3 镜像地址。测试前请先在本地构建相应镜像。V2 站点请保留原程序及完整数据，参阅[迁移说明](docs/versioning.md)。
 
 其他方式可参阅 [1Panel 安装](deploy/1panel/README.md)、[源码启动](docs/guide.md#本地开发)和[已有站点升级](docs/versioning.md)。
 

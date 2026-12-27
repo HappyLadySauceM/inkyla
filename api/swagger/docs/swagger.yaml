@@ -1331,6 +1331,10 @@ definitions:
         type: string
       commit:
         type: string
+      edition:
+        type: string
+      from_edition:
+        type: string
       manifest_sha256:
         type: string
       migrations:
@@ -1910,6 +1914,8 @@ definitions:
       build_date:
         type: string
       commit:
+        type: string
+      edition:
         type: string
       go_version:
         type: string

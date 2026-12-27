@@ -4,9 +4,14 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/version"
@@ -136,5 +141,113 @@ func TestManagedBuildExecutables(t *testing.T) {
 	}
 	if _, err := readBuild(dir); err == nil {
 		t.Fatal("ignored an invalid new entry point")
+	}
+}
+
+func TestV3PanelBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		source  string
+		edition string
+		target  string
+		want    bool
+	}{
+		{"v2.7.0", "", "v3.0.0", false},
+		{"v2.7.0", "", "v2.7.0", false},
+		{"v3.0.0", "free", "v3.0.0", false},
+		{"v3.0.0", "pro", "v3.0.1", true},
+		{"v3.0.1", "pro", "v3.0.0", false},
+	} {
+		j := journal{Build: buildInfo{Version: tc.source, Edition: tc.edition}}
+		if j.needsPanelImage(tc.target) != tc.want {
+			t.Fatalf("panel image decision %+v", tc)
+		}
+		job := version.Job{Actor: "1panel", From: tc.source, Target: version.Target{Version: tc.target}}
+		next := buildInfo{Version: tc.target, Edition: tc.edition}
+		if validCandidate(j.Build, next, job) != tc.want {
+			t.Fatalf("recovery accepted wrong version %+v", tc)
+		}
+		next.Edition = "free"
+		if tc.edition == "free" {
+			next.Edition = "pro"
+		}
+		if validCandidate(j.Build, next, job) {
+			t.Fatalf("panel changed editions %+v", tc)
+		}
+	}
+}
+
+func TestValidateEditionPackage(t *testing.T) {
+	const sql = "SELECT 1;\n"
+	checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(sql)))
+	active := buildInfo{Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)}
+	candidate := buildInfo{Version: active.Version, Edition: "pro", Commit: strings.Repeat("2", 40)}
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	build := func(info buildInfo) string {
+		dir := t.TempDir()
+		meta, err := json.Marshal(info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{"/manifest.json", "/web/public/build-info.json", "/web/server.js", "/api/inkyla"} {
+			write(dir+f, string(meta))
+		}
+		write(dir+"/sql/sqlite/001.sql", sql)
+		write(dir+"/sql/migrations/core/001.sql", sql)
+		return dir
+	}
+	old := build(active)
+	for _, tc := range []struct {
+		name   string
+		change func(string, *version.Release)
+	}{
+		{"valid", nil},
+		{"unsigned build edition", func(dir string, _ *version.Release) {
+			meta, _ := json.Marshal(buildInfo{Version: candidate.Version, Commit: candidate.Commit})
+			write(dir+"/manifest.json", string(meta))
+			write(dir+"/web/public/build-info.json", string(meta))
+		}},
+		{"web edition", func(dir string, _ *version.Release) {
+			info := candidate
+			info.Edition = "free"
+			meta, _ := json.Marshal(info)
+			write(dir+"/web/public/build-info.json", string(meta))
+		}},
+		{"wrong source edition", func(_ string, r *version.Release) { r.FromEdition = "pro" }},
+		{"wrong target edition", func(_ string, r *version.Release) { r.Edition = "free" }},
+		{"wrong commit", func(_ string, r *version.Release) { r.Commit = active.Commit }},
+		{"non-reversible", func(_ string, r *version.Release) { r.RollbackCompatible = false }},
+		{"sqlite changed", func(dir string, r *version.Release) {
+			write(dir+"/sql/sqlite/001.sql", "SELECT 2;\n")
+			r.Migrations.SQLite[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte("SELECT 2;\n")))
+		}},
+		{"extra postgres", func(dir string, r *version.Release) {
+			write(dir+"/sql/migrations/core/002.sql", sql)
+			r.Migrations.Postgres = append(r.Migrations.Postgres, version.Migration{Name: "core/002.sql", SHA256: checksum})
+		}},
+		{"postgres signed digest mismatch", func(_ string, r *version.Release) { r.Migrations.Postgres[0].SHA256 = active.Commit }},
+		{"sqlite signed digest mismatch", func(_ string, r *version.Release) { r.Migrations.SQLite[0].SHA256 = active.Commit }},
+		{"sqlite line endings changed", func(dir string, _ *version.Release) { write(dir+"/sql/sqlite/001.sql", "SELECT 1;\r\n") }},
+		{"postgres absent", func(_ string, r *version.Release) { r.Migrations.Postgres = nil }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := build(candidate)
+			r := &version.Release{Version: active.Version, Edition: candidate.Edition, FromEdition: active.Edition, Commit: candidate.Commit, RollbackCompatible: true}
+			r.Migrations.SQLite = []version.Migration{{Name: "001.sql", SHA256: checksum}}
+			r.Migrations.Postgres = []version.Migration{{Name: "core/001.sql", SHA256: checksum}}
+			if tc.change != nil {
+				tc.change(dir, r)
+			}
+			if err := validateRelease(old, dir, active, r); (err == nil) != (tc.change == nil) {
+				t.Fatalf("unexpected installation decision: %v", err)
+			}
+		})
 	}
 }

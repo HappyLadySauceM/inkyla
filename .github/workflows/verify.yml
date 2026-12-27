@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: 24
       - name: 校验正式版说明
-        run: node --test scripts/build/release-notes.test.mjs
+        run: node --test scripts/build/*.test.mjs
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: web/package.json

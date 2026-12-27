@@ -23,7 +23,9 @@ try {
     $env:GOOS = 'linux'
     $env:GOARCH = 'amd64'
     $BuildDate = (& git log -1 --format=%cI).Trim()
-    $LdFlags = "-s -w -X github.com/HappyLadySauceM/inkyla/pkg/version.Version=$Version -X github.com/HappyLadySauceM/inkyla/pkg/version.Commit=$Commit -X github.com/HappyLadySauceM/inkyla/pkg/version.BuildDate=$BuildDate"
+    $Edition = & node scripts/build/edition.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Invalid edition inputs" }
+    $LdFlags = "-s -w -X github.com/HappyLadySauceM/inkyla/pkg/version.Edition=$Edition -X github.com/HappyLadySauceM/inkyla/pkg/version.Version=$Version -X github.com/HappyLadySauceM/inkyla/pkg/version.Commit=$Commit -X github.com/HappyLadySauceM/inkyla/pkg/version.BuildDate=$BuildDate"
     & go build -trimpath -buildvcs=false "-ldflags=$LdFlags" -o 'bin/inkyla' './cmd'
     if ($LASTEXITCODE -ne 0) {
         throw 'Go build failed.'

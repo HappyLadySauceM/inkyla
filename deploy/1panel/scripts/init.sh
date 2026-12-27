@@ -4,6 +4,10 @@ cd "$(dirname "$0")/.."
 
 # Never source the panel's user-supplied environment file as shell code.
 # 面板环境文件包含用户输入，仅读取值，禁止作为脚本执行。
+if [[ ! -f .env || -L .env || -L configs || ! -f configs/config.yaml || -L configs/config.yaml ]]; then
+  echo "Expected regular .env and configs/config.yaml files." >&2
+  exit 1
+fi
 field() {
   sed -nE "s/^$1=['\"]?([^'\"]*)['\"]?$/\\1/p" .env
 }
@@ -19,6 +23,17 @@ if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
   echo "PANEL_APP_PORT_HTTP must be in 1..65535" >&2
   exit 1
 fi
+# Check every mount before creating the first one. A failed install must leave V2 untouched.
+# 先检查全部挂载目录，确认没有旧数据后才能创建，避免安装失败时改动 V2。
+shopt -s dotglob nullglob
+for dir in data backups updates; do
+  entries=("$dir"/*)
+  if [[ -L $dir || ( -e $dir && ( ! -d $dir || ! -r $dir || ! -x $dir ) ) ]] ||
+     (( ${#entries[@]} )); then
+    echo "Install in a new empty V3 instance. Refusing to reuse $dir." >&2
+    exit 1
+  fi
+done
 for dir in data backups updates; do
   if [[ ! -e $dir && ! -L $dir ]]; then
     if [[ $dir == updates ]]; then
@@ -28,4 +43,4 @@ for dir in data backups updates; do
     fi
   fi
 done
-bash scripts/upgrade.sh
+bash scripts/upgrade.sh --fresh

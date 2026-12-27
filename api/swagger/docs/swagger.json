@@ -9497,6 +9497,12 @@
                 "commit": {
                     "type": "string"
                 },
+                "edition": {
+                    "type": "string"
+                },
+                "from_edition": {
+                    "type": "string"
+                },
                 "manifest_sha256": {
                     "type": "string"
                 },
@@ -10369,6 +10375,9 @@
                     "type": "string"
                 },
                 "commit": {
+                    "type": "string"
+                },
+                "edition": {
                     "type": "string"
                 },
                 "go_version": {

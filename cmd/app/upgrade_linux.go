@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/mod/semver"
 	"golang.org/x/sys/unix"
 
 	appoptions "github.com/HappyLadySauceM/inkyla/cmd/app/options"
@@ -265,7 +264,7 @@ func probeBuild(ctx context.Context, build buildInfo) error {
 	var api struct{ Data buildInfo }
 	var web buildInfo
 	raw, err := fetchProbe(ctx, "/api/v1/version")
-	if err != nil || json.Unmarshal(raw, &api) != nil || api.Data.Version != build.Version || api.Data.Commit != build.Commit[:7] {
+	if err != nil || json.Unmarshal(raw, &api) != nil || api.Data.Version != build.Version || api.Data.Edition != build.Edition || api.Data.Commit != build.Commit[:7] {
 		return errors.New("API version probe failed")
 	}
 	raw, err = fetchProbe(ctx, "/build-info.json")
@@ -394,12 +393,22 @@ func checkSchema(ctx context.Context, pool *sql.DB, dir string) bool {
 	return rows.Err() == nil && maps.Equal(want, actual)
 }
 
+func validCandidate(active, next buildInfo, job version.Job) bool {
+	if job.From != active.Version || job.Version != next.Version {
+		return false
+	}
+	if version.CanAdvance(active.Version, next.Version) {
+		return active.Edition == next.Edition
+	}
+	return active.Version == next.Version && next.Edition == "pro" && job.Actor != "1panel" && version.CanStage(active.info(), job.Target)
+}
+
 func (m *manager) verify(ctx context.Context, compatible bool) error {
 	job := m.Jobs[0]
 	dir := updatesDir + "/" + job.ID
 	old := updatesDir + "/" + m.Current
 	info, err := readBuild(dir)
-	if err != nil || info.Version != job.Version || (m.Pending != nil && *m.Pending != info) {
+	if err != nil || !validCandidate(m.Build, info, job) || (m.Pending != nil && *m.Pending != info) {
 		return errors.New("invalid staged release")
 	}
 	if stat, err := os.Stat(m.cfg.Database.Path); err != nil || !stat.Mode().IsRegular() || stat.Size() == 0 {
@@ -505,11 +514,11 @@ func (m *manager) accept(req version.Request) (version.Reply, bool, error) {
 		reply.Conflict = m.Jobs[0].Target != req.Target
 		return reply, false, nil
 	}
-	_, err := readBuild(updatesDir + "/" + m.Current)
-	if err != nil {
-		return reply, false, err
+	active, err := readBuild(updatesDir + "/" + m.Current)
+	if err != nil || active != m.Build {
+		return reply, false, errors.New("active release changed")
 	}
-	if !m.supported() || req.Version == "" || len(req.ManifestSHA256) != 64 || len(req.Actor) > 128 {
+	if !m.supported() || !version.CanStage(active.info(), req.Target) || len(req.Actor) > 128 || req.Actor == "1panel" {
 		reply.Conflict = true
 		return reply, false, nil
 	}
@@ -533,7 +542,7 @@ func (m *manager) begin(actor string, target version.Target) error {
 // a failed migration on every restart or downgrade a newer in-app update.
 // 仅使用更高版本的面板镜像，避免重启时重复失败的迁移或降级后台已安装的版本。
 func (j *journal) needsPanelImage(target string) bool {
-	if !semver.IsValid(target) || semver.Prerelease(target) != "" || semver.Compare(target, j.Build.Version) <= 0 {
+	if !version.CanAdvance(j.Build.Version, target) {
 		return false
 	}
 	for _, job := range j.Jobs {
@@ -551,6 +560,10 @@ func (m *manager) startInstalled(ctx context.Context) error {
 		image, err := readBuild(seedDir)
 		if err != nil || image.Version != target {
 			return errors.New("panel template does not match image")
+		}
+		if image.Edition != m.Build.Edition {
+			_, err = m.start(ctx, old, false)
+			return err
 		}
 		if err = m.begin("1panel", version.Target{Version: target}); err != nil {
 			return err

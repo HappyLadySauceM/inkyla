@@ -31,7 +31,17 @@ async function plan({ github, context, core }) {
   const base = published.find(
     (r) => !r.prerelease && stable.test(r.tag_name),
   )?.tag_name;
-  assert.ok(base, "Missing stable release");
+  if (!base) {
+    assert.equal(context.repo.repo, "inkyla-v3");
+    assert.equal(context.eventName, "workflow_dispatch");
+    assert.equal(process.env.REQUESTED_VERSION, "v3.0.0");
+    assert.ok(!git("tag", "--list", "v3.0.0"));
+    assert.ok(releases.every((r) => r.prerelease && rc.test(r.tag_name) && r.tag_name.startsWith("v3.")));
+    const initial = { version: "v3.0.0", base: "", previous: "" };
+    for (const [key, value] of Object.entries(initial)) core.setOutput(key, value);
+    return initial;
+  }
+  assert.ok(base.startsWith("v3."));
   const daily = context.eventName === "schedule";
   const previous = daily
     ? published.find(

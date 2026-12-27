@@ -10,10 +10,16 @@ from unittest.mock import patch
 import sync
 
 
-class SyncTest(unittest.TestCase):
+class SyncV2Test(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        # Keep the historical V2 fixtures outside the V3 installer.
+        # 旧版验证策略仅供 V2 回归使用，不进入 V3 安装脚本。
+        legacy = patch.multiple(sync, APP="knowledge-core", MAJOR=2, REPO="HappyLadySauceM/inkyla",
+                                validate_template=self.legacy_template)
+        legacy.start()
+        self.addCleanup(legacy.stop)
         self.panel = Path(tmp.name)
         self.app = self.panel / "resource/apps/local/knowledge-core"
         (self.app / "1.1.0").mkdir(parents=True)
@@ -24,6 +30,18 @@ class SyncTest(unittest.TestCase):
         state.write_text(json.dumps({"build": {"version": "v2.3.0"}}))
         self.state = state
         self.release = {"tag_name": "v2.3.0", "draft": False, "prerelease": False}
+
+    def legacy_template(self, root, version, app):
+        repo = "knowledge-core" if tuple(map(int, version.split("."))) <= (2, 6, 0) else "inkyla"
+        image = f"image: ghcr.io/happyladysaucem/{repo}:v{version}"
+        if image not in (root / version / "docker-compose.yml").read_text().splitlines():
+            raise ValueError("Unexpected image tag")
+        meta = root / "data.yml"
+        data = meta.read_text()
+        if "  crossVersionUpdate: false" in data and (app / "1.1.0").exists():
+            if version != "2.3.0" or json.loads(self.state.read_text())["build"]["version"] != "v2.3.0":
+                raise ValueError("Upgrade the running application first")
+            meta.write_text(data.replace("crossVersionUpdate: false", "crossVersionUpdate: true"))
 
     def install(self, extra=None, digest=None, repo="knowledge-core"):
         version = self.release["tag_name"][1:]

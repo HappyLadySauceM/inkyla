@@ -100,3 +100,18 @@ func TestReleaseResponsePreservesMigrationList(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionAndReleaseEditions(t *testing.T) {
+	engine := gin.New()
+	Register(engine, nil, &atomic.Bool{}, time.Second)
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/version", nil))
+	var info struct{ Data version.Info }
+	if err := json.Unmarshal(response.Body.Bytes(), &info); err != nil || info.Data.Edition == "" || info.Data.Edition != version.Edition {
+		t.Fatalf("missing build edition %v", err)
+	}
+	update := releaseResponse(&version.Release{FromEdition: "free", Edition: "pro"})
+	if update.Edition != "pro" || update.FromEdition != "free" {
+		t.Fatal("missing signed edition pair")
+	}
+}

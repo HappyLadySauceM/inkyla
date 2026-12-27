@@ -9500,6 +9500,12 @@ const docTemplate = `{
                 "commit": {
                     "type": "string"
                 },
+                "edition": {
+                    "type": "string"
+                },
+                "from_edition": {
+                    "type": "string"
+                },
                 "manifest_sha256": {
                     "type": "string"
                 },
@@ -10372,6 +10378,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "commit": {
+                    "type": "string"
+                },
+                "edition": {
                     "type": "string"
                 },
                 "go_version": {

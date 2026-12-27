@@ -2,7 +2,7 @@
 
 ## 版本来源与递增
 
-`pkg/version/VERSION` 是源码中的基础版本，编译时嵌入 Go 程序，当前为 `v2.7.0`，采用 `vMAJOR.MINOR.PATCH` 格式。发布新版本时按语义化版本规则递增：不兼容的公开接口变更递增主版本，向后兼容的功能递增次版本，向后兼容的问题修复递增修订版本。`0.x` 表示项目仍在初始开发阶段。
+`pkg/version/VERSION` 是源码中的基础版本，编译时嵌入 Go 程序，当前为 `v3.0.0`（开发中），采用 `vMAJOR.MINOR.PATCH` 格式。发布新版本时按语义化版本规则递增：不兼容的公开接口变更递增主版本，向后兼容的功能递增次版本，向后兼容的问题修复递增修订版本。`0.x` 表示项目仍在初始开发阶段。
 
 本地构建和普通分支构建使用以下规则。任何没有在当前提交上标记为稳定版本的构建都会使用候选版本号 `vX.Y.Z-rc.N`，不根据分支名改变后缀。首次候选版本从 `rc.1` 开始；工具读取本地 Git 标签，取同一基础版本已存在候选标签的最大序号再加一。标签只在本地存在时才会参与计算，因此构建前应获取远端标签。
 
@@ -21,7 +21,7 @@ just build
 
 ## GitHub 发行
 
-- 官方正式版由维护者手动发行。公开仓库负责源码验证和 [Releases 分发](https://github.com/HappyLadySauceM/inkyla/releases)。
+- 官方正式版由维护者手动发行。公开仓库负责源码验证和 [Releases 分发](https://github.com/HappyLadySauceM/inkyla-v3/releases)。
 - 有效的应用、依赖或打包变更验证通过后，官方开发镜像更新 `edge`。仅修改文档不会发布。
 - 每天北京时间 08:15 检查候选版。自上次候选版或新正式版以来有有效变化时，发布固定版本的 RC 镜像和 GitHub 预发布。RC 提供 Linux amd64 归档、1Panel 模板、清单、签名和公钥，不推进 `latest`。调度可能延迟。
 - `edge` 和 RC 仅供隔离测试。正式站点的更新提醒只跟踪稳定版。
@@ -49,7 +49,7 @@ docker compose --profile app up --build -d
 
 ## 发行包与版本检查
 
-后台直接查询 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla/releases) 的 `/repos/HappyLadySauceM/inkyla/releases/latest` 接口，再按返回的正式标签下载对应的清单和签名。只接受稳定版标签、有效签名、来源为 `main` 且版本完全匹配的清单。未发布正式版、缺少清单和网络失败分别显示。客户端不读取源码分支或镜像标签，推送 main 不会产生正式版提醒。
+后台直接查询 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla-v3/releases) 的 `/repos/HappyLadySauceM/inkyla-v3/releases/latest` 接口，再按返回的正式标签下载对应的清单和签名。只接受稳定版标签、有效签名、来源为 `main` 且版本完全匹配的清单。未发布正式版、缺少清单和网络失败分别显示。客户端不读取源码分支或镜像标签，推送 main 不会产生正式版提醒。
 
 自 v1.1.0 起，发行包还提供独立的 [1Panel 本地应用包](../deploy/1panel/README.md)，应用目录取去掉 v 的版本号，镜像使用同一版本标签。
 
