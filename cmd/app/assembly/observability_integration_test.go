@@ -108,7 +108,7 @@ func TestDurableCorrelationAndRollback(t *testing.T) {
 	if audit.TraceID != sourceID || len(audit.SpanID) != 16 || audit.RequestID != "durable-request" {
 		t.Fatalf("audit correlation missing: %+v", audit)
 	}
-	prepared, err := f.mail.Prepare(ctx, notification.EmailCommand{Recipient: "rollback@example.com", AvailableAt: time.Now(), ExpiresAt: time.Now().Add(time.Hour)})
+	prepared, err := f.mail.Prepare(ctx, notification.EmailCommand{Recipient: "rollback@example.com", AvailableAt: databaseTime, ExpiresAt: databaseTime.Add(time.Hour)})
 	if err != nil {
 		t.Fatal(err)
 	}
