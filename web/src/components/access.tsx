@@ -1,0 +1,457 @@
+"use client";
+import { DeskText } from "@/components/desk-heading";
+import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
+import { useRef, useState, useEffect } from "react";
+import { api, APIError, message } from "@/lib/api/client";
+import { useData } from "./desk-data";
+import { ShieldCheck } from "lucide-react";
+import { tip } from "./ui/tips";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./ui/dialog";
+import { Button } from "./ui/button";
+
+export const providers = {
+  github: ["GitHub", FaGithub, "currentColor"],
+  google: ["Google", FaGoogle, "#4285f4"],
+  qq: ["QQ", FaQq, "#1296db"],
+  wechat: ["微信", FaWeixin, "#07b95d"],
+} as const;
+export type Provider = keyof typeof providers;
+export type Options = {
+  providers: Provider[];
+  mail: boolean;
+  verify: boolean;
+  recovery: boolean;
+};
+export function ProviderName({ id }: { id: Provider }) {
+  const [name, Icon, color] = providers[id];
+  return (
+    <span className="inline-flex items-center gap-2">
+      <Icon size={18} color={color} />
+      {name}
+    </span>
+  );
+}
+export async function authorize(
+  id: Provider,
+  action: "login" | "bind" | "reauthenticate",
+) {
+  const { url } = await api<{ url: string }>(
+    action === "login"
+      ? "/auth/oauth/" + id + "/start"
+      : "/users/me/identities/" + id + "/" + action,
+    { method: "POST" },
+  );
+  window.location.assign(url);
+}
+export function LoginWays({
+  options,
+  register,
+}: {
+  options?: Options;
+  register: boolean;
+}) {
+  const [note, set] = useState(""),
+    [forgot, open] = useState(false),
+    [busy, wait] = useState(false);
+  return (
+    <div className="space-y-3 text-sm">
+      {options?.recovery && !register && (
+        <button className="mt-4 text-primary" onClick={() => open(!forgot)}>
+          忘记密码？
+        </button>
+      )}
+      {forgot && (
+        <form
+          className="space-y-3 rounded-xl bg-muted p-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            wait(true);
+            try {
+              await api("/auth/password/forgot", {
+                method: "POST",
+                body: { email: new FormData(e.currentTarget).get("email") },
+              });
+              set("如果该邮箱已验证，我们将发送密码重置链接。");
+            } catch (e) {
+              set(message(e));
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <label>
+            已验证的邮箱
+            <input
+              name="email"
+              type="email"
+              required
+              className="mt-2 block w-full rounded-lg border bg-background p-2"
+            />
+          </label>
+          <Button disabled={busy}>发送重置链接</Button>
+        </form>
+      )}
+      {!!options?.providers.length && (
+        <>
+          <p className="mt-5 border-t pt-4 text-center text-muted-foreground">
+            其他登录方式
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {options.providers.map((id) => (
+              <Button
+                key={id}
+                variant="outline"
+                onClick={() =>
+                  authorize(id, "login").catch((e) => set(message(e)))
+                }
+              >
+                <ProviderName id={id} />
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+      {note && <p role="status">{note}</p>}
+    </div>
+  );
+}
+export type SecurityEvent = {
+  ID: string;
+  UserID: string;
+  Kind: string;
+  Level: "normal" | "low" | "medium" | "high";
+  Device: string;
+  IP: string;
+  Created: number;
+  UntilAt: number;
+  Detail: string;
+  Actor: string;
+};
+export const kinds: Record<string, string> = {
+  login: "登录成功",
+  failed: "密码验证失败",
+  password: "密码已修改",
+  reauth: "密码验证成功",
+  external_reauth: "第三方身份验证",
+  bind: "绑定账号",
+  unbind: "解绑账号",
+  pair: "登录来源受限",
+  source: "来源 IP 受限",
+  account: "密码登录受限",
+  manual: "手动封禁",
+  unlock: "解除限制",
+  limited: "请求限流",
+  invalid_callback: "异常授权回调",
+  configuration: "更新配置",
+};
+export function Records({
+  admin = false,
+  active = false,
+  release,
+}: {
+  admin?: boolean;
+  active?: boolean;
+  release?: (path: string, method: string) => void;
+}) {
+  const [q, set] = useState(""),
+    [kind, filter] = useState(""),
+    [offset, page] = useState(0);
+  const data = useData<SecurityEvent[]>(
+    admin
+      ? "/admin/security/" +
+          (active ? "restrictions" : "events") +
+          "?" +
+          new URLSearchParams({ q, kind, offset: String(offset) })
+      : "/users/me/security-events",
+  );
+  return (
+    <section className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
+      <h2 className="font-semibold">
+        <DeskText>{active ? "当前限制" : "安全记录"}</DeskText>
+      </h2>
+      {admin && (
+        <div className="flex flex-wrap gap-2">
+          <input
+            aria-label="搜索安全事件"
+            placeholder="用户名、用户 ID 或 IP"
+            value={q}
+            onChange={(e) => {
+              set(e.target.value);
+              page(0);
+            }}
+            className="rounded-lg border bg-background p-2"
+          />
+          <select
+            aria-label="事件类型"
+            value={kind}
+            onChange={(e) => {
+              filter(e.target.value);
+              page(0);
+            }}
+            className="rounded-lg border bg-background p-2"
+          >
+            <option value="">全部类型</option>
+            {Object.entries(kinds).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {data.error ? (
+        message(data.error)
+      ) : data.isPending ? (
+        "正在读取…"
+      ) : !data.data?.length ? (
+        <p className="py-4 text-center text-muted-foreground">暂无记录</p>
+      ) : (
+        data.data.map((r) => (
+          <div
+            key={r.ID}
+            data-desk-item
+            className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+          >
+            <div className="min-w-0 space-y-1 break-all">
+              <b className={r.Level === "high" ? "text-destructive" : ""}>
+                <DeskText>{kinds[r.Kind] ?? r.Kind}</DeskText>
+              </b>{" "}
+              <DeskText>
+                · {new Date(r.Created * 1000).toLocaleString()}
+              </DeskText>
+              <p className="text-muted-foreground">
+                <DeskText>
+                  {r.Device} {r.IP} {admin && r.Detail}
+                </DeskText>
+              </p>
+              {admin && (
+                <small>
+                  <DeskText>
+                    {r.UserID && "用户 " + r.UserID}{" "}
+                    {r.Actor && "操作人 " + r.Actor} ·{" "}
+                    {
+                      {
+                        normal: "正常",
+                        low: "低风险",
+                        medium: "中风险",
+                        high: "高风险",
+                      }[r.Level]
+                    }
+                  </DeskText>
+                </small>
+              )}
+              {!!r.UntilAt && (
+                <p>解除时间 {new Date(r.UntilAt * 1000).toLocaleString()}</p>
+              )}
+            </div>
+            {active && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  release?.("/admin/security/restrictions/" + r.ID, "DELETE")
+                }
+              >
+                <DeskText>解除限制</DeskText>
+              </Button>
+            )}
+            {active && r.UserID.length === 36 && (
+              <Button
+                variant="outline"
+                onClick={() =>
+                  release?.(
+                    "/admin/security/users/" + r.UserID + "/unlock",
+                    "POST",
+                  )
+                }
+              >
+                <DeskText>解锁账号</DeskText>
+              </Button>
+            )}
+          </div>
+        ))
+      )}
+      {admin && (offset > 0 || data.data?.length === 50) && (
+        <div className="flex justify-end gap-3">
+          <Button
+            variant="outline"
+            disabled={!offset}
+            onClick={() => page(offset - 50)}
+          >
+            上一页
+          </Button>
+          <Button
+            variant="outline"
+            disabled={data.data?.length !== 50}
+            onClick={() => page(offset + 50)}
+          >
+            下一页
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+export function Recheck({
+  password = true,
+  action,
+  onClose,
+  onVerified,
+}: {
+  password?: boolean;
+  action?: string;
+  onClose: () => void;
+  onVerified: () => void;
+}) {
+  const [busy, wait] = useState(false);
+  const [invalid, mark] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const warning = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      pending.current?.abort();
+      warning.current?.abort();
+    },
+    [],
+  );
+  const ids = useData<{ bound: Partial<Record<Provider, boolean>> }>(
+    "/users/me/identities",
+    !password,
+  );
+  const bound = (Object.keys(ids.data?.bound ?? {}) as Provider[]).filter(
+    (k) => ids.data?.bound[k],
+  );
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          pending.current?.abort();
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
+        className="sm:max-w-sm rounded-2xl gap-5"
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement as HTMLElement;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          const node = opener.current;
+          requestAnimationFrame(() => node?.focus({ preventScroll: true }));
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ShieldCheck className="text-primary" />
+            验证身份
+          </DialogTitle>
+          <DialogDescription>
+            {password
+              ? action
+                ? "请输入当前账号密码，验证后将" + action + "。"
+                : "请输入当前账号密码，验证后可继续操作。"
+              : "请使用已绑定的平台重新验证身份。"}
+          </DialogDescription>
+        </DialogHeader>
+        {password ? (
+          <form
+            className="space-y-5"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (pending.current) return;
+              const input = e.currentTarget.elements.namedItem(
+                "password",
+              ) as HTMLInputElement;
+              const request = new AbortController();
+              warning.current?.abort();
+              pending.current = request;
+              wait(true);
+              mark(false);
+              try {
+                await api("/auth/reauthenticate", {
+                  method: "POST",
+                  body: { password: input.value },
+                  signal: request.signal,
+                });
+                if (!request.signal.aborted) {
+                  input.value = "";
+                  onVerified();
+                }
+              } catch (error) {
+                if (request.signal.aborted) return;
+                const wrong = error instanceof APIError && error.status === 401;
+                mark(wrong);
+                warning.current = request;
+                tip(
+                  wrong ? "密码不正确，请重新输入。" : message(error),
+                  "error",
+                  request.signal,
+                );
+                input.value = "";
+                input.focus();
+              } finally {
+                pending.current = null;
+                wait(false);
+              }
+            }}
+          >
+            <label className="block text-sm font-medium">
+              当前密码
+              <input
+                className="mt-2 block w-full rounded-lg border bg-background px-3 py-2.5 aria-invalid:border-destructive"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                readOnly={busy}
+                aria-invalid={invalid}
+                onChange={() => mark(false)}
+              />
+            </label>
+            <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  pending.current?.abort();
+                  onClose();
+                }}
+              >
+                取消
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? "正在验证…" : action ? "验证并" + action : "验证身份"}
+              </Button>
+            </div>
+          </form>
+        ) : ids.isPending ? (
+          <p>正在读取绑定信息…</p>
+        ) : !bound.length ? (
+          <p>{ids.error ? message(ids.error) : "暂无可用的验证方式。"}</p>
+        ) : (
+          bound.map((k) => (
+            <Button
+              key={k}
+              variant="outline"
+              onClick={() =>
+                authorize(k, "reauthenticate").catch((e) =>
+                  tip(message(e), "error"),
+                )
+              }
+            >
+              <ProviderName id={k} />
+            </Button>
+          ))
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

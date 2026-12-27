@@ -1,0 +1,207 @@
+package infrastructure
+
+import (
+	"bytes"
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"syscall"
+	"time"
+
+	app "github.com/HappyLadySauceM/inkyla/internal/agent/application"
+)
+
+type Provider struct {
+	box cipher.AEAD
+}
+
+func NewProvider(secret string) *Provider {
+	p := &Provider{}
+	key, e := base64.StdEncoding.DecodeString(secret)
+	if e == nil && len(key) == 32 {
+		b, _ := aes.NewCipher(key)
+		p.box, _ = cipher.NewGCMWithRandomNonce(b)
+	}
+	return p
+}
+
+func (p *Provider) Ready() bool { return p.box != nil }
+
+func (p *Provider) Seal(endpoint, key string) (string, error) {
+	if !p.Ready() {
+		return "", app.Unavailable
+	}
+	return base64.StdEncoding.EncodeToString(p.box.Seal(nil, nil, []byte(key), []byte(endpoint))), nil
+}
+
+func (p *Provider) Validate(endpoint string) error {
+	u, e := url.Parse(endpoint)
+	if e != nil || len(endpoint) > 1024 || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || strings.Contains(endpoint, "#") || (u.Scheme != "https" && u.Scheme != "http") {
+		return app.Invalid
+	}
+	return nil
+}
+
+type completion struct {
+	Choices []struct {
+		Message, Delta app.Message
+		FinishReason   string `json:"finish_reason"`
+	}
+	Usage app.TokenUsage
+	Error json.RawMessage
+}
+
+// Optional streaming transport is linked with the visitor answer module.
+// 流式传输适配器由访客问答模块静态装配。
+var streaming struct {
+	request func(map[string]any, func() (*http.Response, error)) (*http.Response, error)
+	decode  func(*io.LimitedReader, func(completion) error) error
+}
+
+func requestFailure(err error) error {
+	// A DNS failure can itself be wrapped in a TCP dial error.
+	// TCP 拨号错误内部可能包含 DNS 解析错误。
+	var dns *net.DNSError
+	var op *net.OpError
+	var cert *tls.CertificateVerificationError
+	switch {
+	case errors.As(err, &dns):
+		if dns.Timeout() {
+			return app.ErrProviderDNSTimeout
+		}
+		if dns.IsNotFound {
+			return app.ErrProviderDNSNotFound
+		}
+		return app.ErrProviderDNS
+	case errors.As(err, &op) && op.Op == "dial" && strings.HasPrefix(op.Net, "tcp"):
+		if op.Timeout() {
+			return app.ErrProviderTCPTimeout
+		}
+		if errors.Is(err, syscall.ECONNREFUSED) {
+			return app.ErrProviderTCPRefused
+		}
+		return app.ErrProviderTCP
+	case errors.As(err, &cert):
+		return app.ErrProviderTLS
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+	case errors.Is(err, app.Invalid):
+		return app.Invalid
+	default:
+		return app.ErrProviderNetwork
+	}
+}
+
+func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model string, msg []app.Message, stream bool, emit func(string) error) (app.TokenUsage, error) {
+	var usage app.TokenUsage
+	if !p.Ready() || p.Validate(c.URL) != nil {
+		return usage, app.Unavailable
+	}
+	b, e := base64.StdEncoding.DecodeString(secret)
+	if e != nil {
+		return usage, app.ErrProviderKey
+	}
+	key, e := p.box.Open(nil, nil, b, []byte(c.URL))
+	if e != nil {
+		return usage, app.ErrProviderKey
+	}
+	payload := map[string]any{"messages": msg, "model": model, "max_tokens": c.Output, "stream": stream}
+	t := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 40 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
+	client := http.Client{Transport: t, Timeout: 85 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	request := func() (*http.Response, error) {
+		data, _ := json.Marshal(payload)
+		req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(c.URL, "/")+"/chat/completions", bytes.NewReader(data))
+		if e != nil {
+			return nil, app.Invalid
+		}
+		req.Header.Set("Authorization", "Bearer "+string(key))
+		req.Header.Set("Content-Type", "application/json")
+		if stream {
+			req.Header.Set("Accept", "text/event-stream, application/json")
+		}
+		return client.Do(req)
+	}
+	var resp *http.Response
+	if stream {
+		if streaming.request == nil || streaming.decode == nil {
+			return usage, app.Unavailable
+		}
+		resp, e = streaming.request(payload, request)
+	} else {
+		resp, e = request()
+	}
+	if e != nil {
+		return usage, requestFailure(e)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return usage, app.ProviderHTTPError(resp.StatusCode)
+	}
+	body := &io.LimitedReader{R: resp.Body, N: 4 << 20}
+	isStream := stream && !strings.Contains(resp.Header.Get("Content-Type"), "application/json")
+	var size int
+	read := func(v completion) error {
+		if len(v.Error) > 0 && string(v.Error) != "null" {
+			return app.ErrProviderJSONError
+		}
+		if v.Usage.Input != nil {
+			usage.Input = v.Usage.Input
+		}
+		if v.Usage.Output != nil {
+			usage.Output = v.Usage.Output
+		}
+		usage.Total = max(usage.Total, v.Usage.Total)
+		if usage.Input != nil && usage.Output != nil && usage.Total == 0 {
+			usage.Total = *usage.Input + *usage.Output
+		}
+		if len(v.Choices) == 0 {
+			return nil
+		}
+		text := v.Choices[0].Delta.Content
+		if text == "" {
+			text = v.Choices[0].Message.Content
+		}
+		size += len(text)
+		if size > min(131072, c.Output*16) {
+			return app.ErrProviderOutputLimit
+		}
+		if emit != nil && text != "" {
+			if err := emit(text); err != nil {
+				return app.ErrAnswerWrite
+			}
+		}
+		return nil
+	}
+	if isStream {
+		if err := streaming.decode(body, read); err != nil {
+			return usage, err
+		}
+	} else {
+		var v completion
+		if err := json.NewDecoder(body).Decode(&v); err != nil {
+			if errors.Is(err, context.DeadlineExceeded) {
+				return usage, context.DeadlineExceeded
+			}
+			if body.N == 0 {
+				return usage, app.ErrProviderBodyLimit
+			}
+			return usage, app.ErrProviderResponse
+		}
+		if err := read(v); err != nil {
+			return usage, err
+		}
+	}
+	if size == 0 {
+		return usage, app.ErrProviderEmpty
+	}
+	return usage, nil
+}

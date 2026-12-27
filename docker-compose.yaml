@@ -1,0 +1,79 @@
+name: knowledge-core
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: knowledge_core
+      POSTGRES_PASSWORD: ${KNOWLEDGE_CORE_DATABASE_PASSWORD:-knowledge_core_local}
+      POSTGRES_DB: knowledge_core
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowledge_core -d knowledge_core"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [knowledge-core]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [knowledge-core]
+
+  knowledge-core:
+    profiles: ["app"]
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-node:24-alpine}
+    restart: unless-stopped
+    stop_grace_period: 50s
+    environment:
+      GIN_MODE: release
+      KNOWLEDGE_CORE_UPDATE_CHECK: ${KNOWLEDGE_CORE_UPDATE_CHECK:-true}
+      KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY: ${KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY:-}
+      KNOWLEDGE_CORE_WEB_ORIGIN: ${KNOWLEDGE_CORE_WEB_ORIGIN:-https://localhost:3000}
+      KNOWLEDGE_CORE_IDENTITY_WEB_BASE_URL: ${KNOWLEDGE_CORE_WEB_ORIGIN:-https://localhost:3000}
+      KNOWLEDGE_CORE_ACCESS_ENCRYPTION_KEY: ${KNOWLEDGE_CORE_ACCESS_ENCRYPTION_KEY:-}
+      KNOWLEDGE_CORE_SERVER_TRUSTED_PROXIES: ${KNOWLEDGE_CORE_SERVER_TRUSTED_PROXIES:-}
+      KNOWLEDGE_CORE_AI_ENCRYPTION_KEY: ${KNOWLEDGE_CORE_AI_ENCRYPTION_KEY:-}
+      KNOWLEDGE_CORE_DATABASE_DRIVER: postgres
+      KNOWLEDGE_CORE_DATABASE_HOST: postgres
+      KNOWLEDGE_CORE_DATABASE_PORT: 5432
+      KNOWLEDGE_CORE_DATABASE_PASSWORD: ${KNOWLEDGE_CORE_DATABASE_PASSWORD:-knowledge_core_local}
+      KNOWLEDGE_CORE_CACHE_DRIVER: redis
+      KNOWLEDGE_CORE_CACHE_HOST: redis
+      KNOWLEDGE_CORE_CACHE_PORT: 6379
+    volumes:
+      - app-data:/var/lib/knowledge-core/data
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [knowledge-core]
+
+volumes:
+  app-data:
+
+networks:
+  knowledge-core:
+    driver: bridge

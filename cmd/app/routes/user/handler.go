@@ -1,0 +1,378 @@
+// Package user exposes HTTP handlers for identity and authentication use cases.
+// Package user 为身份与认证用例提供 HTTP 处理器。
+package user
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/HappyLadySauceM/inkyla/cmd/app/middleware"
+	v1 "github.com/HappyLadySauceM/inkyla/cmd/app/types/api/v1"
+	"github.com/HappyLadySauceM/inkyla/cmd/app/types/common"
+	content "github.com/HappyLadySauceM/inkyla/internal/content/application"
+	identity "github.com/HappyLadySauceM/inkyla/internal/identity/application"
+	organization "github.com/HappyLadySauceM/inkyla/internal/organization/application"
+
+	"github.com/HappyLadySauceM/inkyla/pkg/config"
+	"github.com/gin-gonic/gin"
+)
+
+// Register installs identity endpoints with explicit application and security dependencies.
+// Register 使用显式应用服务与安全依赖注册身份端点。
+func Register(engine *gin.Engine, service *identity.Service, limiter *middleware.IdentityLimiter, cfg config.IdentityConfig, owners *organization.Service, blog *content.Service) {
+	if engine == nil || service == nil {
+		return
+	}
+	api := engine.Group("/api/v1")
+	api.GET("/auth/csrf", csrfHandler(service, cfg))
+	public := api.Group("")
+	public.Use(middleware.NoStore(), middleware.SameOriginCSRF(cfg.WebBaseURL))
+	public.POST("/auth/register", limiter.Limit("identity-register", 10, 5, time.Hour, time.Hour, 0), func(c *gin.Context) {
+		var in v1.ReaderRegistrationRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		if blog == nil {
+			c.AbortWithStatus(503)
+			return
+		}
+		site, err := blog.Site(c.Request.Context())
+		if err != nil {
+			fail(c, identity.ErrUnavailable)
+			return
+		}
+		if site.RegistrationClosed {
+			common.Fail(c, common.NewForbidden("registration closed", nil))
+			return
+		}
+		if service.AccessEnabled() {
+			m, e := service.Mail().Settings(c.Request.Context())
+			if e != nil {
+				fail(c, identity.ErrUnavailable)
+				return
+			}
+			if m.Verify {
+				if e = service.VerifyAddress(c.Request.Context(), "", in.Email, in.Username, in.Password); e != nil {
+					fail(c, e)
+					return
+				}
+				common.Success(c, v1.MessageResponse{Status: "pending"})
+				return
+			}
+		}
+		if err = service.RegisterReader(c.Request.Context(), in.Username, in.Email, in.Password); err != nil {
+			fail(c, err)
+			return
+		}
+		common.Response(c, http.StatusCreated, "registered", v1.MessageResponse{Status: "registered"})
+	})
+	respondUser := func(c *gin.Context, u identity.User, session *identity.AuthenticationResult) {
+		siteID, err := owners.OwnedSiteID(c.Request.Context(), u.ID)
+		if err != nil {
+			fail(c, identity.ErrUnavailable)
+			return
+		}
+		out := userResponse(u)
+		out.IsOwner = siteID != ""
+		if session != nil {
+			setSessionCookies(c, cfg, *session)
+			common.Success(c, v1.LoginResponse{User: out, CSRFToken: session.CSRFToken})
+			return
+		}
+		common.Success(c, out)
+	}
+	public.POST("/auth/login", limiter.RateLimit("identity-login", 30, time.Minute, nil), func(c *gin.Context) {
+		var in v1.LoginRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		old := optionalCookie(c, middleware.SessionCookie)
+		result, err := service.Login(c.Request.Context(), identity.LoginCommand{Source: source(c), Identifier: in.Identifier, Password: in.Password, PreviousCookie: old})
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		trackSession(c, service, result, "login", "password")
+		respondUser(c, result.User, &result)
+	})
+	public.POST("/auth/password/forgot", limiter.Limit("identity-reset", 30, 5, time.Hour, time.Hour, time.Minute), func(c *gin.Context) {
+		var in v1.EmailRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		if service.AccessEnabled() {
+			m, e := service.Mail().Settings(c.Request.Context())
+			if e != nil || !m.Enabled || !m.Recovery {
+				fail(c, identity.ErrUnavailable)
+				return
+			}
+		}
+		if err := service.RequestPasswordReset(c.Request.Context(), in.Email); err != nil {
+			fail(c, err)
+			return
+		}
+		common.Response(c, http.StatusAccepted, "if the account exists, a reset message will be sent", v1.MessageResponse{Status: "accepted"})
+	})
+	public.POST("/auth/password/reset", limiter.RateLimit("identity-reset-complete", 20, time.Hour, nil), func(c *gin.Context) {
+		var in v1.PasswordResetRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		if err := service.ResetPassword(c.Request.Context(), identity.ResetPasswordCommand{Source: source(c), Token: in.Token, Password: in.NewPassword}); err != nil {
+			fail(c, err)
+			return
+		}
+		clearCookies(c, cfg)
+		common.Success(c, v1.MessageResponse{Status: "password reset"})
+	})
+	auth := api.Group("")
+	auth.Use(middleware.NoStore(), middleware.IdentityAuth(service), middleware.SameOriginCSRF(cfg.WebBaseURL))
+	profiles(api, auth, service, owners, limiter)
+	accessRoutes(public, auth, service, owners, limiter, cfg)
+	auth.GET(middleware.IdentityRoute(middleware.IdentityPathMe), func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		respondUser(c, p.AuthenticatedUser, nil)
+	})
+	auth.PATCH("/users/me", limiter.RateLimit("identity-profile", 20, time.Minute, nil), func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		var in v1.ProfileRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		if err := service.Rename(c.Request.Context(), p.UserID, in.DisplayName); err != nil {
+			fail(c, err)
+			return
+		}
+		common.Success(c, v1.MessageResponse{Status: "updated"})
+	})
+	auth.GET("/users/me/sessions", func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		sessions, err := service.Sessions(c.Request.Context(), p.UserID)
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		out := make([]v1.SessionResponse, 0, len(sessions))
+		for _, v := range sessions {
+			out = append(out, v1.SessionResponse{IP: v.IP, Device: v.Device, Current: v.ID == p.SessionID, ID: v.ID, AuthTime: v.AuthTime, LastSeenAt: v.LastSeenAt, ExpiresAt: v.ExpiresAt})
+		}
+		common.Success(c, out)
+	})
+	auth.DELETE("/users/me/sessions/:id", func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		if err := service.Logout(c.Request.Context(), identity.RevokeSessionCommand{UserID: p.UserID, SessionID: c.Param("id")}); err != nil {
+			fail(c, err)
+			return
+		}
+		common.Success(c, v1.MessageResponse{Status: "session revoked"})
+	})
+	auth.POST(middleware.IdentityRoute(middleware.IdentityPathLogout), func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		if err := service.Logout(c.Request.Context(), identity.RevokeSessionCommand{UserID: p.UserID, SessionID: p.SessionID}); err != nil {
+			fail(c, err)
+			return
+		}
+		clearCookies(c, cfg)
+		common.Success(c, v1.MessageResponse{Status: "signed out"})
+	})
+	auth.POST(middleware.IdentityRoute(middleware.IdentityPathLogoutAll), func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		if err := service.LogoutAll(c.Request.Context(), p.UserID); err != nil {
+			fail(c, err)
+			return
+		}
+		clearCookies(c, cfg)
+		common.Success(c, v1.MessageResponse{Status: "all sessions revoked"})
+	})
+	auth.POST(middleware.IdentityRoute(middleware.IdentityPathMeUsername), limiter.RateLimit("identity-username-change", 10, 15*time.Minute, nil), func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		var in v1.SetUsernameRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		u, err := service.SetUsername(c.Request.Context(), identity.SetUsernameCommand{UserID: p.UserID, Username: in.Username, ExpectedVersion: in.ExpectedVersion})
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		respondUser(c, u, nil)
+	})
+	passwordQuota := limiter.RateLimit("user-password", 10, 15*time.Minute, func(c *gin.Context) string { return principal(c).UserID })
+	auth.POST(middleware.IdentityRoute(middleware.IdentityPathMePassword), limiter.RateLimit("identity-password-change", 20, 15*time.Minute, nil), passwordQuota, func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		var in v1.ChangePasswordRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		result, err := service.ChangePassword(c.Request.Context(), identity.ChangePasswordCommand{Source: source(c), UserID: p.UserID, CurrentPassword: in.CurrentPassword, NewPassword: in.NewPassword})
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		clearCookies(c, cfg)
+		trackSession(c, service, result, "password", "")
+		setSessionCookies(c, cfg, result)
+
+		common.Success(c, v1.SessionTokenResponse{CSRFToken: result.CSRFToken})
+	})
+	auth.POST("/auth/reauthenticate", limiter.RateLimit("identity-reauthenticate", 20, 15*time.Minute, nil), passwordQuota, func(c *gin.Context) {
+		p, ok := middleware.RequirePrincipal(c)
+		if !ok {
+			return
+		}
+		var in v1.ReauthenticateRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		result, err := service.Reauthenticate(c.Request.Context(), identity.ReauthenticateCommand{Source: source(c), UserID: p.UserID, SessionID: p.SessionID, Password: in.Password})
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		clearCookies(c, cfg)
+		trackSession(c, service, result, "reauth", "")
+		setSessionCookies(c, cfg, result)
+
+		common.Success(c, v1.SessionTokenResponse{CSRFToken: result.CSRFToken})
+	})
+}
+
+type csrfIssuer interface {
+	IssueAnonymousCSRF() (string, error)
+	Authenticate(context.Context, string) (identity.User, identity.Session, error)
+	VerifyCSRF(identity.Session, string) bool
+	RotateCSRF(context.Context, identity.Session) (string, error)
+}
+
+func csrfHandler(service csrfIssuer, cfg config.IdentityConfig) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		token := optionalCookie(c, middleware.CSRFCookie)
+		if raw, err := c.Cookie(middleware.SessionCookie); err == nil {
+			if _, session, operationErr := service.Authenticate(c.Request.Context(), raw); operationErr == nil {
+				if service.VerifyCSRF(session, token) {
+					common.Success(c, v1.CSRFResponse{Token: token})
+					return
+				}
+				token, operationErr = service.RotateCSRF(c.Request.Context(), session)
+				if operationErr != nil {
+					fail(c, operationErr)
+					return
+				}
+				setCSRFCookie(c, cfg, token, time.Hour)
+				common.Success(c, v1.CSRFResponse{Token: token})
+				return
+			} else if !errors.Is(operationErr, identity.ErrInvalidToken) && !errors.Is(operationErr, identity.ErrNotFound) {
+				fail(c, operationErr)
+				return
+			}
+		}
+		if token == "" {
+			var err error
+			token, err = service.IssueAnonymousCSRF()
+			if err != nil {
+				fail(c, identity.ErrUnavailable)
+				return
+			}
+		}
+		if token == "" {
+			fail(c, identity.ErrUnavailable)
+			return
+		}
+		setCSRFCookie(c, cfg, token, time.Hour)
+		common.Success(c, v1.CSRFResponse{Token: token})
+	}
+}
+
+func setSessionCookies(c *gin.Context, cfg config.IdentityConfig, result identity.AuthenticationResult) {
+	maxAge := int(time.Until(time.Unix(result.Session.ExpiresAt, 0)).Seconds())
+	if maxAge < 0 {
+		maxAge = 0
+	}
+	setCookie(c, cfg, middleware.SessionCookie, result.SessionToken, maxAge, true)
+	setCSRFCookie(c, cfg, result.CSRFToken, time.Duration(maxAge)*time.Second)
+}
+func setCSRFCookie(c *gin.Context, cfg config.IdentityConfig, token string, ttl time.Duration) {
+	age := int(ttl.Seconds())
+	if age < 1 {
+		age = 1
+	}
+	setCookie(c, cfg, middleware.CSRFCookie, token, age, false)
+}
+func clearCookies(c *gin.Context, cfg config.IdentityConfig) {
+	setCookie(c, cfg, middleware.SessionCookie, "", -1, true)
+	setCookie(c, cfg, middleware.CSRFCookie, "", -1, false)
+}
+func setCookie(c *gin.Context, cfg config.IdentityConfig, name, value string, maxAge int, httpOnly bool) {
+	cookie := http.Cookie{Name: name, Value: value, Path: "/", MaxAge: maxAge, Secure: cfg.CookieSecure, HttpOnly: httpOnly, SameSite: http.SameSiteLaxMode}
+	c.Writer.Header().Add("Set-Cookie", cookie.String())
+}
+func userResponse(u identity.User) v1.UserResponse {
+	return v1.UserResponse{SecurityVersion: u.SecurityVersion, ID: u.ID, Username: u.Username, Email: u.Email, DisplayName: u.DisplayName, MustChangePassword: u.MustChangePassword}
+}
+func fail(c *gin.Context, err error) {
+	var t *identity.Throttled
+	if errors.As(err, &t) {
+		c.Header("Retry-After", strconv.FormatInt(t.Seconds, 10))
+		common.Fail(c, common.NewTooManyRequests("too many requests", nil))
+		return
+	}
+	if common.FailCommon(c, err) {
+		return
+	}
+	switch {
+	case errors.Is(err, identity.ErrInvalidCredentials), errors.Is(err, identity.ErrInvalidToken):
+		common.Fail(c, common.NewUnauthorized("credentials are invalid or expired", err))
+	case errors.Is(err, identity.ErrInvalidEmail), errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrCommonPassword), errors.Is(err, identity.ErrInvalidDisplayName), errors.Is(err, identity.ErrInvalidUsername):
+		common.Fail(c, common.NewBadRequest(err.Error(), err))
+	case errors.Is(err, identity.ErrReauthenticationRequired):
+		common.Fail(c, common.NewForbidden("recent authentication is required", err))
+	case errors.Is(err, identity.ErrConflict), errors.Is(err, identity.ErrAccountLinkRequired):
+		common.Fail(c, common.NewConflict("account conflicts with existing data", err))
+	case errors.Is(err, identity.ErrUnavailable), errors.Is(err, identity.ErrGitHubUnavailable):
+		common.Fail(c, common.NewUnavailable("identity service is temporarily unavailable", err))
+	case errors.Is(err, identity.ErrGitHubEmailMissing):
+		common.Fail(c, common.NewConflict("GitHub account needs a verified primary email", err))
+	case errors.Is(err, identity.ErrNotFound):
+		common.Fail(c, common.NewNotFound("identity resource not found", err))
+	default:
+		common.Fail(c, common.NewInternal("identity operation failed", err))
+	}
+}
+
+// optionalCookie treats an absent browser cookie as an empty optional input.
+// optionalCookie 将浏览器 Cookie 缺失作为空的可选输入。
+func optionalCookie(c *gin.Context, name string) string {
+	value, err := c.Cookie(name)
+	if err != nil {
+		return ""
+	}
+	return value
+}

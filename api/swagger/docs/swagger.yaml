@@ -1,0 +1,6423 @@
+basePath: /
+definitions:
+  common.BaseResponse:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+    type: object
+  v1.AICallResponse:
+    properties:
+      Created:
+        type: integer
+      DurationMS:
+        type: integer
+      Failure:
+        type: string
+      ID:
+        type: string
+      InputTokens:
+        type: integer
+      Kind:
+        type: string
+      Model:
+        type: string
+      OutputTokens:
+        type: integer
+      Success:
+        type: boolean
+      Tokens:
+        type: integer
+    type: object
+  v1.AICallsResponse:
+    properties:
+      More:
+        type: boolean
+      Rows:
+        items:
+          $ref: '#/definitions/v1.AICallResponse'
+        type: array
+    type: object
+  v1.AISettingsRequest:
+    properties:
+      Chat:
+        type: boolean
+      ChatModel:
+        type: string
+      Clear:
+        type: boolean
+      Daily:
+        type: integer
+      Key:
+        type: string
+      Minute:
+        type: integer
+      Output:
+        type: integer
+      Prompt:
+        type: string
+      Summary:
+        type: boolean
+      SummaryModel:
+        type: string
+      Total:
+        type: integer
+      URL:
+        type: string
+      Version:
+        type: integer
+    type: object
+  v1.AISettingsResponse:
+    properties:
+      Chat:
+        type: boolean
+      ChatModel:
+        type: string
+      Daily:
+        type: integer
+      HasKey:
+        type: boolean
+      Minute:
+        type: integer
+      Output:
+        type: integer
+      Prompt:
+        type: string
+      Ready:
+        type: boolean
+      Summary:
+        type: boolean
+      SummaryModel:
+        type: string
+      Total:
+        type: integer
+      URL:
+        type: string
+      Version:
+        type: integer
+    type: object
+  v1.AIUsageResponse:
+    properties:
+      Calls:
+        type: integer
+      Day:
+        type: string
+      Failures:
+        type: integer
+      Kind:
+        type: string
+      Tokens:
+        type: integer
+    type: object
+  v1.AffectedResponse:
+    properties:
+      affected:
+        type: integer
+    type: object
+  v1.ArticleBatchItem:
+    properties:
+      id:
+        type: string
+      revision:
+        type: integer
+      version:
+        type: integer
+    required:
+    - id
+    type: object
+  v1.ArticleBatchRequest:
+    properties:
+      action:
+        enum:
+        - publish
+        - unpublish
+        - delete
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/v1.ArticleBatchItem'
+        maxItems: 50
+        minItems: 1
+        type: array
+    type: object
+  v1.ArticleBatchResult:
+    properties:
+      id:
+        type: string
+      success:
+        type: boolean
+    type: object
+  v1.ArticleRequest:
+    properties:
+      autosave:
+        type: boolean
+      body:
+        type: string
+      category:
+        type: string
+      closed:
+        type: boolean
+      cover:
+        type: string
+      cover_position:
+        type: string
+      expected_revision:
+        type: integer
+      featured:
+        type: integer
+      no_index:
+        type: boolean
+      properties:
+        type: string
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      slug:
+        maxLength: 100
+        type: string
+      summary:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        maxLength: 200
+        type: string
+    required:
+    - slug
+    - title
+    type: object
+  v1.ArticleResponse:
+    properties:
+      autosave:
+        type: boolean
+      body:
+        type: string
+      category:
+        type: string
+      closed:
+        type: boolean
+      cover:
+        type: string
+      cover_generation:
+        type: integer
+      cover_position:
+        type: string
+      cover_public:
+        type: boolean
+      featured:
+        type: integer
+      id:
+        type: string
+      minutes:
+        type: integer
+      no_index:
+        type: boolean
+      properties:
+        type: string
+      published_at:
+        type: string
+      published_revision:
+        type: integer
+      revision:
+        type: integer
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      slug:
+        type: string
+      summary:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      version:
+        type: integer
+      word_count:
+        type: integer
+    type: object
+  v1.ArticleStats:
+    properties:
+      Edits:
+        type: integer
+      Name:
+        type: string
+    type: object
+  v1.AssetBatchItem:
+    properties:
+      expected_generation:
+        type: integer
+      id:
+        type: string
+    required:
+    - expected_generation
+    - id
+    type: object
+  v1.AssetBatchRequest:
+    properties:
+      action:
+        enum:
+        - public
+        - private
+        - delete
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/v1.AssetBatchItem'
+        maxItems: 30
+        minItems: 1
+        type: array
+    required:
+    - action
+    - items
+    type: object
+  v1.AssetBatchResult:
+    properties:
+      asset:
+        $ref: '#/definitions/v1.AssetResponse'
+      error:
+        type: string
+      id:
+        type: string
+    type: object
+  v1.AssetMutationRequest:
+    properties:
+      expected_generation:
+        type: integer
+      name:
+        type: string
+      visibility:
+        type: string
+    required:
+    - expected_generation
+    type: object
+  v1.AssetReferenceResponse:
+    properties:
+      id:
+        type: string
+      kind:
+        type: string
+      public:
+        type: boolean
+      slot:
+        type: string
+      title:
+        type: string
+    type: object
+  v1.AssetResponse:
+    properties:
+      digest:
+        type: string
+      generation:
+        type: integer
+      id:
+        type: string
+      kind:
+        type: string
+      mime:
+        type: string
+      name:
+        type: string
+      owner_id:
+        type: string
+      size:
+        type: integer
+      visibility:
+        type: string
+    type: object
+  v1.AuthChannel:
+    properties:
+      Callback:
+        type: string
+      ClientID:
+        type: string
+      Enabled:
+        type: boolean
+      HasSecret:
+        type: boolean
+      Secret:
+        type: string
+    type: object
+  v1.AuthOptionsResponse:
+    properties:
+      mail:
+        type: boolean
+      providers:
+        items:
+          type: string
+        type: array
+      recovery:
+        type: boolean
+      verify:
+        type: boolean
+    type: object
+  v1.AuthSettings:
+    properties:
+      Channels:
+        additionalProperties:
+          $ref: '#/definitions/v1.AuthChannel'
+        type: object
+      Force:
+        type: boolean
+      Ready:
+        type: boolean
+      Version:
+        type: integer
+    type: object
+  v1.AvatarRequest:
+    properties:
+      image:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.CSRFResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  v1.CallBucket:
+    properties:
+      Failed:
+        type: integer
+      Start:
+        type: integer
+      Success:
+        type: integer
+    type: object
+  v1.CallReportResponse:
+    properties:
+      Added:
+        type: integer
+      Articles:
+        additionalProperties:
+          $ref: '#/definitions/v1.ArticleStats'
+        type: object
+      Comparable:
+        type: boolean
+      Compared:
+        type: integer
+      Current:
+        $ref: '#/definitions/v1.Totals'
+      Days:
+        additionalProperties:
+          $ref: '#/definitions/v1.Daily'
+        type: object
+      Failures:
+        additionalProperties:
+          type: integer
+        type: object
+      Groups:
+        additionalProperties:
+          type: integer
+        type: object
+      Hours:
+        items:
+          type: integer
+        type: array
+      Impact:
+        additionalProperties:
+          type: integer
+        type: object
+      Keys:
+        additionalProperties:
+          $ref: '#/definitions/v1.KeyStats'
+        type: object
+      Kinds:
+        additionalProperties:
+          type: integer
+        type: object
+      Latency:
+        additionalProperties:
+          type: integer
+        type: object
+      Legacy:
+        type: integer
+      Next:
+        type: string
+      P95:
+        type: integer
+      P99:
+        type: integer
+      Previous:
+        $ref: '#/definitions/v1.Totals'
+      Removed:
+        type: integer
+      Rows:
+        items:
+          $ref: '#/definitions/v1.Event'
+        type: array
+      Tools:
+        additionalProperties:
+          type: integer
+        type: object
+      Unclassified:
+        type: integer
+      Volume:
+        items:
+          $ref: '#/definitions/v1.CallBucket'
+        type: array
+    type: object
+  v1.ChangePasswordRequest:
+    properties:
+      current_password:
+        type: string
+      new_password:
+        type: string
+    required:
+    - current_password
+    - new_password
+    type: object
+  v1.ChatConfigResponse:
+    properties:
+      enabled:
+        type: boolean
+    type: object
+  v1.ChatEvent:
+    properties:
+      error:
+        type: string
+      sources:
+        items:
+          $ref: '#/definitions/v1.ChatSource'
+        type: array
+      text:
+        type: string
+    type: object
+  v1.ChatMessage:
+    properties:
+      content:
+        type: string
+      role:
+        type: string
+    type: object
+  v1.ChatRequest:
+    properties:
+      History:
+        items:
+          $ref: '#/definitions/v1.ChatMessage'
+        type: array
+      Question:
+        type: string
+      Slug:
+        type: string
+    type: object
+  v1.ChatSource:
+    properties:
+      Slug:
+        type: string
+      Title:
+        type: string
+    type: object
+  v1.CommentRequest:
+    properties:
+      body:
+        type: string
+      nickname:
+        type: string
+    required:
+    - body
+    type: object
+  v1.CommentResponse:
+    properties:
+      article_id:
+        type: string
+      body:
+        type: string
+      created_at:
+        type: string
+      has_avatar:
+        type: boolean
+      id:
+        type: string
+      nickname:
+        type: string
+      reply:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      username:
+        type: string
+      website:
+        type: string
+      website_name:
+        type: string
+    type: object
+  v1.Daily:
+    properties:
+      AI:
+        type: integer
+      Active:
+        type: integer
+      Failures:
+        type: integer
+      Input:
+        type: integer
+      MCP:
+        type: integer
+      Measured:
+        type: integer
+      Output:
+        type: integer
+      Reported:
+        type: integer
+      Split:
+        type: integer
+      TimeMS:
+        type: integer
+      Tokens:
+        type: integer
+    type: object
+  v1.DashboardResponse:
+    properties:
+      categories:
+        additionalProperties:
+          type: integer
+        type: object
+      drafts:
+        type: integer
+      media:
+        type: integer
+      pending:
+        type: integer
+      pending_links:
+        type: integer
+      published:
+        type: integer
+      tags:
+        additionalProperties:
+          type: integer
+        type: object
+      trend:
+        additionalProperties:
+          type: integer
+        type: object
+    type: object
+  v1.DeleteRevisionsRequest:
+    properties:
+      revisions:
+        items:
+          type: integer
+        maxItems: 500
+        minItems: 1
+        type: array
+        uniqueItems: true
+    required:
+    - revisions
+    type: object
+  v1.Discovery:
+    properties:
+      author:
+        type: string
+      baidu_verification:
+        type: string
+      bing_verification:
+        type: string
+      block_ai:
+        type: boolean
+      entity:
+        type: string
+      expertise:
+        type: string
+      ga_enabled:
+        type: boolean
+      geo_enabled:
+        type: boolean
+      google_verification:
+        type: string
+      introduction:
+        type: string
+      llms_enabled:
+        type: boolean
+      measurement_id:
+        type: string
+      no_index:
+        type: boolean
+      same_as:
+        items:
+          type: string
+        type: array
+      title_template:
+        type: string
+    type: object
+  v1.EmailConfirmationRequest:
+    properties:
+      password:
+        type: string
+      token:
+        type: string
+    type: object
+  v1.EmailRequest:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+    required:
+    - email
+    type: object
+  v1.Event:
+    properties:
+      Added:
+        type: integer
+      Created:
+        type: integer
+      DurationMS:
+        type: integer
+      Failure:
+        type: string
+      ID:
+        type: string
+      Impact:
+        type: string
+      InputTokens:
+        type: integer
+      Name:
+        type: string
+      Operation:
+        type: string
+      OutputTokens:
+        type: integer
+      Removed:
+        type: integer
+      Source:
+        type: string
+      Success:
+        type: boolean
+      Target:
+        type: string
+      TargetName:
+        type: string
+      TokenID:
+        type: string
+      Tokens:
+        type: integer
+    type: object
+  v1.FooterLink:
+    properties:
+      group:
+        type: string
+      hidden:
+        type: boolean
+      icon:
+        type: string
+      label:
+        type: string
+      page_id:
+        type: string
+      preview:
+        type: boolean
+      url:
+        type: string
+    type: object
+  v1.FriendCreateRequest:
+    properties:
+      avatar:
+        type: string
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      priority:
+        type: integer
+      url:
+        type: string
+    type: object
+  v1.FriendDeleteRequest:
+    properties:
+      version:
+        type: integer
+    type: object
+  v1.FriendPatchRequest:
+    properties:
+      avatar:
+        type: string
+      category:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      priority:
+        type: integer
+      status:
+        type: string
+      url:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.FriendRequest:
+    properties:
+      avatar:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      url:
+        type: string
+    type: object
+  v1.FriendResponse:
+    properties:
+      avatar:
+        type: string
+      category:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      priority:
+        type: integer
+      status:
+        type: string
+      url:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.HealthResponse:
+    properties:
+      status:
+        enum:
+        - alive
+        - ready
+        example: ready
+        type: string
+    type: object
+  v1.HomeMotion:
+    properties:
+      duration:
+        type: integer
+      library:
+        type: string
+      packages:
+        items:
+          $ref: '#/definitions/v1.MotionPackage'
+        type: array
+      stagger:
+        type: integer
+    type: object
+  v1.IdentitiesResponse:
+    properties:
+      bound:
+        additionalProperties:
+          type: boolean
+        type: object
+      password:
+        type: boolean
+      verified:
+        type: boolean
+    type: object
+  v1.InstallRequest:
+    properties:
+      manifest_sha256:
+        type: string
+      version:
+        type: string
+    type: object
+  v1.KeyStats:
+    properties:
+      Calls:
+        type: integer
+      Failures:
+        type: integer
+      Last:
+        type: integer
+      Name:
+        type: string
+    type: object
+  v1.LoginRequest:
+    properties:
+      identifier:
+        description: |-
+          Identifier accepts either the normalized email address or the account username.
+          Identifier 接受规范化邮箱地址或账号用户名。
+        maxLength: 254
+        type: string
+      password:
+        type: string
+    required:
+    - identifier
+    - password
+    type: object
+  v1.LoginResponse:
+    properties:
+      csrf_token:
+        type: string
+      user:
+        $ref: '#/definitions/v1.UserResponse'
+    type: object
+  v1.MCPAssetResponse:
+    properties:
+      Digest:
+        type: string
+      Generation:
+        type: integer
+      ID:
+        type: string
+      Kind:
+        type: string
+      MIME:
+        type: string
+      Name:
+        type: string
+      OrganizationID:
+        type: string
+      OwnerID:
+        type: string
+      Size:
+        type: integer
+      SourceGroups:
+        items:
+          type: string
+        type: array
+      Visibility:
+        type: string
+    type: object
+  v1.MCPCallsResponse:
+    properties:
+      More:
+        type: boolean
+      Rows:
+        items:
+          $ref: '#/definitions/v1.MCPLog'
+        type: array
+    type: object
+  v1.MCPChange:
+    properties:
+      After:
+        type: string
+      Before:
+        type: string
+      Field:
+        type: string
+      FullText:
+        type: boolean
+    type: object
+  v1.MCPGrantRequest:
+    properties:
+      Expires:
+        description: |-
+          Unix seconds. Use 253402300799 for no expiration.
+          Unix 秒，253402300799 表示无期限。
+        type: integer
+      Name:
+        type: string
+      Rotate:
+        type: boolean
+      Scopes:
+        items:
+          type: string
+        type: array
+    type: object
+  v1.MCPLog:
+    properties:
+      Added:
+        type: integer
+      Created:
+        type: integer
+      DurationMS:
+        type: integer
+      Failure:
+        type: string
+      ID:
+        type: string
+      Impact:
+        type: string
+      Name:
+        type: string
+      Operation:
+        type: string
+      Removed:
+        type: integer
+      Success:
+        type: boolean
+      Target:
+        type: string
+      TargetName:
+        type: string
+      TokenID:
+        type: string
+    type: object
+  v1.MCPSwitchRequest:
+    properties:
+      Enabled:
+        type: boolean
+    type: object
+  v1.MCPTokenResponse:
+    properties:
+      Expires:
+        type: integer
+      ID:
+        type: string
+      LastUsed:
+        type: integer
+      Name:
+        type: string
+      Scopes:
+        type: string
+    type: object
+  v1.MCPTokensResponse:
+    properties:
+      enabled:
+        type: boolean
+      scopes:
+        items:
+          type: string
+        type: array
+      tokens:
+        items:
+          $ref: '#/definitions/v1.MCPTokenResponse'
+        type: array
+    type: object
+  v1.MCPUsage:
+    properties:
+      Calls:
+        type: integer
+      Day:
+        type: string
+      Failures:
+        type: integer
+    type: object
+  v1.MailSettings:
+    properties:
+      Alerts:
+        type: boolean
+      Enabled:
+        type: boolean
+      From:
+        type: string
+      HasPassword:
+        type: boolean
+      Host:
+        type: string
+      ImplicitTLS:
+        type: boolean
+      Name:
+        type: string
+      Password:
+        type: string
+      Port:
+        type: integer
+      Ready:
+        type: boolean
+      Recovery:
+        type: boolean
+      Username:
+        type: string
+      Verify:
+        type: boolean
+      Version:
+        type: integer
+    type: object
+  v1.MailTestRequest:
+    properties:
+      Settings:
+        $ref: '#/definitions/v1.MailSettings'
+      To:
+        type: string
+    type: object
+  v1.MessageResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  v1.ModerateCommentRequest:
+    properties:
+      reply:
+        type: string
+      status:
+        enum:
+        - approved
+        - rejected
+        - delete
+        type: string
+    required:
+    - status
+    type: object
+  v1.MotionConfigResponse:
+    properties:
+      enabled:
+        type: boolean
+    type: object
+  v1.MotionFrame:
+    properties:
+      opacity:
+        type: integer
+      rotate:
+        type: integer
+      scale:
+        type: integer
+      x:
+        type: integer
+      "y":
+        type: integer
+    required:
+    - opacity
+    - rotate
+    - scale
+    - x
+    - "y"
+    type: object
+  v1.MotionPackage:
+    properties:
+      card:
+        items:
+          $ref: '#/definitions/v1.MotionFrame'
+        type: array
+      hero:
+        items:
+          $ref: '#/definitions/v1.MotionFrame'
+        type: array
+      id:
+        type: string
+      name:
+        type: string
+      sidebar:
+        items:
+          $ref: '#/definitions/v1.MotionFrame'
+        type: array
+      version:
+        type: integer
+    type: object
+  v1.OAuthStartResponse:
+    properties:
+      url:
+        type: string
+    type: object
+  v1.PageActionRequest:
+    properties:
+      public_archive_generation:
+        type: integer
+      revision:
+        type: integer
+      version:
+        type: integer
+    type: object
+  v1.PageResponse:
+    properties:
+      created_at:
+        type: string
+      format:
+        type: string
+      id:
+        type: string
+      layout:
+        type: string
+      no_index:
+        type: boolean
+      published_revision:
+        type: integer
+      revision:
+        type: integer
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      slug:
+        type: string
+      source:
+        type: string
+      title:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.PageSaveRequest:
+    properties:
+      format:
+        type: string
+      layout:
+        type: string
+      no_index:
+        type: boolean
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      slug:
+        type: string
+      source:
+        type: string
+      title:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.PasswordResetRequest:
+    properties:
+      new_password:
+        type: string
+      token:
+        maxLength: 128
+        type: string
+    required:
+    - new_password
+    - token
+    type: object
+  v1.ProfileFields:
+    properties:
+      bio:
+        type: string
+      bio_visibility:
+        type: string
+      links:
+        items:
+          $ref: '#/definitions/v1.ProfileLink'
+        type: array
+      website:
+        type: string
+      website_name:
+        type: string
+      website_visibility:
+        type: string
+    type: object
+  v1.ProfileLink:
+    properties:
+      label:
+        type: string
+      platform:
+        type: string
+      url:
+        type: string
+      visibility:
+        type: string
+    type: object
+  v1.ProfileRequest:
+    properties:
+      display_name:
+        type: string
+    type: object
+  v1.ProfileUpdateRequest:
+    properties:
+      display_name:
+        type: string
+      info:
+        $ref: '#/definitions/v1.ProfileFields'
+      version:
+        type: integer
+    type: object
+  v1.PublicProfileResponse:
+    properties:
+      avatar:
+        type: string
+      bio:
+        type: string
+      display_name:
+        type: string
+      links:
+        items:
+          $ref: '#/definitions/v1.ProfileLink'
+        type: array
+      username:
+        type: string
+      website:
+        type: string
+      website_name:
+        type: string
+    type: object
+  v1.PublishRequest:
+    properties:
+      expected_revision:
+        type: integer
+    required:
+    - expected_revision
+    type: object
+  v1.ReaderActionResponse:
+    properties:
+      link:
+        type: string
+    type: object
+  v1.ReaderEditRequest:
+    properties:
+      display_name:
+        type: string
+      email:
+        type: string
+      remove_avatar:
+        type: boolean
+      remove_bio:
+        type: boolean
+      remove_links:
+        items:
+          type: integer
+        type: array
+      remove_website:
+        type: boolean
+      username:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.ReaderRegistrationRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+  v1.ReaderResponse:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      info:
+        $ref: '#/definitions/v1.ProfileFields'
+      last_login:
+        type: string
+      status:
+        type: string
+      username:
+        type: string
+      version:
+        type: integer
+    type: object
+  v1.ReadersResponse:
+    properties:
+      disabled:
+        type: integer
+      registered:
+        type: integer
+      rows:
+        items:
+          $ref: '#/definitions/v1.ReaderResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  v1.ReauthenticateRequest:
+    properties:
+      password:
+        type: string
+    required:
+    - password
+    type: object
+  v1.ReleaseMigrations:
+    properties:
+      sqlite:
+        items:
+          $ref: '#/definitions/v1.SQLiteMigration'
+        type: array
+    type: object
+  v1.ReleaseResponse:
+    properties:
+      archive:
+        type: string
+      commit:
+        type: string
+      manifest_sha256:
+        type: string
+      migrations:
+        $ref: '#/definitions/v1.ReleaseMigrations'
+      min_launcher:
+        type: integer
+      min_version:
+        type: string
+      notes:
+        type: string
+      platform:
+        type: string
+      published_at:
+        type: string
+      rollback_compatible:
+        type: boolean
+      runtime:
+        type: string
+      sha256:
+        type: string
+      size:
+        type: integer
+      source_branch:
+        type: string
+      version:
+        type: string
+    type: object
+  v1.RestrictionRequest:
+    properties:
+      IP:
+        type: string
+      Minutes:
+        type: integer
+      Reason:
+        type: string
+    type: object
+  v1.SQLiteMigration:
+    properties:
+      name:
+        type: string
+      sha256:
+        type: string
+    type: object
+  v1.SecurityEventResponse:
+    properties:
+      Actor:
+        type: string
+      Created:
+        type: integer
+      Detail:
+        type: string
+      Device:
+        type: string
+      ID:
+        type: string
+      IP:
+        type: string
+      Kind:
+        type: string
+      Level:
+        type: string
+      UntilAt:
+        type: integer
+      UserID:
+        type: string
+    type: object
+  v1.SecurityOverviewResponse:
+    properties:
+      counts:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      ip:
+        type: string
+      memory:
+        type: boolean
+      proxy:
+        type: boolean
+    type: object
+  v1.SecurityPolicy:
+    properties:
+      Account:
+        type: integer
+      Accounts:
+        type: integer
+      Days:
+        type: integer
+      IPs:
+        type: integer
+      LockMinutes:
+        type: integer
+      Pair:
+        type: integer
+      PairMinutes:
+        type: integer
+      Rates:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      Repeat:
+        type: integer
+      RepeatMinutes:
+        type: integer
+      Source:
+        type: integer
+      SourceLock:
+        type: integer
+      SourceMinutes:
+        type: integer
+      SourceRepeat:
+        type: integer
+      Version:
+        type: integer
+    type: object
+  v1.SessionResponse:
+    properties:
+      auth_time:
+        type: integer
+      current:
+        type: boolean
+      device:
+        type: string
+      expires_at:
+        type: integer
+      id:
+        type: string
+      ip:
+        type: string
+      last_seen_at:
+        type: integer
+    type: object
+  v1.SessionTokenResponse:
+    properties:
+      csrf_token:
+        type: string
+    type: object
+  v1.SetUsernameRequest:
+    properties:
+      expected_version:
+        description: |-
+          ExpectedVersion is the SecurityVersion observed by the client for optimistic concurrency.
+          ExpectedVersion 是客户端观察到的 SecurityVersion，用于乐观并发控制。
+        minimum: 1
+        type: integer
+      username:
+        maxLength: 64
+        type: string
+    required:
+    - expected_version
+    - username
+    type: object
+  v1.SidebarItem:
+    properties:
+      alt:
+        type: string
+      avatar:
+        type: string
+      background:
+        type: string
+      bio:
+        type: string
+      button:
+        type: string
+      category:
+        type: string
+      color:
+        type: string
+      custom:
+        type: boolean
+      desktop_only:
+        type: boolean
+      disabled:
+        type: boolean
+      end_color:
+        type: string
+      exclude:
+        items:
+          type: string
+        type: array
+      github:
+        type: string
+      hide:
+        items:
+          type: string
+        type: array
+      icon:
+        type: string
+      id:
+        type: string
+      image:
+        type: string
+      limit:
+        type: integer
+      links:
+        items:
+          $ref: '#/definitions/v1.SidebarLink'
+        type: array
+      markdown:
+        type: string
+      mobile_only:
+        type: boolean
+      nickname:
+        type: string
+      show_date:
+        type: boolean
+      sort:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      type:
+        type: string
+      url:
+        type: string
+      website:
+        type: string
+      yearly:
+        type: boolean
+    type: object
+  v1.SidebarLink:
+    properties:
+      label:
+        type: string
+      url:
+        type: string
+    type: object
+  v1.SiteRequest:
+    properties:
+      announcement:
+        type: string
+      avatar:
+        type: string
+      bio:
+        type: string
+      bottom_links:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      brand_color:
+        type: string
+      closed:
+        type: boolean
+      copyright:
+        type: string
+      description:
+        maxLength: 2000
+        type: string
+      discovery:
+        $ref: '#/definitions/v1.Discovery'
+      expected_version:
+        type: integer
+      footer_links:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      founded_on:
+        type: string
+      github:
+        type: string
+      home_animations:
+        type: boolean
+      home_background_asset_id:
+        type: string
+      home_motion:
+        $ref: '#/definitions/v1.HomeMotion'
+      icon:
+        type: string
+      icp_number:
+        type: string
+      logo_asset_id:
+        type: string
+      navigation:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      nickname:
+        type: string
+      police_number:
+        type: string
+      registration_closed:
+        type: boolean
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      share_image_asset_id:
+        type: string
+      sidebar:
+        items:
+          $ref: '#/definitions/v1.SidebarItem'
+        type: array
+      slogan:
+        type: string
+      social_links:
+        items:
+          $ref: '#/definitions/v1.SocialLink'
+        type: array
+      subtitle:
+        type: string
+      theme:
+        type: string
+      title:
+        maxLength: 200
+        type: string
+      website:
+        type: string
+    required:
+    - expected_version
+    - title
+    type: object
+  v1.SiteResponse:
+    properties:
+      announcement:
+        type: string
+      avatar:
+        type: string
+      bio:
+        type: string
+      bottom_links:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      brand_color:
+        type: string
+      closed:
+        type: boolean
+      copyright:
+        type: string
+      description:
+        type: string
+      discovery:
+        $ref: '#/definitions/v1.Discovery'
+      footer_links:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      founded_on:
+        type: string
+      github:
+        type: string
+      home_animations:
+        type: boolean
+      home_background_asset_id:
+        type: string
+      home_motion:
+        $ref: '#/definitions/v1.HomeMotion'
+      icon:
+        type: string
+      icp_number:
+        type: string
+      logo_asset_id:
+        type: string
+      navigation:
+        items:
+          $ref: '#/definitions/v1.FooterLink'
+        type: array
+      nickname:
+        type: string
+      police_number:
+        type: string
+      registration_closed:
+        type: boolean
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      share_image_asset_id:
+        type: string
+      sidebar:
+        items:
+          $ref: '#/definitions/v1.SidebarItem'
+        type: array
+      slogan:
+        type: string
+      social_links:
+        items:
+          $ref: '#/definitions/v1.SocialLink'
+        type: array
+      subtitle:
+        type: string
+      theme:
+        type: string
+      title:
+        type: string
+      version:
+        type: integer
+      website:
+        type: string
+    type: object
+  v1.SocialLink:
+    properties:
+      enabled:
+        type: boolean
+      label:
+        type: string
+      platform:
+        type: string
+      url:
+        type: string
+    type: object
+  v1.SummaryRequest:
+    properties:
+      Body:
+        type: string
+      Title:
+        type: string
+    type: object
+  v1.TermRequest:
+    properties:
+      color:
+        type: string
+      icon:
+        type: string
+      name:
+        type: string
+      priority:
+        type: integer
+    type: object
+  v1.TermResponse:
+    properties:
+      color:
+        type: string
+      icon:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      priority:
+        type: integer
+      slug:
+        type: string
+    type: object
+  v1.Totals:
+    properties:
+      AI:
+        type: integer
+      Active:
+        type: integer
+      Failures:
+        type: integer
+      MCP:
+        type: integer
+      Measured:
+        type: integer
+      Reported:
+        type: integer
+      TimeMS:
+        type: integer
+      Tokens:
+        type: integer
+    type: object
+  v1.UpdateJobResponse:
+    properties:
+      actor:
+        type: string
+      backup:
+        type: string
+      failed_at:
+        type: string
+      finished:
+        type: string
+      from:
+        type: string
+      id:
+        type: string
+      manifest_sha256:
+        type: string
+      phase:
+        type: string
+      started:
+        type: string
+      version:
+        type: string
+    type: object
+  v1.UpdateStatusResponse:
+    properties:
+      checked_at:
+        type: string
+      checking:
+        type: boolean
+      combined:
+        type: boolean
+      current:
+        $ref: '#/definitions/v1.VersionResponse'
+      jobs:
+        items:
+          $ref: '#/definitions/v1.UpdateJobResponse'
+        type: array
+      latest:
+        $ref: '#/definitions/v1.ReleaseResponse'
+      managed:
+        type: boolean
+      state:
+        type: string
+      verified_at:
+        type: string
+    type: object
+  v1.UploadBatchRequest:
+    properties:
+      files:
+        items:
+          $ref: '#/definitions/v1.UploadRequest'
+        maxItems: 30
+        minItems: 1
+        type: array
+    required:
+    - files
+    type: object
+  v1.UploadItemResponse:
+    properties:
+      error:
+        type: string
+      index:
+        type: integer
+      upload:
+        $ref: '#/definitions/v1.UploadResponse'
+    type: object
+  v1.UploadRequest:
+    properties:
+      asset_id:
+        type: string
+      confirm_public_replacement:
+        type: boolean
+      expected_generation:
+        type: integer
+      name:
+        type: string
+      size:
+        minimum: 0
+        type: integer
+      text_edit:
+        type: boolean
+    required:
+    - name
+    type: object
+  v1.UploadResponse:
+    properties:
+      asset_id:
+        type: string
+      expires_at:
+        type: integer
+      id:
+        type: string
+    type: object
+  v1.UserResponse:
+    properties:
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_owner:
+        type: boolean
+      must_change_password:
+        type: boolean
+      security_version:
+        type: integer
+      username:
+        type: string
+    type: object
+  v1.VersionRequest:
+    properties:
+      expected_version:
+        type: integer
+    required:
+    - expected_version
+    type: object
+  v1.VersionResponse:
+    properties:
+      build_date:
+        type: string
+      commit:
+        type: string
+      go_version:
+        type: string
+      name:
+        type: string
+      version:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    inkyla versioned REST API.
+    inkyla 版本化 REST API。
+  title: inkyla API
+  version: "1.0"
+paths:
+  /api/v1/admin/ai/calls:
+    get:
+      parameters:
+      - description: 最近 UTC 自然日数（1-365）
+        in: query
+        name: days
+        type: integer
+      - description: 页码，每页 20 条
+        in: query
+        name: page
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AICallsResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询 AI 调用明细
+      tags:
+      - agent
+  /api/v1/admin/ai/settings:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AISettingsResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取脱敏模型配置
+      tags:
+      - agent
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AISettingsRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 更新模型配置
+      tags:
+      - agent
+  /api/v1/admin/ai/summary:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.SummaryRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  type: string
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 预览文章摘要
+      tags:
+      - agent
+  /api/v1/admin/ai/test:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AISettingsRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  type: integer
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 测试模型连接并返回毫秒数
+      tags:
+      - agent
+  /api/v1/admin/ai/usage:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.AIUsageResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询模型用量
+      tags:
+      - agent
+  /api/v1/admin/articles:
+    get:
+      description: 默认 data 为数组。传 page=1 时 data 为 v1.ArticlePageResponse，包含 rows 数组和
+        total 总数。
+      parameters:
+      - description: Offset
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: 50
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: 传 1 返回 rows 和 total
+        in: query
+        name: page
+        type: integer
+      - description: 分页时传 1 省略正文、摘要和自定义属性
+        in: query
+        name: compact
+        type: integer
+      - description: 精简分页时传 1 批量返回封面版本和公开状态
+        in: query
+        name: covers
+        type: integer
+      - description: 搜索标题与正文
+        in: query
+        name: q
+        type: string
+      - description: draft、published 或 changed
+        in: query
+        name: status
+        type: string
+      - description: oldest、published 或 title
+        in: query
+        name: sort
+        type: string
+      - description: 分类别名
+        in: query
+        name: category
+        type: string
+      - description: 标签别名
+        in: query
+        name: tag
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.ArticleResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 列出可访问的文章
+      tags:
+      - content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ArticleRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ArticleResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 创建草稿与首个版本
+      tags:
+      - content
+  /api/v1/admin/articles/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Expected resource version
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.VersionRequest'
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除文章
+      tags:
+      - content
+    get:
+      parameters:
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ArticleResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 读取文章草稿
+      tags:
+      - content
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ArticleRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ArticleResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 更新草稿并检查基础版本
+      tags:
+      - content
+  /api/v1/admin/articles/{id}/publish:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PublishRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 发布当前已保存版本
+      tags:
+      - content
+  /api/v1/admin/articles/{id}/revisions:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Article identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Selected revisions
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.DeleteRevisionsRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 批量删除文章历史修订
+      tags:
+      - content
+    get:
+      parameters:
+      - description: Offset
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: 50
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.ArticleResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 读取文章版本历史
+      tags:
+      - content
+  /api/v1/admin/articles/{id}/revisions/{revision}:
+    delete:
+      parameters:
+      - description: Article identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Revision number
+        in: path
+        minimum: 1
+        name: revision
+        required: true
+        type: integer
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除历史修订
+      tags:
+      - content
+  /api/v1/admin/articles/{id}/unpublish:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Expected resource version
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.VersionRequest'
+      - description: Resource identifier
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 撤回公开发布
+      tags:
+      - content
+  /api/v1/admin/articles/batch:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 操作、文章标识及预期版本
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ArticleBatchRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.ArticleBatchResult'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 逐篇批量发布、撤回或删除
+      tags:
+      - content
+  /api/v1/admin/calls:
+    get:
+      parameters:
+      - description: UTC 起始日期，MCP 可传 YYYY-MM-DDTHH:mm:ssZ
+        in: query
+        name: start
+        required: true
+        type: string
+      - description: UTC 结束日期（含），格式同 start
+        in: query
+        name: end
+        required: true
+        type: string
+      - in: query
+        maxLength: 150
+        name: cursor
+        type: string
+      - in: query
+        maxLength: 200
+        name: failure
+        type: string
+      - in: query
+        maxLength: 40
+        name: group
+        type: string
+      - in: query
+        maximum: 23
+        minimum: 0
+        name: hour
+        type: integer
+      - in: query
+        maxLength: 40
+        name: impact
+        type: string
+      - in: query
+        maxLength: 40
+        name: latency
+        type: string
+      - in: query
+        maxLength: 100
+        name: operation
+        type: string
+      - in: query
+        maxLength: 120
+        name: q
+        type: string
+      - enum:
+        - AI
+        - MCP
+        in: query
+        name: source
+        type: string
+      - enum:
+        - ok
+        - failed
+        in: query
+        name: status
+        type: string
+      - in: query
+        maxLength: 100
+        name: target
+        type: string
+      - in: query
+        maxLength: 100
+        name: token
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.CallReportResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询调用监控与审计
+      tags:
+      - agent
+  /api/v1/admin/comments:
+    get:
+      description: 默认 data 为数组。传 page=1 时 data 为 v1.CommentPageResponse，包含 rows 数组和
+        total 总数。
+      parameters:
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      - description: 传 1 返回 rows 和 total
+        in: query
+        name: page
+        type: integer
+      - description: pending、approved 或 rejected
+        in: query
+        name: status
+        type: string
+      - description: 每页条数
+        in: query
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.CommentResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取评论队列
+      tags:
+      - content
+  /api/v1/admin/comments/{id}:
+    delete:
+      parameters:
+      - description: id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除评论
+      tags:
+      - content
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 审核评论及公开回复
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ModerateCommentRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 审核评论及公开回复
+      tags:
+      - content
+  /api/v1/admin/dashboard:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.DashboardResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取站点统计
+      tags:
+      - content
+  /api/v1/admin/files:
+    get:
+      parameters:
+      - description: Offset
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      - default: 50
+        description: Limit
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Name search
+        in: query
+        name: q
+        type: string
+      - description: Kind
+        enum:
+        - image
+        - document
+        - archive
+        - other
+        in: query
+        name: kind
+        type: string
+      - description: Visibility
+        enum:
+        - public
+        - private
+        in: query
+        name: visibility
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.AssetResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 列出可读附件
+      tags:
+      - media
+  /api/v1/admin/files/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Expected generation
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AssetMutationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除无引用附件
+      tags:
+      - media
+    get:
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AssetResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 读取附件元数据
+      tags:
+      - media
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Expected generation and name or visibility
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AssetMutationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AssetResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 重命名或切换可见性
+      tags:
+      - media
+  /api/v1/admin/files/{id}/bytes:
+    get:
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 图片缩略图最大边长，原图较小或无法缩放时返回原图
+        enum:
+        - 160
+        - 640
+        - 1600
+        in: query
+        name: thumb
+        type: integer
+      - description: Byte range
+        in: header
+        name: Range
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "206":
+          description: Partial Content
+          schema:
+            type: file
+        "304":
+          description: Not Modified
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "416":
+          description: Requested Range Not Satisfiable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 下载或预览可读附件
+      tags:
+      - media
+  /api/v1/admin/files/{id}/references:
+    get:
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.AssetReferenceResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 读取可见引用位置
+      tags:
+      - media
+  /api/v1/admin/files/batch:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Action and expected generations
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AssetBatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.AssetBatchResult'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 批量删除或切换可见性（最多 30 项）
+      tags:
+      - media
+  /api/v1/admin/links:
+    get:
+      parameters:
+      - description: 审核状态
+        in: query
+        name: status
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.FriendResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 管理友链
+      tags:
+      - content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 新增友链
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.FriendCreateRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.FriendResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 新增友链
+      tags:
+      - content
+  /api/v1/admin/links/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: 友链标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 删除友链
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.FriendDeleteRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除友链
+      tags:
+      - content
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: 友链标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 修改或审核友链
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.FriendPatchRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.FriendResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 修改或审核友链
+      tags:
+      - content
+  /api/v1/admin/mcp:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.MCPSwitchRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 启用或关闭 MCP 服务
+      tags:
+      - agent
+  /api/v1/admin/mcp/calls:
+    get:
+      parameters:
+      - description: 最近 UTC 自然日数（1-365）
+        in: query
+        name: days
+        type: integer
+      - description: 页码，每页 20 条
+        in: query
+        name: page
+        type: integer
+      - description: 密钥 ID
+        in: query
+        name: token_id
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MCPCallsResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询 MCP 调用明细
+      tags:
+      - agent
+  /api/v1/admin/mcp/calls/{id}/changes:
+    get:
+      parameters:
+      - description: 调用 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.MCPChange'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询 MCP 调用变更
+      tags:
+      - agent
+  /api/v1/admin/mcp/logs:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.MCPLog'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询最近 MCP 调用记录
+      tags:
+      - agent
+  /api/v1/admin/mcp/tokens:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MCPTokensResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 列出访问令牌和权限
+      tags:
+      - agent
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.MCPGrantRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  type: string
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 签发访问令牌，仅返回一次
+      tags:
+      - agent
+  /api/v1/admin/mcp/tokens/{id}:
+    delete:
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 资源标识
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 撤销令牌
+      tags:
+      - agent
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 资源标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.MCPGrantRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  type: string
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 修改权限或轮换令牌
+      tags:
+      - agent
+  /api/v1/admin/mcp/usage:
+    get:
+      parameters:
+      - description: 密钥 ID
+        in: query
+        name: token_id
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.MCPUsage'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询最近一年 MCP 每日用量
+      tags:
+      - agent
+  /api/v1/admin/pages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.PageResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 页面管理列表
+      tags:
+      - content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 创建页面草稿
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageSaveRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 创建页面草稿
+      tags:
+      - content
+  /api/v1/admin/pages/{id}:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 删除已解绑的未发布页面
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageActionRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 删除已解绑的未发布页面
+      tags:
+      - content
+    get:
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 修订号
+        in: query
+        name: revision
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取页面源码
+      tags:
+      - content
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 保存页面草稿
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageSaveRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存页面草稿
+      tags:
+      - content
+  /api/v1/admin/pages/{id}/publish:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 发布页面
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageActionRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 发布页面
+      tags:
+      - content
+  /api/v1/admin/pages/{id}/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 内置页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 当前版本
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageActionRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 恢复内置页面示例为新草稿
+      tags:
+      - content
+  /api/v1/admin/pages/{id}/restore:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 恢复页面
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageActionRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 恢复页面
+      tags:
+      - content
+  /api/v1/admin/pages/{id}/revisions:
+    get:
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.PageResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 页面历史版本
+      tags:
+      - content
+  /api/v1/admin/pages/{id}/unpublish:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 页面标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 撤回页面
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PageActionRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 撤回页面
+      tags:
+      - content
+  /api/v1/admin/security/events:
+    get:
+      parameters:
+      - description: 用户名、用户 ID 或 IP
+        in: query
+        name: q
+        type: string
+      - description: 事件类型
+        in: query
+        name: kind
+        type: string
+      - description: 偏移量
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.SecurityEventResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 分页查看安全事件
+      tags:
+      - identity
+  /api/v1/admin/security/overview:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SecurityOverviewResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询安全概览
+      tags:
+      - identity
+  /api/v1/admin/security/policy:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SecurityPolicy'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询安全策略
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.SecurityPolicy'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AffectedResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存安全策略
+      tags:
+      - identity
+  /api/v1/admin/security/restrictions:
+    get:
+      parameters:
+      - description: 用户名、用户 ID 或 IP
+        in: query
+        name: q
+        type: string
+      - description: 事件类型
+        in: query
+        name: kind
+        type: string
+      - description: 偏移量
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.SecurityEventResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询生效中的限制
+      tags:
+      - identity
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.RestrictionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 临时封禁来源地址
+      tags:
+      - identity
+  /api/v1/admin/security/restrictions/{id}:
+    delete:
+      parameters:
+      - description: 标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 解除指定限制
+      tags:
+      - identity
+  /api/v1/admin/security/users/{id}/unlock:
+    post:
+      parameters:
+      - description: 标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 解除账号登录限制
+      tags:
+      - identity
+  /api/v1/admin/settings/auth:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AuthSettings'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取第三方登录配置
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AuthSettings'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AffectedResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存第三方登录配置
+      tags:
+      - identity
+  /api/v1/admin/settings/mail:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MailSettings'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取邮件服务配置
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.MailSettings'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AffectedResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存邮件服务配置
+      tags:
+      - identity
+  /api/v1/admin/settings/mail/test:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.MailTestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 发送测试邮件
+      tags:
+      - identity
+  /api/v1/admin/site:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SiteResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取完整站点设置，包含未显示的社交媒体
+      tags:
+      - content
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.SiteRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 更新站点设置
+      tags:
+      - content
+  /api/v1/admin/terms/{kind}/{slug}:
+    delete:
+      parameters:
+      - description: kind
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 删除未引用的分类或标签
+      tags:
+      - content
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: kind
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: 修改分类或标签名称
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.TermRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 修改分类或标签名称
+      tags:
+      - content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: kind
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: 创建分类或标签
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.TermRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 创建分类或标签
+      tags:
+      - content
+  /api/v1/admin/updates:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UpdateStatusResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询系统更新状态
+      tags:
+      - system
+  /api/v1/admin/updates/check:
+    post:
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UpdateStatusResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 检查稳定版本
+      tags:
+      - system
+  /api/v1/admin/updates/install:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 已验证的版本与清单摘要
+        in: body
+        name: target
+        required: true
+        schema:
+          $ref: '#/definitions/v1.InstallRequest'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UpdateJobResponse'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 安装已验证的稳定版本
+      tags:
+      - system
+  /api/v1/admin/updates/jobs/{id}:
+    get:
+      parameters:
+      - description: 任务 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UpdateJobResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询升级任务
+      tags:
+      - system
+  /api/v1/admin/uploads:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Name, actual size and optional replacement generation
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.UploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UploadResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 预留上传或同 ID 覆盖
+      tags:
+      - media
+  /api/v1/admin/uploads/{upload_id}:
+    delete:
+      parameters:
+      - description: Reservation
+        in: path
+        name: upload_id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 取消未完成上传
+      tags:
+      - media
+  /api/v1/admin/uploads/{upload_id}/bytes:
+    put:
+      consumes:
+      - application/octet-stream
+      parameters:
+      - description: Reservation
+        in: path
+        name: upload_id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Exact reserved byte length; default maximum 20 MiB
+        in: body
+        name: request
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AssetResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 传输原始字节并登记附件
+      tags:
+      - media
+  /api/v1/admin/uploads/batch:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Files
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.UploadBatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.UploadItemResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 批量预留（最多 30 个、总计 100 MiB）
+      tags:
+      - media
+  /api/v1/admin/users:
+    get:
+      parameters:
+      - description: 关键词
+        in: query
+        name: q
+        type: string
+      - description: active 或 disabled
+        in: query
+        name: status
+        type: string
+      - description: oldest 或 newest
+        in: query
+        name: sort
+        type: string
+      - description: 偏移量
+        in: query
+        name: offset
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReadersResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询注册读者
+      tags:
+      - identity
+  /api/v1/admin/users/{id}:
+    get:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看读者
+      tags:
+      - identity
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ReaderEditRequest'
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderActionResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 编辑读者
+      tags:
+      - identity
+  /api/v1/admin/users/{id}/disable:
+    post:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderActionResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 禁用账号
+      tags:
+      - identity
+  /api/v1/admin/users/{id}/enable:
+    post:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderActionResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 启用账号
+      tags:
+      - identity
+  /api/v1/admin/users/{id}/logout-all:
+    post:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderActionResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 注销读者会话
+      tags:
+      - identity
+  /api/v1/admin/users/{id}/reset-password:
+    post:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderActionResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 生成重置链接
+      tags:
+      - identity
+  /api/v1/auth/csrf:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.CSRFResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 获取 CSRF 令牌
+      tags:
+      - identity
+  /api/v1/auth/email/confirm:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EmailConfirmationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 确认邮箱验证
+      tags:
+      - identity
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Verified account credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.LoginRequest'
+      - description: Token returned by GET /auth/csrf
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.LoginResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request body exceeds the allowed limit
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "429":
+          description: Retry-After indicates the delay in seconds
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 使用邮箱和密码登录
+      tags:
+      - identity
+  /api/v1/auth/logout:
+    post:
+      parameters:
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 退出当前会话
+      tags:
+      - identity
+  /api/v1/auth/logout-all:
+    post:
+      parameters:
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 退出所有会话
+      tags:
+      - identity
+  /api/v1/auth/oauth/{provider}/callback:
+    get:
+      parameters:
+      - description: 登录平台
+        enum:
+        - github
+        - google
+        - qq
+        - wechat
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: state
+        in: query
+        name: state
+        required: true
+        type: string
+      - description: code
+        in: query
+        name: code
+        type: string
+      - description: 平台返回的授权错误
+        in: query
+        name: error
+        type: string
+      produces:
+      - application/json
+      responses:
+        "303":
+          description: 返回站内页面
+      summary: 处理第三方回调
+      tags:
+      - identity
+  /api/v1/auth/oauth/{provider}/start:
+    post:
+      parameters:
+      - description: 登录平台
+        enum:
+        - github
+        - google
+        - qq
+        - wechat
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.OAuthStartResponse'
+              type: object
+      summary: 开始第三方登录
+      tags:
+      - identity
+  /api/v1/auth/options:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.AuthOptionsResponse'
+              type: object
+      summary: 查询可用登录方式
+      tags:
+      - identity
+  /api/v1/auth/password/forgot:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Account email address
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EmailRequest'
+      - description: Token returned by GET /auth/csrf
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request body exceeds the allowed limit
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 申请密码重置邮件
+      tags:
+      - identity
+  /api/v1/auth/password/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Reset token and new password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.PasswordResetRequest'
+      - description: Token returned by GET /auth/csrf
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request body exceeds the allowed limit
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 使用一次性重置令牌设置新密码
+      tags:
+      - identity
+  /api/v1/auth/reauthenticate:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Current password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ReauthenticateRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SessionTokenResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request body exceeds the allowed limit
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 重新认证并轮换当前会话
+      tags:
+      - identity
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ReaderRegistrationRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 待邮件验证
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+      summary: 注册普通读者
+      tags:
+      - identity
+  /api/v1/blog/ai/chat:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ChatRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE 每条 data 的 JSON 内容，依次为文本片段、最终来源或中断错误
+          schema:
+            $ref: '#/definitions/v1.ChatEvent'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 流式站内问答，返回文本片段和文章出处
+      tags:
+      - agent
+  /api/v1/blog/ai/config:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ChatConfigResponse'
+              type: object
+      summary: 公开问答开关
+      tags:
+      - agent
+  /api/v1/blog/articles:
+    get:
+      parameters:
+      - description: 搜索关键词
+        in: query
+        name: q
+        type: string
+      - description: 每页条数
+        in: query
+        name: limit
+        type: integer
+      - description: 偏移量
+        in: query
+        name: offset
+        type: integer
+      - description: 分类别名
+        in: query
+        name: category
+        type: string
+      - description: 标签别名
+        in: query
+        name: tag
+        type: string
+      - description: 排除的文章别名
+        in: query
+        name: exclude
+        type: string
+      - description: 传 1 仅返回精选文章
+        in: query
+        name: featured
+        type: integer
+      - description: 传 1 仅返回正文前 100 个字符
+        in: query
+        name: compact
+        type: integer
+      - description: 传 1 返回目录元数据，固定每批最多 1000 篇，不含正文和摘要
+        in: query
+        name: directory
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.ArticleResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 检索公开发布文章
+      tags:
+      - content
+  /api/v1/blog/articles/{slug}:
+    get:
+      parameters:
+      - description: Resource identifier
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ArticleResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 读取已发布文章版本
+      tags:
+      - content
+  /api/v1/blog/articles/{slug}/comments:
+    get:
+      parameters:
+      - description: slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: Offset
+        in: query
+        name: offset
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.CommentResponse'
+                  type: array
+              type: object
+      summary: 读取已审核评论
+      tags:
+      - content
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      - description: 提交待审评论，访客需填写昵称，登录用户使用账号昵称
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.CommentRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 提交待审评论
+      tags:
+      - content
+  /api/v1/blog/links:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.FriendResponse'
+                  type: array
+              type: object
+      summary: 公开友链
+      tags:
+      - content
+  /api/v1/blog/links/applications:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 申请友链
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.FriendRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 申请友链
+      tags:
+      - content
+  /api/v1/blog/motion/config:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MotionConfigResponse'
+              type: object
+      summary: 查询部署动效是否可用
+      tags:
+      - content
+  /api/v1/blog/pages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.PageResponse'
+                  type: array
+              type: object
+      summary: 公开页面目录
+      tags:
+      - content
+  /api/v1/blog/pages/{slug}:
+    get:
+      parameters:
+      - description: 页面标识
+        in: path
+        name: slug
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PageResponse'
+              type: object
+      summary: 公开页面内容
+      tags:
+      - content
+  /api/v1/blog/site:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SiteResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 读取公开站点设置
+      tags:
+      - content
+  /api/v1/blog/terms:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.TermResponse'
+                  type: array
+              type: object
+      summary: 读取分类与标签
+      tags:
+      - content
+  /api/v1/blog/users/{name}:
+    get:
+      parameters:
+      - description: public 仅返回公开资料
+        in: query
+        name: view
+        type: string
+      - description: 用户标识
+        in: path
+        name: name
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.PublicProfileResponse'
+              type: object
+      summary: 查看个人主页
+      tags:
+      - identity
+  /api/v1/blog/users/{name}/avatar:
+    get:
+      parameters:
+      - description: 用户标识
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - image/jpeg
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: 头像不存在
+      summary: 查看头像
+      tags:
+      - identity
+  /api/v1/files/{id}/bytes:
+    get:
+      parameters:
+      - description: Attachment
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 图片缩略图最大边长，原图较小或无法缩放时返回原图
+        enum:
+        - 160
+        - 640
+        - 1600
+        in: query
+        name: thumb
+        type: integer
+      - description: Byte range
+        in: header
+        name: Range
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "206":
+          description: Partial Content
+          schema:
+            type: file
+        "304":
+          description: Not Modified
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "416":
+          description: Requested Range Not Satisfiable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 读取当前公开附件
+      tags:
+      - media
+  /api/v1/mcp:
+    get:
+      responses:
+        "405":
+          description: Method Not Allowed
+          schema:
+            type: string
+      security:
+      - MCPBearer: []
+      summary: 无状态 MCP 不提供独立事件流
+      tags:
+      - agent
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      responses:
+        "200":
+          description: JSON-RPC
+          schema:
+            type: object
+      security:
+      - MCPBearer: []
+      summary: MCP Streamable HTTP 无状态 JSON-RPC 调用
+      tags:
+      - agent
+  /api/v1/mcp/uploads/{id}/bytes:
+    put:
+      consumes:
+      - application/octet-stream
+      parameters:
+      - description: 资源标识
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 上传凭证
+        in: header
+        name: X-Upload-Proof
+        required: true
+        type: string
+      - description: 原始文件字节
+        in: body
+        name: body
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MCPAssetResponse'
+              type: object
+      security:
+      - MCPBearer: []
+      summary: 上传 MCP 文件原始字节
+      tags:
+      - agent
+  /api/v1/users/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UserResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 获取当前用户
+      tags:
+      - identity
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: 昵称
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ProfileRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 修改个人昵称
+      tags:
+      - identity
+  /api/v1/users/me/avatar:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.AvatarRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 更新头像
+      tags:
+      - identity
+  /api/v1/users/me/email/verify:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EmailRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 发送邮箱验证邮件
+      tags:
+      - identity
+  /api/v1/users/me/identities:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.IdentitiesResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查询登录凭据状态
+      tags:
+      - identity
+  /api/v1/users/me/identities/{provider}:
+    delete:
+      parameters:
+      - description: 登录平台
+        enum:
+        - github
+        - google
+        - qq
+        - wechat
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SessionTokenResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 解除第三方绑定
+      tags:
+      - identity
+  /api/v1/users/me/identities/{provider}/bind:
+    post:
+      parameters:
+      - description: 登录平台
+        enum:
+        - github
+        - google
+        - qq
+        - wechat
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.OAuthStartResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 绑定第三方账号
+      tags:
+      - identity
+  /api/v1/users/me/identities/{provider}/reauthenticate:
+    post:
+      parameters:
+      - description: 登录平台
+        enum:
+        - github
+        - google
+        - qq
+        - wechat
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.OAuthStartResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 通过已绑定平台验证身份
+      tags:
+      - identity
+  /api/v1/users/me/password:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Current and new password
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ChangePasswordRequest'
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SessionTokenResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "413":
+          description: Request body exceeds the allowed limit
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 修改当前用户密码
+      tags:
+      - identity
+  /api/v1/users/me/password/set:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ReauthenticateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.SessionTokenResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 设置首次密码
+      tags:
+      - identity
+  /api/v1/users/me/profile:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ReaderResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看本人资料
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ProfileUpdateRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 设置资料与可见性
+      tags:
+      - identity
+  /api/v1/users/me/security-events:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.SecurityEventResponse'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看个人安全记录
+      tags:
+      - identity
+  /api/v1/users/me/sessions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.SessionResponse'
+                  type: array
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 列出有效浏览器会话
+      tags:
+      - identity
+  /api/v1/users/me/sessions/{id}:
+    delete:
+      parameters:
+      - description: Session ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Current CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.MessageResponse'
+              type: object
+        "408":
+          description: Request was canceled
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+        "504":
+          description: Request deadline exceeded
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 撤销一个浏览器会话
+      tags:
+      - identity
+  /api/v1/users/me/username:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 用户名和版本
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.SetUsernameRequest'
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UserResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 更新站主用户名
+      tags:
+      - identity
+  /api/v1/version:
+    get:
+      description: |-
+        Returns public version metadata and does not expose runtime configuration.
+        返回公开版本信息，不暴露运行时配置。
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.VersionResponse'
+              type: object
+      summary: 获取构建信息
+      tags:
+      - system
+  /livez:
+    get:
+      description: |-
+        This probe reports whether the HTTP process can handle requests.
+        此探针报告 HTTP 进程是否可以处理请求。
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.HealthResponse'
+              type: object
+      summary: 检查进程存活状态
+      tags:
+      - system
+  /readyz:
+    get:
+      description: |-
+        This probe checks the configured database and temporary-state backend within one shared timeout.
+        此探针在统一超时期限内检查配置的数据库与临时状态后端。
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.HealthResponse'
+              type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      summary: 检查依赖就绪状态
+      tags:
+      - system
+schemes:
+- http
+- https
+securityDefinitions:
+  MCPBearer:
+    description: Bearer token issued by the site owner.
+    in: header
+    name: Authorization
+    type: apiKey
+  SessionCookie:
+    description: Send the host-only __Host-kc_session cookie.
+    in: header
+    name: Cookie
+    type: apiKey
+swagger: "2.0"

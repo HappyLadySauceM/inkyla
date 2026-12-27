@@ -1,0 +1,31 @@
+services:
+  knowledge-core:
+    image: ghcr.io/happyladysaucem/inkyla:${KC_TAG:-latest}
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, KILL, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    command: ["launcher", "--managed", "--config", "/etc/knowledge-core/config.yaml"]
+    restart: unless-stopped
+    stop_grace_period: 50s
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GIN_MODE: release
+      KNOWLEDGE_CORE_UPDATE_CHECK: ${KNOWLEDGE_CORE_UPDATE_CHECK:-true}
+      KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY: ${KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY:-}
+      KNOWLEDGE_CORE_WEB_ORIGIN: ${KNOWLEDGE_CORE_WEB_ORIGIN:?Set the public HTTPS origin}
+      KNOWLEDGE_CORE_IDENTITY_WEB_BASE_URL: ${KNOWLEDGE_CORE_WEB_ORIGIN}
+      KNOWLEDGE_CORE_ACCESS_ENCRYPTION_KEY: ${KNOWLEDGE_CORE_ACCESS_ENCRYPTION_KEY:-}
+      KNOWLEDGE_CORE_SERVER_TRUSTED_PROXIES: ${KNOWLEDGE_CORE_SERVER_TRUSTED_PROXIES:-}
+      KNOWLEDGE_CORE_AI_ENCRYPTION_KEY: ${KNOWLEDGE_CORE_AI_ENCRYPTION_KEY:-}
+    volumes:
+      - app-releases:/var/lib/knowledge-core/updates
+      - ./configs:/etc/knowledge-core:ro
+      - ./data:/var/lib/knowledge-core/data
+      - ./backups:/var/lib/knowledge-core/backups
+    tmpfs:
+      - /var/lib/knowledge-core/cache:uid=0,gid=0,mode=0755
+
+volumes:
+  app-releases:

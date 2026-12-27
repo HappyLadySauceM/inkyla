@@ -1,0 +1,125 @@
+# 动态配置说明：修改本文件后无需重启即可生效的键见 docs/dynamic-config.md。
+# 当前热更新白名单仅包含 logging.level；其余字段变更后需重启才能生效，
+# 运行时会输出 "configuration changes require restart to take effect" 告警。
+server:
+  address: 127.0.0.1
+  port: 8081
+  trusted-proxies: []
+  # 以下 server 字段属于重启型字段：变更需重启后生效。
+  request-timeout: 15s
+  read-header-timeout: 5s
+  read-timeout: 15s
+  write-timeout: 30s
+  idle-timeout: 60s
+  shutdown-timeout: 15s
+  startup-timeout: 10s
+  health-check-timeout: 1s
+  max-body-bytes: 1048576
+  max-concurrent-requests: 256
+
+# database 默认使用 SQLite；driver: postgres 时使用下面的 PostgreSQL 连接参数。
+database:
+  driver: sqlite
+  path: data/knowledge-core.db
+  host: 127.0.0.1
+  port: 5433
+  user: knowledge_core
+  # Local development default only. Set KNOWLEDGE_CORE_DATABASE_PASSWORD in production.
+  # 仅供本地开发使用。生产环境请通过 KNOWLEDGE_CORE_DATABASE_PASSWORD 注入。
+  password: knowledge_core_local
+  name: knowledge_core
+  ssl-mode: disable
+  max-idle-conns: 10
+  max-open-conns: 50
+  conn-max-lifetime: 1h
+  conn-max-idle-time: 5m
+
+# cache 默认使用有界内存；driver: redis 时使用下面的 Redis 连接参数。
+cache:
+  driver: memory
+  capacity: 10000
+  host: 127.0.0.1
+  port: 6380
+  password: ""
+  db: 0
+  pool-size: 32
+  min-idle-conns: 4
+  dial-timeout: 2s
+  read-timeout: 1s
+  write-timeout: 1s
+  pool-timeout: 2s
+
+# Attachment storage settings require restart; local-root must be a persistent volume.
+# 附件存储设置需重启；local-root 必须挂载持久卷。
+media:
+  driver: local
+  local-root: data/media
+  max-file-bytes: 20971520
+  quota-bytes: 104857600
+  upload-timeout: 2m
+  # For a private S3-compatible bucket use driver: s3 and configure the endpoint without a URL scheme.
+  # 私有 S3 兼容桶使用 driver: s3，端点不包含 URL 协议。
+  s3-endpoint: s3.example.com
+  s3-bucket: knowledge-core
+  s3-region: us-east-1
+  s3-secure: true
+  # Inject KNOWLEDGE_CORE_MEDIA_S3_ACCESS_KEY and KNOWLEDGE_CORE_MEDIA_S3_SECRET_KEY as deployment secrets.
+  # 通过部署秘密注入 KNOWLEDGE_CORE_MEDIA_S3_ACCESS_KEY 和 KNOWLEDGE_CORE_MEDIA_S3_SECRET_KEY。
+
+# Local initialization provisions an owner without SMTP.
+# 本地初始化无需 SMTP 即可建立所有者账号。
+identity:
+  enabled: true
+  cookie-secure: true
+  session-idle-ttl: 720h
+  session-max-ttl: 720h
+  web-base-url: http://localhost:8081
+  # GitHub login is enabled when all three GitHub values are configured.
+  # 同时配置以下三个 GitHub 值即可启用 GitHub 登录。
+  # github-client-id:
+  # github-callback-url: https://knowledge.example.com/api/v1/auth/github/callback
+  # GitHub secrets are environment-only: KNOWLEDGE_CORE_IDENTITY_GITHUB_CLIENT_SECRET.
+  # GitHub 密钥仅通过环境变量 KNOWLEDGE_CORE_IDENTITY_GITHUB_CLIENT_SECRET 注入。
+
+notification:
+  enabled: false
+  smtp-host: smtp.example.com
+  smtp-port: 587
+  smtp-from: noreply@example.com
+  worker-count: 4
+  poll-interval: 1s
+  send-timeout: 10s
+  # SMTP authentication is required unless this is explicitly set true for a trusted relay.
+  # 除非明确为可信中继设为 true，否则必须配置 SMTP 认证。
+  smtp-allow-unauthenticated: false
+  # Set through KNOWLEDGE_CORE_NOTIFICATION_PAYLOAD_ENCRYPTION_KEY; use base64 for a random 32-byte key.
+  # 通过 KNOWLEDGE_CORE_NOTIFICATION_PAYLOAD_ENCRYPTION_KEY 注入；值为随机 32 字节密钥的 Base64。
+  # Generate a dedicated random 32-byte key and keep it in the deployment secret manager.
+  # 使用专用随机 32 字节密钥，并存放在部署平台的密钥管理服务中。
+  # SMTP credentials are environment-only: KNOWLEDGE_CORE_NOTIFICATION_SMTP_USERNAME and
+  # KNOWLEDGE_CORE_NOTIFICATION_SMTP_PASSWORD.
+  # SMTP 凭据仅从环境变量 KNOWLEDGE_CORE_NOTIFICATION_SMTP_USERNAME 和
+  # KNOWLEDGE_CORE_NOTIFICATION_SMTP_PASSWORD 读取。
+
+# Telemetry export is disabled until the existing Collector endpoint is provisioned.
+# 未配置既有 Collector 地址前，遥测导出默认关闭；以下配置变更均需重启。
+observability:
+  enabled: false
+  service-name: inkyla
+  environment: development
+  otlp-endpoint: ""
+  ca-file: ""
+  cert-file: ""
+  # Inject KNOWLEDGE_CORE_OBSERVABILITY_KEY_FILE for an optional mounted client private key.
+  # 可选的客户端私钥由挂载文件和 KNOWLEDGE_CORE_OBSERVABILITY_KEY_FILE 注入。
+  sample-ratio: 1.0
+  # Authentication headers are environment-only: KNOWLEDGE_CORE_OBSERVABILITY_OTLP_HEADERS.
+  # 鉴权头仅由 KNOWLEDGE_CORE_OBSERVABILITY_OTLP_HEADERS 注入，不放入配置或日志。
+
+logging:
+  # 支持热更新：保存文件后日志级别会在秒级生效，无需重启进程。
+  level: info
+
+# swagger.enabled 目前属于重启型字段（路由在启动期注册）。
+swagger:
+  enabled: true
