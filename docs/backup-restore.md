@@ -39,7 +39,7 @@ inkyla backup --sql-only --sqlite-path /srv/knowledge/data/knowledge-core.db \
 
 ## 恢复至空环境
 
-先保持所有服务停止，使用相同应用版本/迁移目录，准备新的 SQLite 路径与真正空的本地目录或独立私有 S3 桶。数据库、`-wal`、`-shm` 均须不存在；存在任何对象或未知文件即拒绝，绝不清空既有环境。
+先保持所有服务停止，使用相同应用版本/迁移目录，准备新的 SQLite 路径与真正空的本地目录或独立私有 S3 桶。数据库、`-wal`、`-shm`、`-journal` 均须不存在；存在任何对象或未知文件即拒绝，绝不清空既有环境。
 
 ```sh
 # 设置目标 media 配置；不要指回源实例的桶/目录
@@ -58,6 +58,32 @@ inkyla restore --sqlite-path /srv/knowledge-restored/knowledge-core.db \
 1. 先从独立受保护渠道提供原部署所需密钥，再启动相同版本；
 2. 登录、读取附件/Range、正文引用和站点素材，引用保护仍有效；
 3. 验证文章发布快照、评论审核状态、站点设置及管理员权限后再恢复访问。
+
+## 从 v2.7.0 单向迁移到独立 V3 站点
+
+只适用于可信的 **v2.7.0 SQLite 完整归档**，新站使用本地媒体。请勿将 V3 服务直接指向旧库，也不要用 V3 二进制在旧站目录内执行备份。以下命令中的程序、数据库、媒体和归档路径需要按实际部署调整。
+
+1. 停止旧站写入并保持新站关闭，用 **v2.7.0** 程序和旧站原有存储配置导出。如已有停写后的完整归档，可直接执行第 2 步。
+
+   ```sh
+   KNOWLEDGE_CORE_MEDIA_LOCAL_ROOT=/srv/v2/data/media \
+     /srv/v2/inkyla backup --sqlite-path /srv/v2/data/knowledge-core.db \
+     --destination /secure-backups/v270-final
+   ```
+
+2. 在另一处准备仅运维可写的父目录 `/srv/v3`。**不要预建 `/srv/v3/data`**，也不要指定 `--sqlite-path`。用 V3 程序显式创建新站数据目录。
+
+   ```sh
+   KNOWLEDGE_CORE_DATABASE_DRIVER=sqlite KNOWLEDGE_CORE_MEDIA_DRIVER=local \
+     /srv/v3/inkyla restore --from-v2.7.0 \
+     --source /secure-backups/v270-final --destination /srv/v3/data
+   ```
+
+   命令仅向新目录写入 `knowledge-core.db` 和 `media/` 及维护文件。配置中的旧库和媒体路径不会用作导入目标。拒绝既有目录、重复导入、归档内部的目标目录及仅含 SQL 的备份。归档格式 1 没有应用版本字段，程序核对官方 v2.7.0 的 50 条迁移记录指纹，只能判断数据库兼容性，仍需确认归档来源可信。
+
+   程序在临时副本上核对归档摘要与数据库记录的媒体代次，通过 Atlas 清单检查后执行 SQLite 迁移，复核站点、用户、内容与媒体等记录数量、数据库完整性、外键和媒体清单。逐一复制并校验附件后，最后一步才安装新库。失败时保持新站关闭，检查残留目录和维护锁，修正原因后从原归档另选新目录重试。
+
+3. 从独立渠道恢复原有密钥。将新站的数据库路径设为 `/srv/v3/data/knowledge-core.db`、本地媒体目录设为 `/srv/v3/data/media`，隔离验证登录、已发布文章、站点设置和附件后才切流量。保留旧站及归档。切换前如需回退，先停新站，再用原程序和原数据启动旧站。新站产生的写入不会反向同步，切换后回退前须另行处理这些增量。
 
 ## 密钥独立保护
 
