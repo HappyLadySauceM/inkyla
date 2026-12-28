@@ -14,13 +14,14 @@ export const metadata: Metadata = {
   icons: { icon: "/inkyla.svg" },
   robots: { index: false, follow: false },
 };
-export default function RootLayout({
+import { readingLocale } from "@/lib/i18n/reading-server";
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang={(await readingLocale()) ?? "zh-CN"} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
         <Providers>{children}</Providers>
       </body>

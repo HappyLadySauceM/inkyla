@@ -15,6 +15,11 @@ import { FeatureGuide, type GuidedFeature } from "@site/feature-guide";
 import { DeskText } from "./desk-heading";
 
 const features = {
+  "ai.translate": {
+    title: "AI 翻译",
+    detail: "使用站主配置的模型翻译内容。手动编辑、发布和订阅永久免费。",
+    icon: Sparkles,
+  },
   "ai.chat": {
     title: "AI 智能问答",
     detail: "让读者围绕公开文章提问，查看回答和原文出处。",

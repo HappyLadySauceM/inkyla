@@ -1,0 +1,124 @@
+import { expect, test } from "@playwright/test";
+
+test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page }) => {
+  await page.goto("/admin/settings");
+  await page.getByLabel("用户名或邮箱").fill("owner@example.com");
+  await page
+    .getByLabel("密码", { exact: true })
+    .fill("Test-owner-password-2026!");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await expect(page).toHaveURL(/admin\/settings/);
+  const api = page.request;
+  const csrf = (await (await api.get("/api/v1/auth/csrf")).json()).data.token;
+  const write = async (path: string, data: object, method = "PUT") => {
+    const result = await api.fetch("/api/v1/admin/" + path, {
+      method,
+      data,
+      headers: { Origin: new URL(page.url()).origin, "X-CSRF-Token": csrf },
+    });
+    const value = await result.json();
+    expect(result.ok(), value.message).toBeTruthy();
+    return value.data;
+  };
+  const a = await write(
+    "articles",
+    { slug: "polyglot", title: "多语言测试", body: "原文段落", tags: [] },
+    "POST",
+  );
+  const base = "articles/" + a.id;
+  await write(base + "/publish", { expected_revision: 1 }, "POST");
+  const settings = (await (await api.get("/api/v1/admin/languages")).json())
+    .data;
+  await page.getByRole("button", { name: "多语言", exact: true }).click();
+  await page.getByRole("checkbox", { name: "English" }).check();
+  await page.getByRole("button", { name: "保存语言设置" }).click();
+  await page
+    .getByRole("combobox", { name: "原文", exact: true })
+    .selectOption("article" + a.id);
+  await page.getByLabel("译文标题").fill("Local test");
+  await page.getByLabel("译文正文").fill("English text");
+  await page.getByRole("button", { name: "保存译文草稿" }).click();
+  await expect(
+    page.getByRole("button", { name: "发布译文", exact: true }),
+  ).toBeEnabled();
+  const updated = (await (await api.get("/api/v1/admin/languages")).json())
+    .data;
+  expect(await (await api.get("/en/rss.xml")).text()).not.toContain(
+    "Local test",
+  );
+  await page.getByRole("button", { name: "发布译文", exact: true }).click();
+  await expect(page.getByText("第 1 版已发布")).toBeVisible();
+  await write("languages", { ...updated, primary: "en" });
+  const legacy = await api.get("/posts/polyglot?from=rss", { maxRedirects: 0 });
+  expect(legacy.status()).toBe(308);
+  expect(legacy.headers().location).toContain("/zh-CN/posts/polyglot?from=rss");
+  const detected = await api.get("/", {
+    maxRedirects: 0,
+    headers: { "Accept-Language": "en-US" },
+  });
+  expect(detected.headers().location).toMatch(/\/en$/);
+  expect((await api.get("/ja/posts/polyglot")).status()).toBe(404);
+  await page.goto("/en");
+  await expect(page.locator(".journal.with-hero")).toBeVisible();
+  await expect(
+    page.locator('a[href="/en/posts/polyglot"]').first(),
+  ).toBeVisible();
+  await page.goto("/en/posts/polyglot?from=link#feed");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByText("English text").first()).toBeVisible();
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    /\/en\/posts\/polyglot$/,
+  );
+  await expect(page.locator('link[hreflang="zh-CN"]')).toHaveAttribute(
+    "href",
+    /\/zh-CN\/posts\/polyglot$/,
+  );
+  await page.getByRole("combobox", { name: "Language" }).selectOption("zh-CN");
+  await expect(page).toHaveURL(/zh-CN\/posts\/polyglot\?from=link#feed/);
+  await expect(page.getByText("原文段落").first()).toBeVisible();
+  const prefs = async () =>
+    (await (await api.get("/api/v1/users/me/languages")).json()).data;
+  expect((await prefs()).reading).toBe("zh-CN");
+  await page.goto("/admin/settings");
+  await page.locator(".desk-body > header select").selectOption("en");
+  await expect(
+    page.getByRole("link", { name: "Site settings" }).first(),
+  ).toBeVisible();
+  expect(await prefs()).toEqual({ reading: "zh-CN", admin: "en" });
+  await page.reload();
+  await expect(page.locator(".desk-body > header select")).toHaveValue("en");
+  await page.locator(".desk-body > header select").selectOption("zh-CN");
+  await expect(page.locator(".desk-body > header select")).toHaveValue("zh-CN");
+  await page.context().clearCookies({ name: "inkyla-reading-language" });
+  expect(
+    (
+      await api.get("/", {
+        maxRedirects: 0,
+        headers: { "Accept-Language": "en" },
+      })
+    ).headers().location,
+  ).toMatch(/\/zh-CN$/);
+  const feed = await (await api.get("/en/rss.xml")).text();
+  expect(feed).toContain(a.id + ":en");
+  expect(feed).toContain("/en/posts/polyglot");
+  expect(await (await api.get("/zh-CN/rss.xml")).text()).not.toContain(
+    "Local test",
+  );
+  expect(await (await api.get("/sitemap.xml")).text()).toContain(
+    "/en/posts/polyglot",
+  );
+  const current = (await (await api.get("/api/v1/admin/" + base)).json()).data;
+  await write(
+    base + "/unpublish",
+    { expected_version: current.version },
+    "POST",
+  );
+  expect((await api.get("/posts/polyglot", { maxRedirects: 0 })).status()).toBe(
+    404,
+  );
+  expect(await (await api.get("/en/rss.xml")).text()).not.toContain(
+    a.id + ":en",
+  );
+  await write("languages", { ...settings, version: updated.version + 1 });
+});

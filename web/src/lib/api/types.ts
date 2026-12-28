@@ -9,7 +9,13 @@ export type User = {
   display_name: string;
   must_change_password: boolean;
 };
-export type Article = {
+type LanguageInfo = {
+  source_locale?: import("../i18n/locale").Locale;
+  requested_locale?: import("../i18n/locale").Locale;
+  resolved_locale?: import("../i18n/locale").Locale;
+  available_locales?: import("../i18n/locale").Locale[];
+};
+export type Article = LanguageInfo & {
   seo_title?: string;
   seo_description?: string;
   no_index?: boolean;
@@ -178,10 +184,11 @@ export type PageInput = {
   seo_title?: string;
   seo_description?: string;
 };
-export type PageSummary = Pick<
-  PageInput,
-  "slug" | "title" | "layout" | "format" | "seo_description" | "no_index"
-> & { id: string; revision: number; created_at: string };
+export type PageSummary = LanguageInfo &
+  Pick<
+    PageInput,
+    "slug" | "title" | "layout" | "format" | "seo_description" | "no_index"
+  > & { id: string; revision: number; created_at: string };
 export type PageData = PageSummary & PageInput;
 export type ManagedPage = PageData & {
   version: number;

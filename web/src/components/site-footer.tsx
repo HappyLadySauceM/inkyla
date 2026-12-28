@@ -1,4 +1,6 @@
 "use client";
+import { usePathname } from "next/navigation";
+import { localPath, splitLanguage } from "@/lib/i18n/reading";
 import { useState, type CSSProperties } from "react";
 import { socialLinks, platforms } from "./social";
 import { MediaImage } from "@/components/media-image";
@@ -31,6 +33,7 @@ export function SiteFooter({
   terms?: Term[];
   pages?: PageSummary[];
 }) {
+  const { locale } = splitLanguage(usePathname());
   const groups = new Map<string, Site["footer_links"]>();
   for (const link of site.footer_links ?? []) {
     const name = (link.group ?? "").trim();
@@ -55,7 +58,7 @@ export function SiteFooter({
   function renderLink(link: SiteLink, i: number) {
     const url = link.url;
     const anchor = (
-      <a key={i} href={preview ? undefined : url}>
+      <a key={i} href={preview ? undefined : localPath(locale, url)}>
         {link.label}
       </a>
     );
@@ -82,7 +85,10 @@ export function SiteFooter({
       <div key={i} className="footer-preview grid min-w-0 gap-2">
         <strong>{anchor}</strong>
         {entries.map((row) => (
-          <a key={row.url} href={preview ? undefined : row.url}>
+          <a
+            key={row.url}
+            href={preview ? undefined : localPath(locale, row.url)}
+          >
             {row.name}
           </a>
         ))}

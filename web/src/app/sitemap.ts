@@ -1,13 +1,9 @@
-import { catalog, origin, publicSite, pages } from "@/lib/api/public";
-import { indexEntries } from "@/lib/discovery";
+import { origin, publicSite } from "@/lib/api/public";
+import { localizedIndex } from "@/lib/i18n/index-entries";
 export const dynamic = "force-dynamic";
 export default async function sitemap() {
-  const [site, list, articles] = await Promise.all([
-    publicSite(),
-    pages(),
-    catalog(),
-  ]);
-  return indexEntries(site, list, articles).map(({ path }) => ({
+  const site = await publicSite();
+  return (await localizedIndex(site)).map(({ path }) => ({
     url: origin() + path,
   }));
 }

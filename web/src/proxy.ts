@@ -1,10 +1,23 @@
+import { preferences } from "@/lib/i18n/preferences";
 import { NextRequest, NextResponse } from "next/server";
 import { backendOrigin } from "@/lib/api/upstream";
 import { afterLogin, authPath, destination } from "@/lib/auth-navigation";
 import { claudeCrawlers } from "@/lib/discovery";
 
+import { isLocale, resolveLocale } from "@/lib/i18n/locale";
+import {
+  languageHeader,
+  localPath,
+  readingCookie,
+  readingPath,
+  splitLanguage,
+  type Languages,
+} from "@/lib/i18n/reading";
 export const config = {
   matcher: [
+    "/",
+    "/:section(posts|pages|tags|categories|archives|links|search)/:path*",
+    "/:locale(zh-CN|zh-TW|en|ja|ko|fr|de|es|pt|ru)/:path*",
     "/register",
     "/account",
     "/admin/:path*",
@@ -40,6 +53,8 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/robots.txt") return NextResponse.next();
   if (claudeAgent.test(request.headers.get("user-agent") ?? ""))
     return new NextResponse("Forbidden", { status: 403, headers });
+  const blog = await routeBlog(request);
+  if (blog) return blog;
   const login = pathname === "/login" || pathname === "/register";
   const change = pathname === "/force-password-change";
   if (
@@ -96,4 +111,62 @@ export async function proxy(request: NextRequest) {
     status: 503,
     headers,
   });
+}
+
+async function routeBlog(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const { locale, path } = splitLanguage(pathname);
+  if (!readingPath.test(path) || pathname === "/rss.xml") return;
+  if (request.method !== "GET" && request.method !== "HEAD") return;
+  const unavailable = () => new NextResponse(null, { status: 503, headers });
+  const absent = () => new NextResponse(null, { status: 404, headers });
+  const target = new URL(process.env.KNOWLEDGE_CORE_WEB_ORIGIN || request.url);
+  target.search = request.nextUrl.search;
+  try {
+    const read = (suffix: string) =>
+      fetch(backendOrigin() + "/api/v1/blog/" + suffix, {
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+      });
+    const response = await read("languages");
+    if (!response.ok) return unavailable();
+    const { data }: { data: Languages } = await response.json();
+    if (locale) {
+      if (!data.enabled.includes(locale)) return absent();
+      const incoming = new Headers(request.headers);
+      incoming.set(languageHeader, locale);
+      const result = NextResponse.next({ request: { headers: incoming } });
+      result.headers.set("Content-Language", locale);
+      return result;
+    }
+    const legacy = /^\/(posts|pages)\/([^/]+)$/.exec(path);
+    if (legacy) {
+      const original = await read(
+        (legacy[1] === "posts" ? "articles/" : "pages/") + legacy[2],
+      );
+      if (original.status === 404) return absent();
+      if (!original.ok) return unavailable();
+      const code = (await original.json()).data.source_locale;
+      if (!isLocale(code) || !data.enabled.includes(code)) return absent();
+      target.pathname = localPath(code, path);
+      return NextResponse.redirect(target, 308);
+    }
+    const selected = resolveLocale({
+      enabled: data.enabled,
+      fallback: data.primary,
+      account: (
+        await preferences(request.cookies.get("__Host-kc_session")?.value)
+      ).reading,
+      visitor: request.cookies.get(readingCookie)?.value,
+      acceptLanguage: request.headers.get("accept-language"),
+    });
+    target.pathname = localPath(selected, path);
+    return NextResponse.redirect(target, {
+      status: 307,
+      headers: { ...headers, Vary: "Cookie, Accept-Language" },
+    });
+  } catch {
+    return unavailable();
+  }
 }

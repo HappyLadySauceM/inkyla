@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { splitLanguage, localPath } from "@/lib/i18n/reading";
 import { usePathname } from "next/navigation";
 import {
   House,
@@ -72,10 +73,12 @@ function showFeed() {
 }
 
 export function NavigationLink({
-  href,
+  href: original,
   ...props
 }: Omit<React.ComponentProps<typeof Link>, "href"> & { href: string }) {
-  const path = href.split("?")[0];
+  const { locale } = splitLanguage(usePathname());
+  const path = original.split("?")[0];
+  const href = localPath(locale, original);
   const toFeed =
     !href.includes("#") &&
     (path === "/" ||
@@ -91,7 +94,7 @@ export function NavigationLink({
       href={href}
       scroll={false}
       onNavigate={(event) => {
-        if (path !== location.pathname) {
+        if (path !== splitLanguage(location.pathname).path) {
           feedTarget = href;
           return;
         }
@@ -112,7 +115,7 @@ export function SiteNavigation({
   current?: string;
   preview?: boolean;
 }) {
-  const pathname = usePathname();
+  const { path: pathname } = splitLanguage(usePathname());
   const current =
     override ??
     (pathname.startsWith("/categories/")

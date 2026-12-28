@@ -191,6 +191,7 @@ try {
       NODE_ENV: "production",
       PORT: String(nextPort),
       HOSTNAME: "127.0.0.1",
+      KNOWLEDGE_CORE_WEB_ORIGIN: `https://localhost:${tlsPort}`,
       KNOWLEDGE_CORE_API_ORIGIN: `http://127.0.0.1:${apiPort}`,
     },
   });

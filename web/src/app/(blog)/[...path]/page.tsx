@@ -2,7 +2,11 @@ import { resolveHero, standalonePage } from "@site/page-layout";
 import { heroSlug } from "@/lib/home-hero";
 import { graph, searchTitle } from "@/lib/discovery";
 import { PageAnalytics } from "@/components/page-analytics";
+import { readingLocale } from "@/lib/i18n/reading-server";
+import { localPath } from "@/lib/i18n/reading";
+import type { Locale } from "@/lib/i18n/locale";
 import { cookies } from "next/headers";
+import HomeLayout from "../(home)/layout";
 import { BlogShell } from "@/components/blog-shell";
 import { PageContent } from "@/components/page-content";
 import { publishedSite } from "@/lib/pages";
@@ -38,19 +42,23 @@ type Props = {
   params: Promise<{ path?: string[] }>;
   searchParams: Promise<{ q?: string; page?: string }>;
 };
-const labels: Record<string, string> = {
-  categories: "分类",
-  tags: "标签",
-  archives: "归档",
-  links: "友链",
-  search: "搜索",
-};
+import navigation from "@/lib/i18n/navigation.json";
+function publicLabels(locale?: Locale): Record<string, string> {
+  const n = navigation[locale ?? "zh-CN"];
+  return {
+    ...n,
+    categories: n.category,
+    tags: n.tag,
+    archives: n.archive,
+    links: n.blogroll,
+  };
+}
 import { Mosaic, Cover, date, href, file } from "@/components/blog-home";
 import { Opening, ReadingTools } from "@/components/reading-tools";
 import { Megaphone, CalendarDays, Clock3 } from "lucide-react";
 async function post(slug: string) {
   try {
-    return await publicArticle(slug);
+    return await publicArticle(slug, await readingLocale());
   } catch (e) {
     if (e instanceof PublicAPIError && e.status === 404) notFound();
     throw e;
@@ -58,16 +66,20 @@ async function post(slug: string) {
 }
 async function loadPage(part: string, slug: string | undefined) {
   if (part === "links") {
-    if (!(await pages()).some((p) => p.slug === "_links")) return null;
-    return publicPage("_links");
+    if (!(await pages(await readingLocale())).some((p) => p.slug === "_links"))
+      return null;
+    return publicPage("_links", await readingLocale());
   }
   if (part === "pages" && slug === "_links") notFound();
   if (part !== "pages") return null;
   if (!slug) notFound();
   try {
-    const page = await publicPage(slug);
+    const locale = await readingLocale();
+    const page = await publicPage(slug, locale);
     if (slug !== heroSlug) return page;
-    const display = await resolveHero(page, await pages(), publicPage);
+    const display = await resolveHero(page, await pages(locale), (key) =>
+      publicPage(key, locale),
+    );
     if (!display) notFound();
     return { ...page, format: display.format, source: display.source };
   } catch (e) {
@@ -149,11 +161,11 @@ function Pagination({
   );
 }
 
-function canonical(path: string[], page: string | undefined) {
+function canonical(path: string[], page: string | undefined, locale?: Locale) {
   const base = "/" + path.map(encodeURIComponent).join("/");
   return (
     origin() +
-    base +
+    localPath(locale, base) +
     (page &&
     /^[0-9]{1,6}$/.test(page) &&
     Number(page) > 1 &&
@@ -166,7 +178,10 @@ export async function generateMetadata({
   params,
   searchParams,
 }: Props): Promise<Metadata> {
-  const path = (await params).path || [],
+  const locale = await readingLocale();
+  const labels = publicLabels(locale);
+  const parts = (await params).path ?? [],
+    path = locale && locale === parts[0] ? parts.slice(1) : parts,
     [part, slug] = path;
   const [site, a, page] = await Promise.all([
     publicSite(),
@@ -191,13 +206,17 @@ export async function generateMetadata({
     site.description;
   const image = a?.cover || site.share_image_asset_id;
   const images = image ? [origin() + file(image) + "?thumb=1600"] : [];
-  const url = canonical(path, (await searchParams).page);
+  const item = page || a;
+  const number = (await searchParams).page;
+  const url = canonical(path, number, item?.resolved_locale ?? locale);
   return {
     metadataBase: new URL(origin()),
     title: { absolute: full },
     description,
     robots: {
       index: !(
+        (item?.resolved_locale !== undefined &&
+          item.resolved_locale !== locale) ||
         part === "search" ||
         d?.no_index ||
         page?.no_index ||
@@ -230,7 +249,15 @@ export async function generateMetadata({
     },
     alternates: {
       canonical: part === "search" ? undefined : url,
-      types: { "application/rss+xml": "/rss.xml" },
+      languages:
+        item?.available_locales &&
+        Object.fromEntries(
+          item.available_locales.map((code) => [
+            code,
+            canonical(path, number, code),
+          ]),
+        ),
+      types: { "application/rss+xml": localPath(locale, "/rss.xml") },
     },
     verification: part
       ? undefined
@@ -248,14 +275,17 @@ export async function generateMetadata({
   };
 }
 export default async function Blog({ params, searchParams }: Props) {
-  const path = (await params).path || [],
+  const locale = await readingLocale();
+  const labels = publicLabels(locale);
+  const parts = (await params).path ?? [],
+    path = locale && locale === parts[0] ? parts.slice(1) : parts,
     [part, slug] = path,
     query = await searchParams,
     q = part === "search" ? String(query.q || "").slice(0, 60) : "";
   if (
     path.length > 2 ||
     (part &&
-      !Object.hasOwn(labels, part) &&
+      !["tags", "categories", "archives", "links", "search"].includes(part) &&
       part !== "posts" &&
       part !== "pages") ||
     ((part === "pages" || part === "posts") && !slug) ||
@@ -271,13 +301,14 @@ export default async function Blog({ params, searchParams }: Props) {
       pageSize,
       part === "categories" ? slug : "",
       part === "tags" ? slug : "",
+      locale,
     );
   const [config, all, names, directory, a, firstCards, custom] =
     await Promise.all([
       publicSite(),
-      catalog(q, part !== "search"),
+      catalog(q, part !== "search", locale),
       terms(),
-      pages(),
+      pages(locale),
       part === "posts" ? post(slug) : null,
       cardsNeeded && requestedPage === 1 ? cardsFor(1) : null,
       loadPage(part, slug),
@@ -349,14 +380,18 @@ export default async function Blog({ params, searchParams }: Props) {
           <CalendarDays size={14} />
           {date(a)}
           <Clock3 size={14} />
-          {a.minutes || 1} 分钟阅读
+          {a.minutes || 1} {labels.minutes}
         </small>
       </div>
     </Link>
   );
   const index = all.findIndex((v) => v.id === a?.id);
   const d = site.discovery;
-  const url = canonical(path, query.page);
+  const url = canonical(
+    path,
+    query.page,
+    custom?.resolved_locale ?? a?.resolved_locale ?? locale,
+  );
   const image = a?.cover || site.share_image_asset_id;
   const metadata = part !== "search" && (
     <>
@@ -411,7 +446,7 @@ export default async function Blog({ params, searchParams }: Props) {
               {site.announcement}
             </div>
           )}
-          <Mosaic site={site} all={all} names={names} />
+          <Mosaic locale={locale} site={site} all={all} names={names} />
         </>
       )}
       <div>
@@ -420,7 +455,7 @@ export default async function Blog({ params, searchParams }: Props) {
             <Link
               prefetch={false}
               aria-current={!part ? "page" : undefined}
-              href="/"
+              href={localPath(locale, "/")}
               scroll={false}
             >
               最新文章
@@ -429,7 +464,10 @@ export default async function Blog({ params, searchParams }: Props) {
               <Link
                 prefetch={false}
                 key={t.slug}
-                href={"/categories/" + encodeURIComponent(t.slug)}
+                href={localPath(
+                  locale,
+                  "/categories/" + encodeURIComponent(t.slug),
+                )}
                 scroll={false}
                 aria-current={t.slug === slug ? "page" : undefined}
               >
@@ -439,20 +477,20 @@ export default async function Blog({ params, searchParams }: Props) {
           </div>
         ) : (
           <h1 className="section-title">
-            {slug ? name(part, slug) : labels[part] || "最新文章"}
-            <small>{rows.length} 篇</small>
+            {slug ? name(part, slug) : labels[part] || labels.latest}
+            <small>{new Intl.NumberFormat(locale).format(rows.length)}</small>
           </h1>
         )}
         {part === "search" && (
           <form className="lookup">
             <input
-              placeholder="搜索文章…"
-              aria-label="搜索文章"
+              placeholder={labels.searchPosts + "…"}
+              aria-label={labels.searchPosts}
               name="q"
               defaultValue={q}
               maxLength={60}
             />
-            <button aria-label="搜索">
+            <button aria-label={labels.search}>
               <Search />
             </button>
           </form>
@@ -473,7 +511,7 @@ export default async function Blog({ params, searchParams }: Props) {
                 </Link>
               </div>
             ))}
-            {!rows.length && "暂无文章"}
+            {!rows.length && labels.noPosts}
           </div>
         ) : !slug && ["categories", "tags"].includes(part) ? (
           <div className="chips directory">
@@ -487,12 +525,15 @@ export default async function Blog({ params, searchParams }: Props) {
                     names.find((t) => t.kind === part && t.slug === k)?.color,
                   ),
                 }}
-                href={"/" + part + "/" + encodeURIComponent(k)}
+                href={localPath(
+                  locale,
+                  "/" + part + "/" + encodeURIComponent(k),
+                )}
               >
                 {name(part, k)} · {n}
               </Link>
             ))}
-            {!counts.size && "暂无内容"}
+            {!counts.size && labels.empty}
           </div>
         ) : (
           <>
@@ -518,13 +559,15 @@ export default async function Blog({ params, searchParams }: Props) {
       </div>
     </>
   );
-  if (shared)
-    return (
+  if (shared) {
+    const feed = (
       <>
         {metadata}
         {listing}
       </>
     );
+    return locale ? <HomeLayout>{feed}</HomeLayout> : feed;
+  }
   return (
     <BlogShell
       site={site}
@@ -535,7 +578,7 @@ export default async function Blog({ params, searchParams }: Props) {
         site.footer_links.some(
           (l) => l.preview && (l.url === "/" || l.url === "/archives"),
         )
-          ? await catalog()
+          ? await catalog("", false, locale)
           : all
       }
       names={names}
@@ -551,12 +594,15 @@ export default async function Blog({ params, searchParams }: Props) {
         <div className="story">
           <article>
             <small>
-              {site.nickname || site.title} · {date(a)} · 约{" "}
-              {Math.max(1, Math.ceil(a.body.length / 450))} 分钟阅读{" "}
+              {site.nickname || site.title} · {date(a)} ·{" "}
+              {Math.max(1, Math.ceil(a.body.length / 450))} {labels.minutes}{" "}
               {a.category && (
                 <Link
                   prefetch={false}
-                  href={"/categories/" + encodeURIComponent(a.category)}
+                  href={localPath(
+                    locale,
+                    "/categories/" + encodeURIComponent(a.category),
+                  )}
                 >
                   {name("categories", a.category)}
                 </Link>
@@ -582,7 +628,7 @@ export default async function Blog({ params, searchParams }: Props) {
                         ?.color,
                     ),
                   }}
-                  href={"/tags/" + encodeURIComponent(t)}
+                  href={localPath(locale, "/tags/" + encodeURIComponent(t))}
                 >
                   # {name("tags", t)}
                 </Link>

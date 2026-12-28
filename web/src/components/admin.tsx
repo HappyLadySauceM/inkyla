@@ -61,31 +61,38 @@ import { NavigationEditor } from "./footer-editor";
 import dynamic from "next/dynamic";
 import { admin } from "@site/admin";
 import { OpenLicense } from "./feature-hint";
+import { LanguageSettings } from "./language-settings";
 import { AgentSettings } from "./agent-settings";
-const sections: Record<string, string> = {
-  "": "工作台",
-  posts: "内容管理",
-  settings: "系统设置",
-};
+import { isLocale, locales, localeNames, type Locale } from "@/lib/i18n/locale";
+import { authMessages } from "@/lib/i18n/auth";
+import navigation from "@/lib/i18n/navigation.json";
+import { Languages } from "lucide-react";
 const Writer = dynamic(() => import("./writer").then((m) => m.Writer), {
   loading: () => <p role="status">正在加载编辑器…</p>,
 });
-const nav = [
-  ["", "控制台", LayoutGrid],
-  ["calls", "调用详情", ChartNoAxesCombined],
-  ["posts", "全部文章", FileText],
-  ["pages", "页面管理", Layers],
-  ["categories", "分类管理", Folder],
-  ["tags", "标签管理", Tags],
-  ["comments", "评论管理", MessageSquare],
-  ["media", "媒体库", Images],
-  ["links", "友链管理", Link2],
-  ["users", "用户管理", Users],
-  ["settings", "站点设置", SettingsIcon],
-  ["security", "安全管理", ShieldCheck],
-  ["ai", "AI 与 MCP", Sparkles],
-  ["updates", admin.updates.title, RefreshCw],
-] as const;
+function menu(locale: Locale) {
+  const labels = navigation[locale];
+  return [
+    ["", labels.dashboard, LayoutGrid],
+    ["calls", labels.calls, ChartNoAxesCombined],
+    ["posts", labels.posts, FileText],
+    ["pages", labels.pages, Layers],
+    ["categories", labels.categories, Folder],
+    ["tags", labels.tags, Tags],
+    ["comments", labels.comments, MessageSquare],
+    ["media", labels.media, Images],
+    ["links", labels.links, Link2],
+    ["users", labels.users, Users],
+    ["settings", labels.settings, SettingsIcon],
+    ["security", labels.security, ShieldCheck],
+    ["ai", labels.ai, Sparkles],
+    [
+      "updates",
+      locale === "zh-CN" ? admin.updates.title : labels.updates,
+      RefreshCw,
+    ],
+  ] as const;
+}
 import { CallDetails } from "./call-details";
 import { DeskHeading, DeskTitle, DeskText } from "./desk-heading";
 import { useDeskMotion } from "./desk-motion";
@@ -102,7 +109,13 @@ import { file } from "./blog-home";
 import { brandForeground } from "@/lib/brand";
 type Preferences = LayoutTab | "updates";
 type OpenPreferences = (page: Preferences) => void;
-function Commands({ show }: { show: OpenPreferences }) {
+function Commands({
+  show,
+  nav,
+}: {
+  show: OpenPreferences;
+  nav: ReturnType<typeof menu>;
+}) {
   const [open, set] = useState(false),
     [q, search] = useState("");
   const client = useQueryClient();
@@ -182,7 +195,24 @@ function Commands({ show }: { show: OpenPreferences }) {
     </>
   );
 }
-export function Admin({ section, id }: { section: string; id?: string }) {
+export function Admin({
+  section,
+  id,
+  initialLocale,
+}: {
+  section: string;
+  id?: string;
+  initialLocale: Locale;
+}) {
+  const [locale, setLocale] = useState(initialLocale);
+  const [syncing, sync] = useState(false);
+  const labels = navigation[locale];
+  const sections: Record<string, string> = {
+    "": labels.workspace,
+    posts: labels.content,
+    settings: labels.system,
+  };
+  const nav = menu(locale);
   const [folded, fold] = useState(
       Boolean(id) && section !== "ai" && section !== "calls",
     ),
@@ -252,7 +282,8 @@ export function Admin({ section, id }: { section: string; id?: string }) {
       <Link href="/admin" className="desk-brand">
         <CoreMark size={36} />
         <span>
-          博客管理<small>inkyla</small>
+          {labels.blogAdmin}
+          <small>inkyla</small>
         </span>
       </Link>
       <nav>
@@ -281,7 +312,11 @@ export function Admin({ section, id }: { section: string; id?: string }) {
     </div>
   );
   return (
-    <div {...motion} className={"desk " + (folded ? "folded" : "")}>
+    <div
+      {...motion}
+      lang={locale}
+      className={"desk " + (folded ? "folded" : "")}
+    >
       <aside>{sidebar}</aside>
       <Sheet open={open} onOpenChange={set}>
         <SheetContent side="left" className="w-64">
@@ -294,7 +329,7 @@ export function Admin({ section, id }: { section: string; id?: string }) {
         <div className="desk-body">
           <header>
             <button
-              aria-label="切换侧栏"
+              aria-label={labels.sidebar}
               onClick={() =>
                 matchMedia("(max-width:760px)").matches
                   ? set(true)
@@ -303,12 +338,44 @@ export function Admin({ section, id }: { section: string; id?: string }) {
             >
               <PanelLeft size={18} />
             </button>
-            <DeskTitle title={title ?? "博客管理"} />
+            <DeskTitle title={title ?? labels.blogAdmin} />
             <span className="grow" />
-            <Commands show={show} />
-            <Link href="/" target="_blank" title="查看博客">
+            <Commands show={show} nav={nav} />
+            <Link href="/" target="_blank" title={labels.viewBlog}>
               <ArrowUpRight size={18} />
             </Link>
+            <label className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2">
+              <Languages size={18} aria-hidden />
+              <select
+                aria-label={authMessages[locale].language}
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
+                value={locale}
+                disabled={syncing}
+                onChange={async (event) => {
+                  const code = event.currentTarget.value;
+                  if (!isLocale(code)) return;
+                  sync(true);
+                  try {
+                    await api("/users/me/languages", {
+                      method: "PUT",
+                      body: { scope: "admin", locale: code },
+                    });
+                    setLocale(code);
+                    router.refresh();
+                  } catch {
+                    tip(labels.preferenceError, "error");
+                  } finally {
+                    sync(false);
+                  }
+                }}
+              >
+                {locales.map((code) => (
+                  <option lang={code} value={code} key={code}>
+                    {localeNames[code]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <ThemeToggle />
             <AccountDrawer>
               <button
@@ -583,46 +650,57 @@ function Settings({
         aria-label={layout ? "全站布局" : "站点设置"}
         className={layout ? "bar" : "flex flex-wrap gap-2"}
       >
-        {(layout ? [6, 11, 12, 4, 5] : [0, 1, 2, 3, 7, 8, 9, 10]).map((i) => {
-          const label = [
-            "基本信息",
-            "站主资料",
-            "外观",
-            "SEO 优化",
-            layoutTabs.footer,
-            layoutTabs.social,
-            layoutTabs.navigation,
-            "GEO 优化",
-            "访问统计",
-            "邮件服务",
-            "登录与注册",
-            layoutTabs.sidebar,
-            layoutTabs.motion,
-          ][i];
-          return (
-            <Button
-              variant="ghost"
-              key={label}
-              aria-pressed={tab === i}
-              onClick={async () => {
-                if (tab === i) return;
-                if (accessDirty && !(await ask("放弃未保存的配置？"))) return;
-                if (layout) {
-                  layoutArea.current?.scrollTo(0, 0);
-                  layoutArea.current
-                    ?.querySelectorAll(".site-preview, .fields")
-                    .forEach((panel) => panel.scrollTo(0, 0));
-                }
-                setAccessDirty(false);
-                mark(!!draft);
-                set(i);
-              }}
-            >
-              <DeskText>{label}</DeskText>
-            </Button>
-          );
-        })}
+        {(layout ? [6, 11, 12, 4, 5] : [0, 1, 2, 13, 3, 7, 8, 9, 10]).map(
+          (i) => {
+            const label = [
+              "基本信息",
+              "站主资料",
+              "外观",
+              "SEO 优化",
+              layoutTabs.footer,
+              layoutTabs.social,
+              layoutTabs.navigation,
+              "GEO 优化",
+              "访问统计",
+              "邮件服务",
+              "登录与注册",
+              layoutTabs.sidebar,
+              layoutTabs.motion,
+              "多语言",
+            ][i];
+            return (
+              <Button
+                variant="ghost"
+                key={label}
+                aria-pressed={tab === i}
+                onClick={async () => {
+                  if (tab === i) return;
+                  if (accessDirty && !(await ask("放弃未保存的配置？"))) return;
+                  if (layout) {
+                    layoutArea.current?.scrollTo(0, 0);
+                    layoutArea.current
+                      ?.querySelectorAll(".site-preview, .fields")
+                      .forEach((panel) => panel.scrollTo(0, 0));
+                  }
+                  setAccessDirty(false);
+                  mark(!!draft);
+                  set(i);
+                }}
+              >
+                <DeskText>{label}</DeskText>
+              </Button>
+            );
+          },
+        )}
       </nav>
+      {tab === 13 && (
+        <LanguageSettings
+          mark={(v) => {
+            setAccessDirty(v);
+            mark(!!draft || v);
+          }}
+        />
+      )}
       {(tab === 9 || tab === 10) && (
         <AccessSettings
           key={tab}
@@ -636,7 +714,11 @@ function Settings({
       <div
         ref={layoutArea}
         data-desk-tab={tab}
-        style={tab === 9 || tab === 10 ? { display: "none" } : undefined}
+        style={
+          tab === 9 || tab === 10 || tab === 13
+            ? { display: "none" }
+            : undefined
+        }
         className={
           layout
             ? "sheet-scroll settings-layout"
@@ -942,7 +1024,13 @@ function Settings({
           tab={tab}
         />
       </div>
-      <footer style={tab === 9 || tab === 10 ? { display: "none" } : undefined}>
+      <footer
+        style={
+          tab === 9 || tab === 10 || tab === 13
+            ? { display: "none" }
+            : undefined
+        }
+      >
         {draft && site.version !== v.version ? (
           <p role="alert">
             站点设置已在其他页面更新。请保留修改内容后重新打开设置。

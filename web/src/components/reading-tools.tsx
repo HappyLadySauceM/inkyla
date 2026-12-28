@@ -18,7 +18,10 @@ export function Opening() {
 import Image from "next/image";
 import { MediaImage } from "@/components/media-image";
 import type { Article } from "@/lib/api/types";
+import { usePathname } from "next/navigation";
+import { localPath, splitLanguage } from "@/lib/i18n/reading";
 export function QuickSearch() {
+  const { locale } = splitLanguage(usePathname());
   const [open, set] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -41,7 +44,7 @@ export function QuickSearch() {
         open={open}
         onClose={() => set(false)}
       >
-        <form className="lookup" action="/search">
+        <form className="lookup" action={localPath(locale, "/search")}>
           <input
             aria-label="搜索文章"
             name="q"
@@ -97,6 +100,7 @@ export function Spotlight({
 }: {
   posts: Pick<Article, "title" | "cover" | "cover_position" | "slug">[];
 }) {
+  const { locale } = splitLanguage(usePathname());
   const [idx, show] = useState(0),
     [paused, pause] = useState(false);
   useEffect(() => {
@@ -119,7 +123,11 @@ export function Spotlight({
       onFocus={() => pause(true)}
       onBlur={() => pause(false)}
     >
-      <Link prefetch={false} href={"/posts/" + a.slug} key={a.slug}>
+      <Link
+        prefetch={false}
+        href={localPath(locale, "/posts/" + a.slug)}
+        key={a.slug}
+      >
         <Opening />
         {a.cover && (
           <CoverImage
