@@ -282,7 +282,7 @@ func validateRelease(old, dir string, active buildInfo, r *version.Release) erro
 	}
 	swap := active.Version == r.Version
 	if swap {
-		if semver.Major(active.Version) != "v3" || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
+		if active.Commit != build.Commit || semver.Major(active.Version) != "v3" || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
 			return errors.New("invalid edition transition")
 		}
 	} else if !version.CanAdvance(active.Version, build.Version) || active.Edition != build.Edition {

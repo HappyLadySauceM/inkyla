@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	app "github.com/HappyLadySauceM/inkyla/internal/identity/application"
 	"github.com/HappyLadySauceM/inkyla/internal/identity/domain"
-	"gorm.io/gorm"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"strings"
 	"time"
 )
@@ -20,16 +20,16 @@ type readerRow struct {
 func (r readerRow) reader() app.Reader {
 	return app.Reader{ID: r.ID, Username: r.Username, DisplayName: r.DisplayName, Email: r.Email, Status: r.Status, Avatar: r.AvatarData, CreatedAt: r.CreatedAt, LastLogin: r.LastLogin, Version: r.ProfileVersion}
 }
-func readerRows(db *gorm.DB) *gorm.DB {
-	return db.Joins("LEFT JOIN sessions AS recent ON recent.id=(SELECT s.id FROM sessions s WHERE s.user_id=users.id ORDER BY s.created_at DESC LIMIT 1)").Select("users.id,users.username,users.display_name,users.email,users.status,users.created_at,users.avatar_data,users.profile_version,recent.created_at AS last_login")
+func readerRows(db *database.Query) *database.Query {
+	return db.Join("LEFT JOIN sessions AS recent ON recent.id=(SELECT s.id FROM sessions s WHERE s.user_id=users.id ORDER BY s.created_at DESC LIMIT 1)").Columns("users.id,users.username,users.display_name,users.email,users.status,users.created_at,users.avatar_data,users.profile_version,recent.created_at AS last_login")
 }
 func (s *Store) ListReaders(ctx context.Context, q, status string, oldest bool, offset int) (app.Readers, error) {
 	out := app.Readers{Rows: []app.Reader{}}
-	base := func() *gorm.DB {
-		return s.db.WithContext(ctx).Table("users").Where("users.reader_registration=?", true)
+	base := func() *database.Query {
+		return s.db.From(ctx, "users").Where("users.reader_registration=?", true)
 	}
 	var counts struct{ Registered, Disabled int64 }
-	if err := base().Select("COUNT(*) AS registered, COUNT(CASE WHEN status = ? THEN 1 END) AS disabled", "disabled").Scan(&counts).Error; err != nil {
+	if err := base().Columns("COUNT(*) AS registered, COUNT(CASE WHEN status = ? THEN 1 END) AS disabled", "disabled").One(&counts); err != nil {
 		return out, err
 	}
 	out.Registered, out.Disabled = counts.Registered, counts.Disabled
@@ -43,7 +43,7 @@ func (s *Store) ListReaders(ctx context.Context, q, status string, oldest bool, 
 	}
 	if q == "" && status == "" {
 		out.Total = out.Registered
-	} else if err := db.Count(&out.Total).Error; err != nil {
+	} else if err := db.Count(&out.Total); err != nil {
 		return out, err
 	}
 	if oldest {
@@ -52,7 +52,7 @@ func (s *Store) ListReaders(ctx context.Context, q, status string, oldest bool, 
 		db = db.Order("users.created_at DESC,users.id DESC")
 	}
 	var rows []readerRow
-	if err := readerRows(db).Offset(offset).Limit(20).Scan(&rows).Error; err != nil {
+	if err := readerRows(db).Offset(offset).Limit(20).All(&rows); err != nil {
 		return out, err
 	}
 	for _, r := range rows {
@@ -61,7 +61,7 @@ func (s *Store) ListReaders(ctx context.Context, q, status string, oldest bool, 
 	return out, nil
 }
 func (s *Store) Reader(ctx context.Context, id, name string, admin bool) (app.Reader, error) {
-	db := s.db.WithContext(ctx).Table("users")
+	db := s.db.From(ctx, "users")
 	if id != "" {
 		db = db.Where("users.id=?", id)
 	} else {
@@ -71,9 +71,12 @@ func (s *Store) Reader(ctx context.Context, id, name string, admin bool) (app.Re
 		db = db.Where("users.reader_registration=?", true)
 	}
 	var row readerRow
-	res := readerRows(db).Select("users.id,users.username,users.display_name,users.email,users.status,users.created_at,users.avatar_data,users.profile_version,users.profile_data,recent.created_at AS last_login").Scan(&row)
-	if res.Error != nil {
-		return app.Reader{}, res.Error
+	res := readerRows(db).Columns("users.id,users.username,users.display_name,users.email,users.status,users.created_at,users.avatar_data,users.profile_version,users.profile_data,recent.created_at AS last_login").One(&row)
+	if res == database.ErrMissing {
+		return app.Reader{}, domain.ErrNotFound
+	}
+	if res != nil {
+		return app.Reader{}, res
 	}
 	if row.ID == "" {
 		return app.Reader{}, domain.ErrNotFound
@@ -93,11 +96,11 @@ func (s *Store) SaveProfile(ctx context.Context, r app.Reader) error {
 	if err != nil {
 		return err
 	}
-	res := s.db.WithContext(ctx).Table("users").Where("id=? AND profile_version=?", r.ID, r.Version).Updates(map[string]any{"avatar_data": r.Avatar, "profile_data": string(data), "profile_version": r.Version + 1, "updated_at": time.Now().UTC()})
-	if res.Error != nil {
-		return res.Error
+	res := s.db.From(ctx, "users").Where("id=? AND profile_version=?", r.ID, r.Version).Set(map[string]any{"avatar_data": r.Avatar, "profile_data": string(data), "profile_version": r.Version + 1, "updated_at": time.Now().UTC()})
+	if res.Err != nil {
+		return res.Err
 	}
-	if res.RowsAffected != 1 {
+	if res.Affected != 1 {
 		return domain.ErrConflict
 	}
 	return nil
@@ -111,7 +114,7 @@ func (s *Store) Authors(ctx context.Context, ids []string) (map[string]app.Comme
 		ID, Username, ProfileData string
 		HasAvatar                 bool
 	}
-	err := s.db.WithContext(ctx).Table("users").Select("id,username,profile_data,avatar_data<>'' AS has_avatar").Where("id IN ? AND status='active' AND username IS NOT NULL", ids).Scan(&rows).Error
+	err := s.db.From(ctx, "users").Columns("id,username,profile_data,avatar_data<>'' AS has_avatar").Where("id IN ? AND status='active' AND username IS NOT NULL", ids).All(&rows)
 	for _, r := range rows {
 		var info app.Profile
 		if e := json.Unmarshal([]byte(r.ProfileData), &info); e != nil {

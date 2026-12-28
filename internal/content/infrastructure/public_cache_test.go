@@ -28,7 +28,7 @@ func TestPublicCacheAcrossStores(t *testing.T) {
 	slug := "sample"
 	now := time.Now()
 	a := articleRow{ID: "a", OrganizationID: "o", OwnerID: "u", Title: "Sample", Slug: slug, Tags: "[]", Visibility: "private", Revision: 1, PublishedRevision: 1, PublicSlug: &slug, Version: 1, PublishedAt: &now}
-	if err = db.Create(&a).Error; err != nil {
+	if err = db.From(t.Context(), "content_articles").Insert(&a).Err; err != nil {
 		t.Fatal(err)
 	}
 	one, two := NewStore(db), NewStore(db)
@@ -47,17 +47,20 @@ func TestPublicCacheAcrossStores(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tx := db.Begin()
-	if err := tx.Exec("UPDATE content_articles SET published_revision=0, public_slug=NULL").Error; err != nil {
+	tx, err := db.Begin(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := tx.Rollback().Error; err != nil {
+	if err := tx.Exec(t.Context(), "UPDATE content_articles SET published_revision=0, public_slug=NULL"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Rollback(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := one.PublishedBySlug(ctx, slug); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Exec("UPDATE content_articles SET published_revision=0, public_slug=NULL").Error; err != nil {
+	if err := db.Exec(t.Context(), "UPDATE content_articles SET published_revision=0, public_slug=NULL"); err != nil {
 		t.Fatal(err)
 	}
 	for _, s := range []*Store{one, two} {
@@ -99,7 +102,7 @@ func TestLateReadCannotReplaceNewPublicVersion(t *testing.T) {
 			<-finished
 		}
 	}()
-	if err := db.Exec("INSERT INTO content_pages(id,organization_id,slug,public_slug,version,revision,published_revision,updated_at) VALUES('one','org','news','news',1,1,1,CURRENT_TIMESTAMP)").Error; err != nil {
+	if err := db.Exec(t.Context(), "INSERT INTO content_pages(id,organization_id,slug,public_slug,version,revision,published_revision,updated_at) VALUES('one','org','news','news',1,1,1,CURRENT_TIMESTAMP)"); err != nil {
 		t.Fatal(err)
 	}
 	calls := 0
@@ -140,10 +143,10 @@ func TestDirectoryAndCardsAcrossBatchBoundaries(t *testing.T) {
 			revisions = append(revisions, revisionRow{ArticleID: id, OrganizationID: "o", OwnerID: "u", Title: id, Slug: id, Tags: "[]", Visibility: "private", Revision: 1, Body: "正文", Summary: "摘要"})
 		}
 		if len(articles) > 0 {
-			if err := db.CreateInBatches(articles, 25).Error; err != nil {
+			if err := insertRows(db, t.Context(), "content_articles", articles, 25); err != nil {
 				t.Fatal(err)
 			}
-			if err := db.CreateInBatches(revisions, 25).Error; err != nil {
+			if err := insertRows(db, t.Context(), "content_revisions", revisions, 25); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -163,11 +166,28 @@ func TestDirectoryAndCardsAcrossBatchBoundaries(t *testing.T) {
 			t.Fatalf("cards %d: got %d, %v", count, len(cards), err)
 		}
 	}
-	if err := db.Exec("INSERT INTO content_provenance(organization_id,article_id,slot,group_id) VALUES('o','p0000','revision:1','group')").Error; err != nil {
+	if err := db.Exec(t.Context(), "INSERT INTO content_provenance(organization_id,article_id,slot,group_id) VALUES('o','p0000','revision:1','group')"); err != nil {
 		t.Fatal(err)
 	}
 	cards, err := s.Browse(ctx, application.ArticleQuery{Compact: true, Limit: 8}, false, "")
 	if err != nil || len(cards) != 8 || cards[0].ID != "p0001" {
 		t.Fatalf("restricted source visible: %v %v", cards, err)
 	}
+}
+
+func insertRows[T any](db *database.DB, ctx context.Context, table string, rows []T, batch int) error {
+	for i := 0; i < len(rows); i += batch {
+		err := db.Atomic(ctx, func(tx *database.DB) error {
+			for _, row := range rows[i:min(i+batch, len(rows))] {
+				if err := tx.From(ctx, table).Insert(row).Err; err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

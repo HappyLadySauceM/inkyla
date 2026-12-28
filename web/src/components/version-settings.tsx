@@ -5,6 +5,7 @@ import { KeyRound, RefreshCw } from "lucide-react";
 import { DeskText } from "./desk-heading";
 import { FeatureList } from "./feature-hint";
 import { UpdateSettings } from "./update-settings";
+import { ProUpgrade } from "./pro-upgrade";
 
 export function VersionSettings({
   initialLicense = false,
@@ -41,9 +42,7 @@ export function VersionSettings({
                   <KeyRound size={18} />
                   <DeskText>站点许可证</DeskText>
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  当前运行的是独立开源版。要使用激活码，请先备份站点并切换到官方组合版，再到这里激活。原有文章和设置可继续使用。
-                </p>
+                <ProUpgrade onTrack={() => show(false)} />
                 <FeatureList />
               </section>
             </div>

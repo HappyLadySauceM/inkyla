@@ -180,7 +180,7 @@ func TestValidateEditionPackage(t *testing.T) {
 	const sql = "SELECT 1;\n"
 	checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(sql)))
 	active := buildInfo{Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)}
-	candidate := buildInfo{Version: active.Version, Edition: "pro", Commit: strings.Repeat("2", 40)}
+	candidate := buildInfo{Version: active.Version, Edition: "pro", Commit: active.Commit}
 	write := func(path, body string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -222,7 +222,7 @@ func TestValidateEditionPackage(t *testing.T) {
 		}},
 		{"wrong source edition", func(_ string, r *version.Release) { r.FromEdition = "pro" }},
 		{"wrong target edition", func(_ string, r *version.Release) { r.Edition = "free" }},
-		{"wrong commit", func(_ string, r *version.Release) { r.Commit = active.Commit }},
+		{"wrong commit", func(_ string, r *version.Release) { r.Commit = strings.Repeat("2", 40) }},
 		{"non-reversible", func(_ string, r *version.Release) { r.RollbackCompatible = false }},
 		{"sqlite changed", func(dir string, r *version.Release) {
 			write(dir+"/sql/sqlite/001.sql", "SELECT 2;\n")
@@ -249,5 +249,24 @@ func TestValidateEditionPackage(t *testing.T) {
 				t.Fatalf("unexpected installation decision: %v", err)
 			}
 		})
+	}
+}
+
+func TestManagedStorageCombinations(t *testing.T) {
+	for _, db := range []string{"sqlite", "postgres", "unknown"} {
+		for _, media := range []string{"local", "s3", "unknown"} {
+			var m manager
+			m.cfg.Database.Driver, m.cfg.Media.Driver = db, media
+			m.cfg.Database.Path = "/var/lib/knowledge-core/data/blog.db"
+			m.cfg.Media.LocalRoot = "/var/lib/knowledge-core/data/media"
+			if m.supported() != (db != "unknown" && media != "unknown") {
+				t.Fatalf("storage %s, %s", db, media)
+			}
+			m.cfg.Database.Path = "/var/lib/knowledge-core/data/../outside"
+			m.cfg.Media.LocalRoot = "/var/lib/knowledge-core/data-other/media"
+			if m.supported() != (db == "postgres" && media == "s3") {
+				t.Fatalf("local path validation %s, %s", db, media)
+			}
+		}
 	}
 }

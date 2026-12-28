@@ -5,24 +5,24 @@ package infrastructure
 import (
 	"context"
 	"encoding/json"
+	es "entgo.io/ent/dialect/sql"
 	"errors"
 	"github.com/HappyLadySauceM/inkyla/internal/content/application"
 	"github.com/HappyLadySauceM/inkyla/internal/content/domain"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"strings"
 	"time"
 )
 
 type Store struct {
-	db     *gorm.DB
+	db     *database.DB
 	public publicCache
 }
 
-func NewStore(db *gorm.DB) *Store { return &Store{db: db} }
+func NewStore(db *database.DB) *Store { return &Store{db: db} }
 
 type articleRow struct {
-	BodyLength     int `gorm:"->;-:migration"`
+	BodyLength     int `db:",read"`
 	SEOTitle       string
 	SEODescription string
 	NoIndex        bool
@@ -35,17 +35,15 @@ type articleRow struct {
 	Closed         bool
 	PublishedAt    *time.Time
 
-	ID                                                                               string `gorm:"primaryKey"`
+	ID                                                                               string
 	OrganizationID, OwnerID, EditorID, Title, Slug, Body, Category, Tags, Visibility string
 	Revision, PublishedRevision, Version                                             int64
 	PublicSlug                                                                       *string
 	CreatedAt, UpdatedAt                                                             time.Time
 }
 
-func (articleRow) TableName() string { return "content_articles" }
-
 type revisionRow struct {
-	BodyLength     int `gorm:"->;-:migration"`
+	BodyLength     int `db:",read"`
 	SEOTitle       string
 	SEODescription string
 	NoIndex        bool
@@ -55,32 +53,30 @@ type revisionRow struct {
 	CoverPosition  string
 	Featured       int
 	Closed         bool
-	PublishedAt    *time.Time `gorm:"->"`
+	PublishedAt    *time.Time `db:",read"`
 
-	ArticleID                                                                        string `gorm:"primaryKey"`
-	Revision                                                                         int64  `gorm:"primaryKey"`
+	ArticleID                                                                        string
+	Revision                                                                         int64
 	OrganizationID, OwnerID, EditorID, Title, Slug, Body, Category, Tags, Visibility string
 	CreatedAt                                                                        time.Time
 }
 
-func (revisionRow) TableName() string { return "content_revisions" }
-
 type siteRow struct {
 	HomeBackgroundAssetID string
 
-	Discovery          *application.Discovery    `gorm:"serializer:json"`
+	Discovery          *application.Discovery    `db:",json"`
 	FoundedOn          string                    `json:"founded_on"`
-	HomeMotion         *application.HomeMotion   `gorm:"serializer:json"`
+	HomeMotion         *application.HomeMotion   `db:",json"`
 	HomeAnimations     *bool                     `json:"home_animations"`
 	RegistrationClosed bool                      `json:"registration_closed"`
 	IcpNumber          string                    `json:"icp_number"`
 	PoliceNumber       string                    `json:"police_number"`
 	Copyright          string                    `json:"copyright"`
-	Sidebar            []application.SidebarItem `gorm:"serializer:json"`
-	Navigation         []application.FooterLink  `gorm:"serializer:json"`
-	BottomLinks        []application.FooterLink  `gorm:"serializer:json"`
-	SocialLinks        []application.SocialLink  `gorm:"serializer:json"`
-	FooterLinks        []application.FooterLink  `gorm:"serializer:json"`
+	Sidebar            []application.SidebarItem `db:",json"`
+	Navigation         []application.FooterLink  `db:",json"`
+	BottomLinks        []application.FooterLink  `db:",json"`
+	SocialLinks        []application.SocialLink  `db:",json"`
+	FooterLinks        []application.FooterLink  `db:",json"`
 	Avatar             string                    `json:"avatar"`
 	Nickname           string                    `json:"nickname"`
 	Bio                string                    `json:"bio"`
@@ -93,17 +89,16 @@ type siteRow struct {
 	Closed bool
 	Icon   string
 
-	ID                                                                                              int `gorm:"primaryKey"`
+	ID                                                                                              int
 	Title, Description, LogoAssetID, BrandColor, Theme, SEOTitle, SEODescription, ShareImageAssetID string
 	Version                                                                                         int64
 }
 
-func (siteRow) TableName() string { return "content_site" }
 func translate(err error) error {
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, database.ErrMissing) {
 		return application.ErrNotFound
 	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
+	if errors.Is(err, database.ErrDuplicate) {
 		return application.ErrConflict
 	}
 	return err
@@ -117,7 +112,7 @@ func restore(r articleRow) (domain.Article, error) {
 }
 func (s *Store) Load(ctx context.Context, org, id string) (domain.Article, error) {
 	var r articleRow
-	err := s.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("organization_id=? AND id=?", org, id).First(&r).Error
+	err := s.db.From(ctx, "content_articles").Lock(es.LockUpdate).Where("organization_id=? AND id=?", org, id).One(&r)
 	if err != nil {
 		return domain.Article{}, translate(err)
 	}
@@ -128,7 +123,7 @@ func (s *Store) Load(ctx context.Context, org, id string) (domain.Article, error
 // Inspect 读取说明时不跨消费方获取变更锁。
 func (s *Store) Inspect(ctx context.Context, org, id string) (domain.Article, error) {
 	var r articleRow
-	if e := s.db.WithContext(ctx).Where("organization_id=? AND id=?", org, id).First(&r).Error; e != nil {
+	if e := s.db.From(ctx, "content_articles").Where("organization_id=? AND id=?", org, id).One(&r); e != nil {
 		return domain.Article{}, translate(e)
 	}
 	return restore(r)
@@ -139,13 +134,13 @@ func row(a domain.Article) articleRow {
 	return articleRow{Autosave: v.Autosave, Cover: v.Cover, Summary: v.Summary, Properties: v.Properties, SEOTitle: v.SEOTitle, SEODescription: v.SEODescription, NoIndex: v.NoIndex, CoverPosition: v.CoverPosition, Featured: v.Featured, Closed: v.Closed, PublishedAt: v.PublishedAt, ID: string(v.ID), OrganizationID: string(v.OrganizationID), OwnerID: string(v.OwnerID), EditorID: string(v.EditorID), Title: v.Title, Slug: v.Slug, Body: v.Body, Category: v.Category, Tags: string(tags), Visibility: v.Visibility, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version}
 }
 func (s *Store) revision(ctx context.Context, r articleRow) error {
-	return translate(s.db.WithContext(ctx).Create(&revisionRow{Cover: r.Cover, Summary: r.Summary, Properties: r.Properties, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription, NoIndex: r.NoIndex, CoverPosition: r.CoverPosition, Featured: r.Featured, Closed: r.Closed, PublishedAt: r.PublishedAt, ArticleID: r.ID, OrganizationID: r.OrganizationID, OwnerID: r.OwnerID, EditorID: r.EditorID, Title: r.Title, Slug: r.Slug, Body: r.Body, Category: r.Category, Tags: r.Tags, Visibility: r.Visibility, Revision: r.Revision, CreatedAt: time.Now().UTC()}).Error)
+	return translate(s.db.From(ctx, "content_revisions").Insert(&revisionRow{Cover: r.Cover, Summary: r.Summary, Properties: r.Properties, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription, NoIndex: r.NoIndex, CoverPosition: r.CoverPosition, Featured: r.Featured, Closed: r.Closed, PublishedAt: r.PublishedAt, ArticleID: r.ID, OrganizationID: r.OrganizationID, OwnerID: r.OwnerID, EditorID: r.EditorID, Title: r.Title, Slug: r.Slug, Body: r.Body, Category: r.Category, Tags: r.Tags, Visibility: r.Visibility, Revision: r.Revision, CreatedAt: time.Now().UTC()}).Err)
 }
 func (s *Store) Insert(ctx context.Context, a domain.Article) error {
 	r := row(a)
 	r.CreatedAt = time.Now().UTC()
 	r.UpdatedAt = r.CreatedAt
-	if err := s.db.WithContext(ctx).Create(&r).Error; err != nil {
+	if err := s.db.From(ctx, "content_articles").Insert(&r).Err; err != nil {
 		return translate(err)
 	}
 	return s.revision(ctx, r)
@@ -160,21 +155,21 @@ func (s *Store) Save(ctx context.Context, a domain.Article, previous domain.Arti
 			updates["public_slug"] = nil
 		} else {
 			updates["public_slug"] = r.Slug
-			updates["published_at"] = gorm.Expr("COALESCE(published_at, ?)", time.Now().UTC())
+			updates["published_at"] = database.Expr("COALESCE(published_at, ?)", time.Now().UTC())
 		}
 	}
-	result := s.db.WithContext(ctx).Model(&articleRow{}).Where("organization_id=? AND id=? AND version=?", r.OrganizationID, r.ID, expected).Updates(updates)
-	if result.Error != nil {
-		return translate(result.Error)
+	result := s.db.From(ctx, "content_articles").Where("organization_id=? AND id=? AND version=?", r.OrganizationID, r.ID, expected).Set(updates)
+	if result.Err != nil {
+		return translate(result.Err)
 	}
-	if result.RowsAffected != 1 {
+	if result.Affected != 1 {
 		return application.ErrConflict
 	}
 	if revision {
 		if previous.Autosave {
 			// Retire only the transient snapshot after the version check succeeds.
 			// 版本校验成功后只清理临时快照。
-			if err := s.db.WithContext(ctx).Where("organization_id=? AND article_id=? AND revision=?", r.OrganizationID, r.ID, previous.Revision).Delete(&revisionRow{}).Error; err != nil {
+			if err := s.db.From(ctx, "content_revisions").Where("organization_id=? AND article_id=? AND revision=?", r.OrganizationID, r.ID, previous.Revision).Remove().Err; err != nil {
 				return translate(err)
 			}
 		}
@@ -183,11 +178,11 @@ func (s *Store) Save(ctx context.Context, a domain.Article, previous domain.Arti
 	return nil
 }
 func (s *Store) Delete(ctx context.Context, org, id string, version int64) error {
-	result := s.db.WithContext(ctx).Where("organization_id=? AND id=? AND version=?", org, id, version).Delete(&articleRow{})
-	if result.Error != nil {
-		return translate(result.Error)
+	result := s.db.From(ctx, "content_articles").Where("organization_id=? AND id=? AND version=?", org, id, version).Remove()
+	if result.Err != nil {
+		return translate(result.Err)
 	}
-	if result.RowsAffected != 1 {
+	if result.Affected != 1 {
 		return application.ErrConflict
 	}
 	return nil
@@ -200,8 +195,8 @@ func articleView(r articleRow) (application.ArticleView, error) {
 	v := a.Snapshot()
 	return application.ArticleView{Autosave: v.Autosave, Cover: v.Cover, Summary: v.Summary, Properties: v.Properties, SEOTitle: v.SEOTitle, SEODescription: v.SEODescription, NoIndex: v.NoIndex, CoverPosition: v.CoverPosition, Featured: v.Featured, Closed: v.Closed, PublishedAt: v.PublishedAt, ID: string(v.ID), OrganizationID: string(v.OrganizationID), OwnerID: string(v.OwnerID), EditorID: string(v.EditorID), Title: v.Title, Slug: v.Slug, Body: v.Body, Category: v.Category, Tags: v.Tags, Visibility: v.Visibility, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version}, nil
 }
-func (s *Store) articles(ctx context.Context, in application.ArticleQuery) *gorm.DB {
-	q := s.db.WithContext(ctx).Where("organization_id=?", in.OrganizationID)
+func (s *Store) articles(ctx context.Context, in application.ArticleQuery) *database.Query {
+	q := s.db.From(ctx, "content_articles").Where("organization_id=?", in.OrganizationID)
 	if in.Role != "owner" && in.Role != "admin" {
 		q = q.Where("owner_id=? OR visibility='organization'", in.ActorID)
 	}
@@ -223,11 +218,11 @@ func (s *Store) articles(ctx context.Context, in application.ArticleQuery) *gorm
 	} else if in.Status == "draft" {
 		q = q.Where("published_revision=0")
 	}
-	return s.sourceFilter(q, in.OrganizationID, false, in.ReadableGroups)
+	return s.sourceFilter(ctx, q, in.OrganizationID, false, in.ReadableGroups)
 }
 func (s *Store) CountArticles(ctx context.Context, in application.ArticleQuery) (int64, error) {
 	var n int64
-	err := s.articles(ctx, in).Model(&articleRow{}).Count(&n).Error
+	err := s.articles(ctx, in).Count(&n)
 	return n, err
 }
 func (s *Store) List(ctx context.Context, in application.ArticleQuery) ([]application.ArticleView, error) {
@@ -235,7 +230,7 @@ func (s *Store) List(ctx context.Context, in application.ArticleQuery) ([]applic
 	if in.Compact {
 		// Keep full-text filtering in WHERE without copying every matching body to the API.
 		// 保留正文搜索条件，避免把列表中每篇文章的全文传到接口层。
-		q = q.Select(`id, organization_id, owner_id, editor_id, title, slug, category, tags, visibility,
+		q = q.Columns(`id, organization_id, owner_id, editor_id, title, slug, category, tags, visibility,
             revision, published_revision, version, autosave, cover, cover_position, featured,
             closed, published_at, seo_title, seo_description, no_index, length(body) AS body_length`)
 	}
@@ -250,7 +245,7 @@ func (s *Store) List(ctx context.Context, in application.ArticleQuery) ([]applic
 		q = q.Order("updated_at DESC,id")
 	}
 	var rows []articleRow
-	if err := q.Offset(in.Offset).Limit(in.Limit).Find(&rows).Error; err != nil {
+	if err := q.Offset(in.Offset).Limit(in.Limit).All(&rows); err != nil {
 		return nil, err
 	}
 	out := []application.ArticleView{}
@@ -281,11 +276,11 @@ func revisionView(r revisionRow) (application.ArticleView, error) {
 }
 func (s *Store) Revisions(ctx context.Context, in application.ArticleQuery) ([]application.ArticleView, error) {
 	var rows []revisionRow
-	q := s.db.WithContext(ctx).Where("organization_id=? AND article_id=?", in.OrganizationID, in.ID)
+	q := s.db.From(ctx, "content_revisions").Where("organization_id=? AND article_id=?", in.OrganizationID, in.ID)
 	if in.Revision != 0 {
 		q = q.Where("revision=?", in.Revision)
 	}
-	if err := q.Order("revision DESC").Offset(in.Offset).Limit(in.Limit).Find(&rows).Error; err != nil {
+	if err := q.Order("revision DESC").Offset(in.Offset).Limit(in.Limit).All(&rows); err != nil {
 		return nil, err
 	}
 	out := []application.ArticleView{}
@@ -307,7 +302,7 @@ func (s *Store) Published(ctx context.Context, search string, offset, limit int)
 func (s *Store) browse(ctx context.Context, in application.ArticleQuery, featured bool, exclude string) ([]application.ArticleView, error) {
 	search, offset, limit := in.Search, in.Offset, in.Limit
 	var rows []revisionRow
-	q := s.db.WithContext(ctx).Table("content_revisions AS r").Joins("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision")
+	q := s.db.From(ctx, "content_revisions AS r").Join("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision")
 	if in.Category != "" {
 		q = q.Where("r.category=?", in.Category)
 	}
@@ -330,13 +325,13 @@ func (s *Store) browse(ctx context.Context, in application.ArticleQuery, feature
 	q = q.Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))")
 	switch {
 	case in.Directory:
-		q = q.Select("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length")
+		q = q.Columns("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length")
 	case in.Compact:
-		q = q.Select("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length,r.summary,r.seo_title,r.seo_description,substr(r.body,1,100) AS body")
+		q = q.Columns("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length,r.summary,r.seo_title,r.seo_description,substr(r.body,1,100) AS body")
 	default:
-		q = q.Select("r.*,a.published_at")
+		q = q.Columns("r.*,a.published_at")
 	}
-	if err := q.Order("a.published_at DESC,a.id").Offset(offset).Limit(limit).Scan(&rows).Error; err != nil {
+	if err := q.Order("a.published_at DESC,a.id").Offset(offset).Limit(limit).All(&rows); err != nil {
 		return nil, err
 	}
 	out := []application.ArticleView{}
@@ -352,16 +347,16 @@ func (s *Store) browse(ctx context.Context, in application.ArticleQuery, feature
 }
 func (s *Store) publishedBySlug(ctx context.Context, slug string) (application.ArticleView, error) {
 	var r revisionRow
-	result := s.db.WithContext(ctx).Table("content_revisions AS r").Joins("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision").Where("a.public_slug=?", slug).Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))").Select("r.*,a.published_at").Take(&r)
-	if result.Error != nil {
-		return application.ArticleView{}, translate(result.Error)
+	result := s.db.From(ctx, "content_revisions AS r").Join("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision").Where("a.public_slug=?", slug).Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))").Columns("r.*,a.published_at").One(&r)
+	if result != nil {
+		return application.ArticleView{}, translate(result)
 	}
 	return revisionView(r)
 }
 func (s *Store) Site(ctx context.Context) (application.Site, error) {
 	var r siteRow
-	err := s.db.WithContext(ctx).First(&r, "id=1").Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	err := s.db.From(ctx, "content_site").Where("id=1").One(&r)
+	if errors.Is(err, database.ErrMissing) {
 		return application.Site{HomeBackgroundAssetID: new(""), HomeAnimations: new(true), Discovery: &application.Discovery{}, Title: "inkyla", BrandColor: "#425aef", Theme: "system", Version: 1}, nil
 	}
 	return application.Site{
@@ -382,7 +377,7 @@ func (s *Store) SaveSite(ctx context.Context, in application.Site) error {
 	if in.FooterLinks == nil {
 		in.FooterLinks = []application.FooterLink{}
 	}
-	r := s.db.WithContext(ctx).Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: clause.AssignmentColumns([]string{"discovery", "home_motion", "home_animations", "registration_closed", "founded_on", "icp_number", "police_number", "copyright", "sidebar", "navigation", "bottom_links", "footer_links", "social_links", "avatar", "nickname", "bio", "slogan", "subtitle", "announcement", "github", "website", "closed", "icon", "title", "description", "logo_asset_id", "brand_color", "theme", "seo_title", "seo_description", "share_image_asset_id", "home_background_asset_id", "version"}), Where: clause.Where{Exprs: []clause.Expression{clause.Eq{Column: clause.Column{Table: "content_site", Name: "version"}, Value: in.Version}}}}).Create(&siteRow{
+	r := s.db.From(ctx, "content_site").Insert(&siteRow{
 		HomeBackgroundAssetID: in.HomeBackgroundID(),
 		Discovery:             in.Discovery, FoundedOn: in.FoundedOn,
 		HomeMotion:         in.HomeMotion,
@@ -394,22 +389,22 @@ func (s *Store) SaveSite(ctx context.Context, in application.Site) error {
 		Sidebar:            in.Sidebar, Navigation: in.Navigation, BottomLinks: in.BottomLinks,
 		SocialLinks: in.SocialLinks,
 		FooterLinks: in.FooterLinks,
-		Avatar:      in.Avatar, Nickname: in.Nickname, Bio: in.Bio, Slogan: in.Slogan, Subtitle: in.Subtitle, Announcement: in.Announcement, Github: in.Github, Website: in.Website, Closed: in.Closed, Icon: in.Icon, ID: 1, Title: in.Title, Description: in.Description, LogoAssetID: in.LogoAssetID, BrandColor: in.BrandColor, Theme: in.Theme, SEOTitle: in.SEOTitle, SEODescription: in.SEODescription, ShareImageAssetID: in.ShareImageAssetID, Version: in.Version + 1})
-	if r.Error != nil {
-		return translate(r.Error)
+		Avatar:      in.Avatar, Nickname: in.Nickname, Bio: in.Bio, Slogan: in.Slogan, Subtitle: in.Subtitle, Announcement: in.Announcement, Github: in.Github, Website: in.Website, Closed: in.Closed, Icon: in.Icon, ID: 1, Title: in.Title, Description: in.Description, LogoAssetID: in.LogoAssetID, BrandColor: in.BrandColor, Theme: in.Theme, SEOTitle: in.SEOTitle, SEODescription: in.SEODescription, ShareImageAssetID: in.ShareImageAssetID, Version: in.Version + 1}, es.ConflictColumns("id"), database.ReplaceColumns("discovery", "home_motion", "home_animations", "registration_closed", "founded_on", "icp_number", "police_number", "copyright", "sidebar", "navigation", "bottom_links", "footer_links", "social_links", "avatar", "nickname", "bio", "slogan", "subtitle", "announcement", "github", "website", "closed", "icon", "title", "description", "logo_asset_id", "brand_color", "theme", "seo_title", "seo_description", "share_image_asset_id", "home_background_asset_id", "version"), es.UpdateWhere(es.EQ("version", in.Version)))
+	if r.Err != nil {
+		return translate(r.Err)
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return application.ErrConflict
 	}
 	return nil
 }
 
 func (s *Store) DeleteRevisions(ctx context.Context, org, id string, revisions []int64) error {
-	result := s.db.WithContext(ctx).Where("organization_id=? AND article_id=? AND revision IN ?", org, id, revisions).Delete(&revisionRow{})
-	if result.Error != nil {
-		return translate(result.Error)
+	result := s.db.From(ctx, "content_revisions").Where("organization_id=? AND article_id=? AND revision IN ?", org, id, revisions).Remove()
+	if result.Err != nil {
+		return translate(result.Err)
 	}
-	if result.RowsAffected != int64(len(revisions)) {
+	if result.Affected != int64(len(revisions)) {
 		return application.ErrNotFound
 	}
 	return nil
@@ -427,7 +422,7 @@ func (s *Store) Titles(ctx context.Context, org string, articles, pages []string
 				slugs = append(slugs, target)
 			}
 		}
-		if err := s.articles(ctx, application.ArticleQuery{OrganizationID: org, Role: "owner"}).Table("content_articles").Select("id,slug,title").Where("id IN ? OR slug IN ?", ids, slugs).Scan(&rows).Error; err != nil {
+		if err := s.articles(ctx, application.ArticleQuery{OrganizationID: org, Role: "owner"}).Columns("id,slug,title").Where("id IN ? OR slug IN ?", ids, slugs).All(&rows); err != nil {
 			return application.ResourceTitles{}, err
 		}
 		for _, r := range rows {
@@ -436,7 +431,7 @@ func (s *Store) Titles(ctx context.Context, org string, articles, pages []string
 		}
 	}
 	if len(pages) > 0 {
-		if err := s.pageQuery(ctx).Select("p.id,r.slug,r.title").Where("p.organization_id=? AND (p.id IN ? OR r.slug IN ?) AND p.revision=r.revision", org, pages, pages).Scan(&rows).Error; err != nil {
+		if err := s.pageQuery(ctx).Columns("p.id,r.slug,r.title").Where("p.organization_id=? AND (p.id IN ? OR r.slug IN ?) AND p.revision=r.revision", org, pages, pages).All(&rows); err != nil {
 			return application.ResourceTitles{}, err
 		}
 		for _, r := range rows {

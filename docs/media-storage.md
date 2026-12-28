@@ -36,7 +36,9 @@ media:
   s3-secure: true
 ```
 
-S3 桶需预先创建并保持私有；端点是主机与可选端口，不含协议、路径、查询或认证信息。通过 `KNOWLEDGE_CORE_MEDIA_S3_ACCESS_KEY`、`KNOWLEDGE_CORE_MEDIA_S3_SECRET_KEY` 注入专用最小权限凭据；需要读、写、删除指定桶内对象、检查桶存在及读取桶策略；启动拒绝带桶策略的桶，不需要公开桶。SDK 固定 `github.com/minio/minio-go/v7 v7.4.1`。本地目录必须挂载到持久卷；多进程必须共享同一个字节后端和数据库。不能直接切换后端/根目录并期望既有对象自动迁移。
+S3 兼容桶须预先创建，保持私有且专供一个站点使用。端点仅包含主机和可选端口，不带协议、路径、查询或认证信息。生产环境启用 TLS。通过 `KNOWLEDGE_CORE_MEDIA_S3_ACCESS_KEY` 和 `KNOWLEDGE_CORE_MEDIA_S3_SECRET_KEY` 向容器内的 API 和维护进程供应凭据。使用 Compose 时需在服务配置中显式传入，宿主机环境变量不会自动进入容器。
+
+凭据需要检查桶是否存在、读取桶策略以及读写和删除桶内对象。启动会拒绝配置了桶策略的桶。恢复还需列出对象以确认目标桶为空。不要开放公开访问或启用可能删除业务对象的生命周期规则。使用本地存储时请挂载持久卷。不要直接改动媒体驱动、根目录或桶名，已有对象不会随配置自动迁移。
 
 其他环境键：`KNOWLEDGE_CORE_MEDIA_DRIVER`、`KNOWLEDGE_CORE_MEDIA_LOCAL_ROOT`、`KNOWLEDGE_CORE_MEDIA_MAX_FILE_BYTES`、`KNOWLEDGE_CORE_MEDIA_QUOTA_BYTES`、`KNOWLEDGE_CORE_MEDIA_UPLOAD_TIMEOUT`、`KNOWLEDGE_CORE_MEDIA_S3_ENDPOINT`、`KNOWLEDGE_CORE_MEDIA_S3_BUCKET`、`KNOWLEDGE_CORE_MEDIA_S3_REGION`、`KNOWLEDGE_CORE_MEDIA_S3_SECURE`。只有 logging.level 可以热更新；不可在线改小配额来代替安全清理。
 
@@ -71,4 +73,10 @@ go test ./cmd/app/assembly -run TestMedia -v
 
 测试创建并清理独立随机桶；这个测试入口限定本地明文测试实例，不用于生产凭据。浏览器用例 `web/tests/integration/media.spec.ts` 使用独立 HTTPS/临时 SQLite 和临时字节目录，包含超过普通 JSON 上限的上传、文本修改、Range、引用保护与站点图片。
 
-SQLite `backup` 默认在离线独占维护屏障下形成 SQL＋实际所需字节＋SHA-256 清单，`restore` 校验后恢复到真正空的数据库与本地/S3 后端；正常失败释放屏障并回收本次文件。旧 SQL-only 路径须显式 `--sql-only`，仍不含附件且不是完整恢复备份。密钥独立保护，不进入普通归档。操作顺序、界限、失败重试及 PostgreSQL 外部维护流程见 [协调备份恢复](backup-restore.md)。禁止在线手动清理内部对象或修改引用表。本地/独立 S3 恢复、实际 HTTPS 与外部未验项见 [逐项验收](backend-workspace-acceptance.md)，部署步骤见 [运维说明](deployment-workspace.md)。
+### 备份、恢复与托管更新
+
+SQLite 和 PostgreSQL 均支持本地媒体或私有 S3 桶。`backup` 在停写期间导出数据库，按 SQL 清单下载当前附件和已校验完成的暂存代次，核对每个对象的字节数和 SHA-256。归档包含附件本身。未完成上传、已退休对象和桶的历史版本不属于恢复清单。仅 SQLite 支持 `--sql-only`，该选项不含附件。
+
+`restore` 要求数据库类型匹配，目标为新的 SQLite 路径或独立空 PostgreSQL 数据库，媒体目标为独立空目录或私有空桶。可在本地媒体与 S3 之间交叉恢复。保持原桶不变，校验目标附件、文章引用和访问权限后再开放流量。数据库和媒体归档不含运行密钥，需另行保管。
+
+[后台一键更新](versioning.md#后台一键更新) 由单实例启动器暂停业务并执行完整备份。升级前暂停外部写入、清扫和生命周期操作。S3 对象也需下载到本地备份目录，空间预检不会统计远端容量。请按全部所需对象和数据库导出大小预留空间，并确认带宽足以在 30 分钟内完成备份与校验。详见[协调备份与恢复](backup-restore.md)。

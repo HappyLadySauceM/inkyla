@@ -251,6 +251,7 @@ func TestSignedEditionManifest(t *testing.T) {
 		change func(*Release)
 		want   string
 	}{
+		{"different core", func(r *Release) { r.Commit = strings.Repeat("b", 40) }, "invalid_manifest"},
 		{"wrong source", func(r *Release) { r.FromEdition = "pro" }, "invalid_manifest"},
 		{"wrong destination", func(r *Release) { r.Edition = "free" }, "invalid_manifest"},
 		{"missing destination", func(r *Release) { r.Edition = "" }, "invalid_manifest"},
@@ -272,7 +273,7 @@ func TestSignedEditionManifest(t *testing.T) {
 			tc.change(&r)
 			target := source.sign(t, key, r)
 			c := NewChecker()
-			c.status.Current = Info{Version: "v3.0.0", Edition: "free"}
+			c.status.Current = Info{Version: "v3.0.0", Edition: "free", Commit: "aaaaaaa"}
 			c.pro = source
 			if got := c.Check(t.Context()); got.State != tc.want || got.Matches(target) {
 				t.Fatalf("%s accepted: %+v", tc.name, got)
@@ -280,13 +281,23 @@ func TestSignedEditionManifest(t *testing.T) {
 		})
 	}
 	c := NewChecker()
-	c.status.Current = Info{Version: "v3.0.0", Edition: "free"}
+	c.status.Current = Info{Version: "v3.0.0", Edition: "free", Commit: "aaaaaaa"}
 	c.pro = source
 	r := editionRelease()
 	source.sign(t, key, r)
 	if _, state := c.verify(source.raw, source.signature, r.Version, false); state != "invalid_manifest" {
 		t.Fatal("public channel accepted a Pro archive", state)
 	}
+	c.launcher = true
+	if _, state := c.fetch(t.Context()); state != "invalid_manifest" {
+		t.Fatal("launcher trusted a truncated installation commit", state)
+	}
+	c.status.Current.Commit = "aaaaaaa" + strings.Repeat("b", 33)
+	if _, state := c.fetch(t.Context()); state != "invalid_manifest" {
+		t.Fatal("launcher trusted only the short prefix", state)
+	}
+	c.status.Current.Commit = r.Commit
+	c.launcher = false
 	t.Setenv("KNOWLEDGE_CORE_MANAGED", "0")
 	if _, state := c.fetch(t.Context()); state != "external" {
 		t.Fatal("unmanaged edition switch", state)
@@ -307,7 +318,7 @@ func TestSignedEditionManifest(t *testing.T) {
 func TestAuthorizedEditionSwitch(t *testing.T) {
 	key := updateTestKey(t)
 	t.Setenv("KNOWLEDGE_CORE_MANAGED", "1")
-	current := Info{Version: "v3.0.0", Edition: "free"}
+	current := Info{Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("a", 40)}
 	source := &authorizedPackage{archive: "pro"}
 	target := source.sign(t, key, editionRelease())
 	if CanStage(current, target) {

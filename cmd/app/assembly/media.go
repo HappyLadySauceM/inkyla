@@ -9,14 +9,14 @@ import (
 	contracts "github.com/HappyLadySauceM/inkyla/internal/media/contracts"
 	infrastructure "github.com/HappyLadySauceM/inkyla/internal/media/infrastructure"
 	"github.com/HappyLadySauceM/inkyla/pkg/audit"
-	"gorm.io/gorm"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 )
 
-type MediaWork struct{ db *gorm.DB }
+type MediaWork struct{ db *database.DB }
 
-func NewMediaWork(db *gorm.DB) *MediaWork { return &MediaWork{db} }
+func NewMediaWork(db *database.DB) *MediaWork { return &MediaWork{db} }
 
-func mediaPorts(tx *gorm.DB, memberships membershipReader) media.Transaction {
+func mediaPorts(tx *database.DB, memberships membershipReader) media.Transaction {
 	return media.Transaction{
 		Store:       infrastructure.NewStore(tx),
 		Memberships: memberships,
@@ -26,7 +26,7 @@ func mediaPorts(tx *gorm.DB, memberships membershipReader) media.Transaction {
 }
 
 func (w *MediaWork) Within(ctx context.Context, fn func(media.Transaction) error) error {
-	return w.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return fn(mediaPorts(tx, membershipReader{organizationPorts(tx)})) })
+	return w.db.Atomic(ctx, func(tx *database.DB) error { return fn(mediaPorts(tx, membershipReader{organizationPorts(tx)})) })
 }
 
 type mediaAudit struct{ store *audit.Store }

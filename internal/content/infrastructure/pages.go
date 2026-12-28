@@ -2,10 +2,10 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
 	"github.com/HappyLadySauceM/inkyla/internal/content/application"
 	"github.com/HappyLadySauceM/inkyla/internal/content/domain"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"time"
 )
 
@@ -16,8 +16,6 @@ type pageRow struct {
 	UpdatedAt                            time.Time
 }
 
-func (pageRow) TableName() string { return "content_pages" }
-
 type pageRevisionRow struct {
 	PageID   string
 	Revision int64
@@ -25,15 +23,13 @@ type pageRevisionRow struct {
 	CreatedAt time.Time
 }
 
-func (pageRevisionRow) TableName() string { return "content_page_revisions" }
-
 func (s *Store) PageState(ctx context.Context, org, id string, lock bool) (domain.PageState, error) {
 	var r pageRow
-	db := s.db.WithContext(ctx)
+	db := s.db.From(ctx, "content_pages")
 	if lock {
-		db = db.Clauses(clause.Locking{Strength: "UPDATE"})
+		db = db.Lock(es.LockUpdate)
 	}
-	e := db.Where("id=? AND organization_id=?", id, org).Take(&r).Error
+	e := db.Where("id=? AND organization_id=?", id, org).One(&r)
 	v := domain.PageState{ID: r.ID, OrganizationID: r.OrganizationID, Slug: r.Slug, Revision: r.Revision, PublishedRevision: r.PublishedRevision, Version: r.Version}
 	if r.PublicSlug != nil {
 		v.PublicSlug = *r.PublicSlug
@@ -41,35 +37,35 @@ func (s *Store) PageState(ctx context.Context, org, id string, lock bool) (domai
 	return v, translate(e)
 }
 
-func (s *Store) pageQuery(ctx context.Context) *gorm.DB {
-	return s.db.WithContext(ctx).Table("content_pages AS p").Joins("JOIN content_page_revisions AS r ON r.page_id=p.id")
+func (s *Store) pageQuery(ctx context.Context) *database.Query {
+	return s.db.From(ctx, "content_pages AS p").Join("JOIN content_page_revisions AS r ON r.page_id=p.id")
 }
 
 const pageSummary = "p.id,r.revision,r.title,r.slug,r.format,r.layout,r.seo_description,r.no_index,r.created_at"
 
 func (s *Store) PageVersion(ctx context.Context, id string, revision int64) (application.PageView, error) {
 	var v application.PageView
-	err := s.pageQuery(ctx).Select("p.id,p.version,p.published_revision,r.*").Where("p.id=? AND r.revision=?", id, revision).Take(&v).Error
+	err := s.pageQuery(ctx).Columns("p.id,p.version,p.published_revision,r.*").Where("p.id=? AND r.revision=?", id, revision).One(&v)
 	return v, translate(err)
 }
 func (s *Store) PageList(ctx context.Context, org, id string) ([]application.PageView, error) {
 	rows := []application.PageView{}
-	q := s.pageQuery(ctx).Select(pageSummary+",p.version,p.published_revision").Where("p.organization_id=?", org)
+	q := s.pageQuery(ctx).Columns(pageSummary+",p.version,p.published_revision").Where("p.organization_id=?", org)
 	if id != "" {
 		q = q.Where("p.id=?", id).Order("r.revision DESC")
 	} else {
 		q = q.Where("p.revision=r.revision").Order("p.updated_at DESC,p.id")
 	}
-	err := q.Find(&rows).Error
+	err := q.All(&rows)
 	return rows, err
 }
 func (s *Store) publicPages(ctx context.Context, slug string) ([]application.PageView, error) {
 	rows := []application.PageView{}
-	q := s.pageQuery(ctx).Where("p.published_revision=r.revision").Select(pageSummary).Order("r.title,p.id")
+	q := s.pageQuery(ctx).Where("p.published_revision=r.revision").Columns(pageSummary).Order("r.title,p.id")
 	if slug != "" {
-		q = q.Where("p.public_slug=?", slug).Select("p.id,r.*")
+		q = q.Where("p.public_slug=?", slug).Columns("p.id,r.*")
 	}
-	err := q.Find(&rows).Error
+	err := q.All(&rows)
 	return rows, err
 }
 func (s *Store) SavePage(ctx context.Context, st domain.PageState, version int64, draft *application.PageInput) error {
@@ -77,30 +73,30 @@ func (s *Store) SavePage(ctx context.Context, st domain.PageState, version int64
 	if st.PublicSlug != "" {
 		r.PublicSlug = &st.PublicSlug
 	}
-	db := s.db.WithContext(ctx)
-	var res *gorm.DB
+	db := s.db
+	var res database.Change
 	if version == 0 {
-		res = db.Create(&r)
+		res = db.From(ctx, "content_pages").Insert(&r)
 	} else {
-		res = db.Where("id=? AND organization_id=? AND version=?", st.ID, st.OrganizationID, version).Select("slug", "public_slug", "version", "revision", "published_revision", "updated_at").Updates(&r)
+		res = db.From(ctx, "content_pages").Where("id=? AND organization_id=? AND version=?", st.ID, st.OrganizationID, version).SetFields(&r, "slug", "public_slug", "version", "revision", "published_revision", "updated_at")
 	}
-	if res.Error != nil {
-		return translate(res.Error)
+	if res.Err != nil {
+		return translate(res.Err)
 	}
-	if res.RowsAffected != 1 {
+	if res.Affected != 1 {
 		return application.ErrConflict
 	}
 	if draft != nil {
-		return translate(db.Create(&pageRevisionRow{PageID: r.ID, Revision: r.Revision, PageInput: *draft, CreatedAt: r.UpdatedAt}).Error)
+		return translate(db.From(ctx, "content_page_revisions").Insert(&pageRevisionRow{PageID: r.ID, Revision: r.Revision, PageInput: *draft, CreatedAt: r.UpdatedAt}).Err)
 	}
 	return nil
 }
 func (s *Store) DeletePage(ctx context.Context, st domain.PageState) error {
-	res := s.db.WithContext(ctx).Where("id=? AND organization_id=? AND version=?", st.ID, st.OrganizationID, st.Version).Delete(&pageRow{})
-	if res.Error != nil {
-		return translate(res.Error)
+	res := s.db.From(ctx, "content_pages").Where("id=? AND organization_id=? AND version=?", st.ID, st.OrganizationID, st.Version).Remove()
+	if res.Err != nil {
+		return translate(res.Err)
 	}
-	if res.RowsAffected != 1 {
+	if res.Affected != 1 {
 		return application.ErrConflict
 	}
 	return nil

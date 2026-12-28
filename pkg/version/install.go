@@ -36,6 +36,7 @@ type Request struct {
 }
 
 type Reply struct {
+	ProReady bool  `json:"pro_ready"`
 	Jobs     []Job `json:"jobs"`
 	Conflict bool  `json:"conflict"`
 }

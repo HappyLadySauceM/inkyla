@@ -6,7 +6,7 @@ import (
 	contracts "github.com/HappyLadySauceM/inkyla/internal/media/contracts"
 	infrastructure "github.com/HappyLadySauceM/inkyla/internal/media/infrastructure"
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
-	"gorm.io/gorm"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 )
 
 // RecoveryBytes binds a configured byte adapter with an empty-target check, without starting workers.
@@ -23,4 +23,4 @@ func OpenMediaRecoveryBytes(ctx context.Context, cfg config.MediaConfig) (Recove
 	return infrastructure.NewS3Bytes(ctx, infrastructure.S3Options{Endpoint: cfg.S3Endpoint, Bucket: cfg.S3Bucket, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, Secure: cfg.S3Secure})
 }
 
-func MediaBackupReader(db *gorm.DB) contracts.BackupReader { return infrastructure.NewStore(db) }
+func MediaBackupReader(db *database.DB) contracts.BackupReader { return infrastructure.NewStore(db) }

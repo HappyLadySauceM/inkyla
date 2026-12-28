@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"testing"
 
 	"github.com/HappyLadySauceM/inkyla/cmd/app/assembly"
@@ -12,7 +13,6 @@ import (
 	orgapp "github.com/HappyLadySauceM/inkyla/internal/organization/application"
 	orgdomain "github.com/HappyLadySauceM/inkyla/internal/organization/domain"
 	orginfra "github.com/HappyLadySauceM/inkyla/internal/organization/infrastructure"
-	"gorm.io/gorm"
 )
 
 // TestOwnedSiteRequiresActiveOwner distinguishes the owner from other historical admins.
@@ -37,7 +37,7 @@ func TestOwnedSiteRequiresActiveOwner(t *testing.T) {
 			if id, err := owners.OwnedSiteID(f.ctx, admin); err != nil || id != "" {
 				t.Fatal("admin treated as owner", id, err)
 			}
-			if err := f.db.WithContext(f.ctx).Table("memberships").Where("user_id = ?", owner).Update("status", "suspended").Error; err != nil {
+			if err := f.db.From(f.ctx, "memberships").Where("user_id = ?", owner).Set(map[string]any{"status": "suspended"}).Err; err != nil {
 				t.Fatal(err)
 			}
 			if id, err := owners.OwnedSiteID(f.ctx, owner); err != nil || id != "" {
@@ -69,7 +69,7 @@ func TestContentDeploymentBoundary(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := f.db.WithContext(f.ctx).Transaction(func(tx *gorm.DB) error {
+			if err := f.db.Atomic(f.ctx, func(tx *database.DB) error {
 				store := orginfra.NewStore(tx)
 				if err := store.InsertOrganization(f.ctx, org); err != nil {
 					return err
@@ -190,7 +190,7 @@ func TestContentRollbackPermissionsAndVersionProtection(t *testing.T) {
 			if _, err := service.PublishedBySlug(f.ctx, "first"); !errors.Is(err, content.ErrNotFound) {
 				t.Fatal("withdrawal did not hide publication", err)
 			}
-			if err := f.db.WithContext(f.ctx).Table("memberships").Where("id = ?", m.Snapshot().ID).Update("status", "suspended").Error; err != nil {
+			if err := f.db.From(f.ctx, "memberships").Where("id = ?", m.Snapshot().ID).Set(map[string]any{"status": "suspended"}).Err; err != nil {
 				t.Fatal(err)
 			}
 			if _, err := service.Get(f.ctx, query); !errors.Is(err, orgapp.ErrForbidden) {

@@ -2,9 +2,9 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
 	"github.com/HappyLadySauceM/inkyla/internal/content/application"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"time"
 )
 
@@ -25,10 +25,8 @@ func friendRecord(v application.FriendLink) friendRow {
 	return friendRow{ID: v.ID, Name: v.Name, URL: v.URL, Avatar: v.Avatar, Description: v.Description, Category: v.Category, Priority: v.Priority, Status: v.Status, Version: v.Version, CreatedAt: v.CreatedAt}
 }
 
-func (friendRow) TableName() string { return "content_friend_links" }
-
-func (s *Store) friends(ctx context.Context) *gorm.DB {
-	return s.db.WithContext(ctx).Model(&friendRow{})
+func (s *Store) friends(ctx context.Context) *database.Query {
+	return s.db.From(ctx, "content_friend_links")
 }
 func (s *Store) FriendLinks(ctx context.Context, status string) ([]application.FriendLink, error) {
 	rows := []application.FriendLink{}
@@ -36,31 +34,31 @@ func (s *Store) FriendLinks(ctx context.Context, status string) ([]application.F
 	if status != "" {
 		q = q.Where("status=?", status)
 	}
-	err := q.Order("priority DESC,created_at DESC,id").Find(&rows).Error
+	err := q.Order("priority DESC,created_at DESC,id").All(&rows)
 	return rows, err
 }
 func (s *Store) Friend(ctx context.Context, id string) (application.FriendLink, error) {
 	var v application.FriendLink
-	err := s.friends(ctx).Where("id=?", id).Take(&v).Error
+	err := s.friends(ctx).Where("id=?", id).One(&v)
 	return v, translate(err)
 }
-func linkResult(r *gorm.DB) error {
-	if r.Error != nil {
-		return translate(r.Error)
+func linkResult(r database.Change) error {
+	if r.Err != nil {
+		return translate(r.Err)
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return application.ErrConflict
 	}
 	return nil
 }
 func (s *Store) CreateFriend(ctx context.Context, v application.FriendLink) error {
 	row := friendRecord(v)
-	return linkResult(s.friends(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&row))
+	return linkResult(s.friends(ctx).Insert(&row, es.DoNothing()))
 }
 func (s *Store) UpdateFriend(ctx context.Context, v application.FriendLink) error {
 	row := friendRecord(v)
-	return linkResult(s.friends(ctx).Where("id=? AND version=?", v.ID, v.Version-1).Select("name", "url", "description", "avatar", "category", "priority", "status", "version").Updates(&row))
+	return linkResult(s.friends(ctx).Where("id=? AND version=?", v.ID, v.Version-1).SetFields(&row, "name", "url", "description", "avatar", "category", "priority", "status", "version"))
 }
 func (s *Store) DeleteFriend(ctx context.Context, id string, version int64) error {
-	return linkResult(s.friends(ctx).Where("id=? AND version=?", id, version).Delete(&friendRow{}))
+	return linkResult(s.friends(ctx).Where("id=? AND version=?", id, version).Remove())
 }

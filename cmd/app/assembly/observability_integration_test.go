@@ -40,13 +40,13 @@ func TestDurableCorrelationAndRollback(t *testing.T) {
 	ctx := observability.WithRequestID(f.ctx, "durable-request")
 	ctx, end := runtime.Scope("request").Start(ctx, "test")
 	sourceID, rootSpanID := observability.IDs(ctx)
-	query := f.db.WithContext(ctx)
+	query := f.db
 	var databaseTime time.Time
 	for range 2 {
-		if err := query.Raw("SELECT clock_timestamp()").Scan(&databaseTime).Error; err != nil {
+		if err := query.Read(ctx, "SELECT clock_timestamp()").Scan(&databaseTime); err != nil {
 			t.Fatal(err)
 		}
-		if _, id := observability.IDs(query.Statement.Context); id != rootSpanID {
+		if _, id := observability.IDs(ctx); id != rootSpanID {
 			t.Fatal("database callback leaked its context into subsequent operations")
 		}
 	}
@@ -102,7 +102,7 @@ func TestDurableCorrelationAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	var audit struct{ TraceID, SpanID, RequestID string }
-	if err := f.db.Raw("SELECT trace_id, span_id, request_id FROM audit_events WHERE organization_id=?", created.ID).Scan(&audit).Error; err != nil {
+	if err := f.db.Read(t.Context(), "SELECT trace_id, span_id, request_id FROM audit_events WHERE organization_id=?", created.ID).One(&audit); err != nil {
 		t.Fatal(err)
 	}
 	if audit.TraceID != sourceID || len(audit.SpanID) != 16 || audit.RequestID != "durable-request" {
@@ -123,7 +123,7 @@ func TestDurableCorrelationAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	var count int64
-	if err := f.db.Table("email_outbox").Where("id=?", prepared.ID).Count(&count).Error; err != nil || count != 0 {
+	if err := f.db.From(t.Context(), "email_outbox").Where("id=?", prepared.ID).Count(&count); err != nil || count != 0 {
 		t.Fatal("correlated outbox append escaped rollback", err)
 	}
 	// Legacy rows have empty metadata and must remain deliverable without links.

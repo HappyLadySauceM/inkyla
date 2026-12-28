@@ -59,3 +59,16 @@ type UpdateStatusResponse struct {
 	Jobs       []UpdateJobResponse `json:"jobs,omitempty"`
 	Combined   bool                `json:"combined"`
 }
+
+type ProUpgradeRequest struct {
+	ActivationCode string `json:"activation_code"`
+}
+
+type ProUpgradeStatus struct {
+	Configured bool   `json:"configured"`
+	Managed    bool   `json:"managed"`
+	Supported  bool   `json:"supported"`
+	Bound      bool   `json:"bound"`
+	Busy       bool   `json:"busy"`
+	Version    string `json:"version"`
+}

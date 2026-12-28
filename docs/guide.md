@@ -15,13 +15,13 @@
 
 | 环境 | 从这里开始 |
 | --- | --- |
-| 已有 1Panel v2 | [安装本地应用、同步新版和升级原实例](../deploy/1panel/README.md) |
+| 已有 1Panel v2 | [安装 V3 本地应用或维护已有 V3 实例](../deploy/1panel/README.md) |
 | 使用 Docker Compose | [单容器部署](#单容器部署) |
 | 需要修改源码 | [本地开发](#本地开发) |
 
 **第一次登录** 请先限制站点访问。空库的站主用户名和密码均为 `KnowledgeCore`，在 `/admin` 改密后再开放网站。建议先配置站点名称、公开地址和备份，再发布第一篇文章。
 
-已有 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
+已有 V3 的 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
 
 ## 本地开发
 
@@ -43,10 +43,20 @@ pnpm dev --experimental-https
 
 ## 运行与升级
 
-- 先离线备份数据库及媒体目录。SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。PostgreSQL 需先运行 `bash sql/migrate.sh --config configs/config.yaml`。历史迁移按校验和保留。
+- SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。首次部署 PostgreSQL 时，设置 `database.driver: postgres` 并在独立空库执行 `bash sql/migrate.sh --config configs/config.yaml`。从 V3 归档恢复时保持目标库为空，跳过初始化迁移。两种数据库都支持本地媒体和[私有 S3 兼容桶](media-storage.md)。
 - 生产环境设置 `KNOWLEDGE_CORE_IDENTITY_WEB_BASE_URL` 和 `KNOWLEDGE_CORE_WEB_ORIGIN` 为同一个 HTTPS 地址。Next.js 使用 `KNOWLEDGE_CORE_API_ORIGIN` 访问内部 API，默认值为 `http://127.0.0.1:8081`。通过 HTTPS 反向代理访问前端。
 - 公开文章使用 `/posts/{slug}`。旧文章和保留的工作区链接重定向至新路径。管理客户端需更新为 `/api/v1/admin`。后台从会话确定站点，原协作接口已移除。
 - 运行 `just api` 和 `just verify` 检查后端。前端验证见 [web](../web/README.md)。
+
+### 站主如何升级
+
+V3 处于开发阶段。后台安装需使用受管的 Linux amd64 单实例组合部署和可信的发行公钥。升级前先完成[数据库与附件备份](backup-restore.md)，独立保管密钥、配置和站点授权状态。远端数据库和桶也需要本地备份空间。
+
+- **更新现有版本**　站主打开「更新与授权」页面 `/admin/updates`，在「系统更新」检查新版本，阅读说明后点击「一键更新」并确认。Free 使用公开更新源，Pro 使用当前绑定获取已授权的更新包。
+- **Free 激活同版本 Pro**　在「更新与授权 → 许可证与权益」输入激活码，点击「激活并升级 Pro」，确认版本和维护窗口后点击「确认升级」。需要 V3 稳定版及与其核心提交、数据库迁移清单一致的同版本 Pro 安装包。RC 和普通开发服务器无法直接换版。
+- **检查结果**　服务重启期间可能暂时无法访问。刷新后核对版本和授权状态，逐项确认功能显示「已授权解锁」。若安装中断但已保存绑定，先查任务进度，确认没有运行中的任务后再点「继续升级 Pro」。
+
+首次配置时，请分别核对 `KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY` 指定的发行验签公钥文件，以及授权服务的 `KNOWLEDGE_CORE_LICENSE_URL` 和 `KNOWLEDGE_CORE_LICENSE_PUBLIC_KEY`。后两项仅在构建未内置授权配置时成对提供。详见[配置与回退限制](versioning.md#发行包与版本检查)。
 
 参阅 [架构](architecture.md)、[领域设计](domain-design.md)、[媒体存储](media-storage.md)、[备份与恢复](backup-restore.md)、[迁移](../sql/migrate/README.md) 和 [接口文档](../api/swagger/docs/swagger.yaml)。
 
@@ -107,7 +117,7 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 
 ## 单容器部署
 
-V3 处于开发阶段。1Panel v2 使用独立的 [V3 本地应用](../deploy/1panel/README.md)。正式版发行后可从 [V3 下载页](https://github.com/HappyLadySauceM/inkyla-v3/releases) 下载带 `-1panel.tar.gz` 后缀的应用包。旧站请保留原程序和数据，在空环境验证[单向迁移](backup-restore.md)。
+V3 处于开发阶段。1Panel v2 使用独立的 [V3 本地应用](../deploy/1panel/README.md)。正式版发行后可从 [V3 下载页](https://github.com/HappyLadySauceM/inkyla-v3/releases) 下载带 `-1panel.tar.gz` 后缀的应用包。V2 站点请保留原程序和数据，使用匹配的工具[备份与恢复](backup-restore.md)。V3 需要独立空环境，当前不支持原地升级 V2 或将其备份直接导入 V3。
 
 组合镜像支持 Linux amd64。启动器在 3000 端口统一接收请求，Next.js 和 Go API 分别监听容器内的回环地址 3001 和 8081。对外配置 HTTPS 反向代理，保留原始 Host 和 Origin，转发到宿主机 `127.0.0.1:3000`。存活检查用 `/livez`，就绪检查用 `/readyz`。
 
@@ -122,7 +132,7 @@ just --set image ghcr.io/happyladysaucem/inkyla-v3 build
 docker compose -f docker-compose.production.yaml up -d
 ```
 
-以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
+以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。外部数据库和 S3 的端点必须能从容器访问。通过受保护的配置或 Compose 覆盖文件向服务注入相应凭据。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
 
 ## 构建
 

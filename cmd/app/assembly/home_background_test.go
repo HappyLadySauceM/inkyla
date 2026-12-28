@@ -24,7 +24,7 @@ func TestHomeBackgroundUpgradeAndReferences(t *testing.T) {
 			// 在临时测试库中还原旧版本结构并写入已有站点。
 			exec := func(query string) {
 				t.Helper()
-				if err := f.db.Exec(query).Error; err != nil {
+				if err := f.db.Exec(t.Context(), query); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -32,11 +32,8 @@ func TestHomeBackgroundUpgradeAndReferences(t *testing.T) {
 			exec("INSERT INTO content_site(id,title,description,version,home_animations) VALUES(1,'Existing','Old site',12,false)")
 			if backend == "sqlite" {
 				exec("DELETE FROM schema_migrations WHERE name='051_home_background.sql'")
-				pool, err := f.db.DB()
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err = migrations.Apply(f.ctx, pool); err != nil {
+				pool := f.db.Pool()
+				if err := migrations.Apply(f.ctx, pool); err != nil {
 					t.Fatal(err)
 				}
 			} else {

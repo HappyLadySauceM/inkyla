@@ -87,7 +87,7 @@ func apply(ctx context.Context, db *sql.DB, startup bool) (result error) {
 		return fmt.Errorf("invalid SQLite migration history: %w", err)
 	}
 	if startup && len(applied) > 0 && applied["051_home_background.sql"] == "" {
-		return errors.New("pre-V3 SQLite site: restore a v2.7.0 archive to a new directory before startup")
+		return errors.New("pre-V3 SQLite site: use a new empty database for V3")
 	}
 	for _, e := range files[len(applied):] {
 		body, sum := e.Bytes(), hashes[e.Name()]

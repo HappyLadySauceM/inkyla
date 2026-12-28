@@ -26,7 +26,7 @@ func TestSQLiteOpenPreservesLiteralPathAndPragmas(t *testing.T) {
 		t.Fatal(err)
 	}
 	var actual string
-	if err := db.Raw("SELECT file FROM pragma_database_list WHERE name='main'").Scan(&actual).Error; err != nil || filepath.Clean(actual) != path {
+	if err := db.Read(t.Context(), "SELECT file FROM pragma_database_list WHERE name='main'").Scan(&actual); err != nil || filepath.Clean(actual) != path {
 		t.Fatalf("opened another file: %q, %v", actual, err)
 	}
 	var mode string
@@ -73,7 +73,7 @@ func TestPostgreSQLOpenConfiguredPool(t *testing.T) {
 	if err := pool.PingContext(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if db.Dialector.Name() != "postgres" || pool.Stats().MaxOpenConnections != 4 {
+	if db.Name() != "postgres" || pool.Stats().MaxOpenConnections != 4 {
 		t.Fatal("configured pool was not used")
 	}
 }

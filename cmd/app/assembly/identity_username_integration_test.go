@@ -48,7 +48,7 @@ func TestUsernameRenamePersistsAuditsAndConflicts(t *testing.T) {
 		t.Fatal("duplicate username accepted", second, err)
 	}
 	var audited int64
-	if err = f.db.Table("audit_events").Where("action = ?", "identity.username.changed").Count(&audited).Error; err != nil || audited == 0 {
+	if err = f.db.From(t.Context(), "audit_events").Where("action = ?", "identity.username.changed").Count(&audited); err != nil || audited == 0 {
 		t.Fatal("rename audit missing", audited, err)
 	}
 }

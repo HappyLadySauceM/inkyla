@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/HappyLadySauceM/inkyla/cmd/app/options"
-	"gorm.io/gorm"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"path/filepath"
 	"testing"
 
@@ -31,11 +31,11 @@ func TestContentStartupRejectsMultipleOrganizations(t *testing.T) {
 		t.Fatal(err)
 	}
 	org, member := "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
-	err = service.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("INSERT INTO organizations(id,name,owner_membership_id,created_at,updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", org, "Imported", member).Error; err != nil {
+	err = service.DB.Atomic(t.Context(), func(tx *database.DB) error {
+		if err := tx.Exec(t.Context(), "INSERT INTO organizations(id,name,owner_membership_id,created_at,updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", org, "Imported", member); err != nil {
 			return err
 		}
-		return tx.Exec("INSERT INTO memberships(id,organization_id,user_id,role,status,created_at,updated_at) VALUES (?, ?, ?, 'admin', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", member, org, owner.UserID).Error
+		return tx.Exec(t.Context(), "INSERT INTO memberships(id,organization_id,user_id,role,status,created_at,updated_at) VALUES (?, ?, ?, 'admin', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", member, org, owner.UserID)
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -3085,3 +3085,97 @@ test("侧栏当前页在悬停时保留反色，发布趋势的日期刻度不�
     expect(await label.boundingBox()).toEqual(before);
   }
 });
+
+test("Free 站点激活后换包失败，保留绑定并可直接重试", async ({ page }) => {
+  test.skip(process.env.INKYLA_E2E_PRO === "1", "仅 Free 版提供换版入口");
+  await login(page);
+  const job = {
+    id: "test-job",
+    from: "v3.0.0",
+    version: "v3.0.0",
+    phase: "preparing",
+    started: new Date().toISOString(),
+  };
+  const posts: unknown[] = [];
+  await page.route("**/api/v1/admin/updates", async (route) => {
+    await route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          managed: true,
+          combined: true,
+          current: {
+            version: job.from,
+            edition: "free",
+            commit: "unknown",
+            build_date: "unknown",
+          },
+          state: "unchecked",
+          jobs: posts.length > 1 ? [job] : [],
+        },
+      },
+    });
+  });
+  await page.route("**/api/v1/admin/updates/pro", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      await route.fulfill({
+        json: {
+          code: 0,
+          data: {
+            configured: true,
+            supported: true,
+            managed: true,
+            busy: false,
+            version: job.from,
+            bound: posts.length > 0,
+          },
+        },
+      });
+      return;
+    }
+    expect(request.headers()["x-csrf-token"]).toBeTruthy();
+    posts.push(request.postDataJSON());
+    if (posts.length === 1) {
+      await route.fulfill({
+        status: 503,
+        json: { code: 503, message: "暂时无法下载" },
+      });
+      return;
+    }
+    await route.fulfill({ status: 202, json: { code: 0, data: job } });
+  });
+  await page.goto("/admin/pages");
+  await page.locator('aside a[title="更新与授权"]').click();
+  await page.getByRole("button", { name: "许可证与权益" }).click();
+  const input = page.getByLabel("输入购买后获得的站点激活码");
+  await expect(input).toHaveAttribute("type", "password");
+  const code = "KC-" + "A".repeat(26);
+  await input.fill(code);
+  await page.getByRole("button", { name: "激活并升级 Pro" }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  expect(posts).toHaveLength(0);
+  await page.getByRole("button", { name: "激活并升级 Pro" }).click();
+  await page.getByRole("button", { name: "确认升级", exact: true }).click();
+  await expect(page.getByText("暂时无法下载")).toBeVisible();
+  await expect(
+    page.getByText("当前站点已保存授权绑定。", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "更换失效授权" }).click();
+  await expect(page.getByLabel("输入新激活码", { exact: false })).toHaveValue(
+    "",
+  );
+  await page.getByRole("button", { name: "使用现有绑定" }).click();
+  await page.getByRole("button", { name: "继续升级 Pro" }).click();
+  await page.getByRole("button", { name: "确认升级", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "系统正在更新，请稍候" }),
+  ).toBeVisible();
+  expect(posts).toEqual([{ activation_code: code }, {}]);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("kc-update-job")),
+  ).toBe(job.id);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain(code);
+});

@@ -69,7 +69,7 @@ func inspectHTTP(path, layer string, file *ast.File, info *types.Info) []string 
 			}
 			raw, _ := strconv.Unquote(n.Tag.Value)
 			tag := reflect.StructTag(raw)
-			if (business || path == apiV1) && tag.Get("gorm") != "" {
+			if (business || path == apiV1) && tag.Get("db") != "" {
 				fail("persistence tag outside adapter: " + raw)
 			}
 			binding := tag.Get("binding") != "" || tag.Get("form") != "" || tag.Get("uri") != "" || tag.Get("header") != ""
@@ -212,7 +212,7 @@ func TestAdapterBoundaryFixtures(t *testing.T) {
 		{"cmd/app/routes/content", `type Input struct{ Name string "json:\"name\"" }`},
 		{"internal/example/application", `import "` + apiV1 + `"`},
 		{"internal/example/application", `type Query struct{ Page int "form:\"page\"" }`},
-		{"internal/example/contracts", `type View struct{ ID int "gorm:\"column:id\"" }`},
+		{"internal/example/contracts", `type View struct{ ID int "db:\"id\"" }`},
 		{"internal/example/infrastructure", `type exampleRow application.View`},
 		{"internal/example/application", `import "database/sql"`},
 	} {

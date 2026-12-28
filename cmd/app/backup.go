@@ -3,24 +3,40 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
+
 	appoptions "github.com/HappyLadySauceM/inkyla/cmd/app/options"
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	sqlitemigrations "github.com/HappyLadySauceM/inkyla/sql/sqlite"
 	"github.com/spf13/cobra"
-	"os"
 )
 
 func newBackupCommand() *cobra.Command {
 	options := appoptions.NewOptions()
 	var destination string
 	var sqlOnly bool
-	command := &cobra.Command{Use: "backup", Short: "Create an offline SQLite and actual-object recovery archive", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) (resultErr error) {
+	command := &cobra.Command{Use: "backup", Short: "Create a complete database and actual-object recovery archive", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) (resultErr error) {
 		cfg, _, err := options.Load(cmd)
 		if err != nil {
 			return err
 		}
-		if cfg.Database.Driver != "sqlite" {
-			return errors.New("this command requires the SQLite storage driver")
+		if cfg.Database.Driver == "postgres" {
+			if sqlOnly {
+				return errors.New("--sql-only is available for SQLite only")
+			}
+			db, pool, err := database.Open(cmd.Context(), cfg.Database)
+			if err != nil {
+				return err
+			}
+			defer pool.Close()
+			store, err := openBackupBytes(cmd.Context(), cfg.Media)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			return pgBackup(cmd.Context(), cfg.Database, func(snapshot string, server int) error {
+				return createArchive(cmd.Context(), db, store, destination, "postgres", func(path string) error { return dumpPostgres(cmd.Context(), cfg.Database, path, snapshot, server) })
+			})
 		}
 		info, err := os.Stat(cfg.Database.Path)
 		if err != nil {

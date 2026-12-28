@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"gorm.io/gorm"
 
 	"github.com/HappyLadySauceM/inkyla/cmd/app/assembly"
 	"github.com/HappyLadySauceM/inkyla/cmd/app/routes/agent"
@@ -44,11 +43,12 @@ import (
 // ServiceContext groups dependencies shared by handlers and health probes.
 // ServiceContext 聚合处理器与健康检查共用的依赖。
 type ServiceContext struct {
+	ProDownloads     *version.ProClient
 	Extensions       []agent.ExtensionV1
 	AI               *agentapp.Service
 	MCP              idapp.MCPAccess
 	Observability    *observability.Runtime
-	DB               *gorm.DB
+	DB               *database.DB
 	Cache            ephemeral.Store
 	SQL              *sql.DB
 	maintenanceLease io.Closer
@@ -271,6 +271,7 @@ func NewServiceContext(parent context.Context, cfg config.Config) (result *Servi
 			}
 		}
 		service.Identity, service.Organization = identityService, orgapp.New(organizationStore)
+		service.ProDownloads = version.NewProClient(licensePath(cfg.Database), func() ([]byte, error) { return key, nil })
 		service.configureAgent(cfg.Database)
 		for _, factory := range extensionFactories {
 			ext := factory(cfg.Database, key)

@@ -280,16 +280,16 @@ func TestMediaAdmissionIsAtomicAndCancellationReleasesLogicalQuota(t *testing.T)
 		t.Fatal("wrong byte count accepted", e)
 	}
 	var pool struct{ UsedBytes, ReservedBytes, StagingBytes int64 }
-	if e = f.db.Table("media_pools").Where("organization_id = ?", org).Take(&pool).Error; e != nil || pool.UsedBytes != 0 || pool.ReservedBytes != 0 || pool.StagingBytes != 20 {
+	if e = f.db.From(t.Context(), "media_pools").Where("organization_id = ?", org).One(&pool); e != nil || pool.UsedBytes != 0 || pool.ReservedBytes != 0 || pool.StagingBytes != 20 {
 		t.Fatal("staging accounting", pool, e)
 	}
-	if e = f.db.Table("media_objects").Where("retired_at IS NOT NULL").Update("retired_at", time.Now().UTC().Add(-31*time.Minute)).Error; e != nil {
+	if e = f.db.From(t.Context(), "media_objects").Where("retired_at IS NOT NULL").Set(map[string]any{"retired_at": time.Now().UTC().Add(-31 * time.Minute)}).Err; e != nil {
 		t.Fatal(e)
 	}
 	if e = service.Sweep(f.ctx); e != nil {
 		t.Fatal(e)
 	}
-	if e = f.db.Table("media_pools").Where("organization_id = ?", org).Take(&pool).Error; e != nil || pool.StagingBytes != 0 {
+	if e = f.db.From(t.Context(), "media_pools").Where("organization_id = ?", org).One(&pool); e != nil || pool.StagingBytes != 0 {
 		t.Fatal("cleanup leaked staging quota", pool, e)
 	}
 	if _, e = service.Begin(f.ctx, media.UploadCommand{ActorID: owner, OrganizationID: org, Name: "after-cleanup.txt", Size: 10}); e != nil {

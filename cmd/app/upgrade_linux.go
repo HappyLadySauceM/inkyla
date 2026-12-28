@@ -26,6 +26,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	appoptions "github.com/HappyLadySauceM/inkyla/cmd/app/options"
+	"github.com/HappyLadySauceM/inkyla/cmd/app/svc"
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"github.com/HappyLadySauceM/inkyla/pkg/version"
@@ -198,11 +199,22 @@ type manager struct {
 	gate   maintenanceGate
 }
 
+func (m *manager) localPaths() []string {
+	var paths []string
+	if m.cfg.Database.Driver == "sqlite" {
+		paths = append(paths, m.cfg.Database.Path)
+	}
+	if m.cfg.Media.Driver == "local" {
+		paths = append(paths, m.cfg.Media.LocalRoot)
+	}
+	return paths
+}
+
 func (m *manager) supported() bool {
-	if m.cfg.Database.Driver != "sqlite" || m.cfg.Media.Driver != "local" {
+	if (m.cfg.Database.Driver != "sqlite" && m.cfg.Database.Driver != "postgres") || (m.cfg.Media.Driver != "local" && m.cfg.Media.Driver != "s3") {
 		return false
 	}
-	for _, path := range []string{m.cfg.Database.Path, m.cfg.Media.LocalRoot} {
+	for _, path := range m.localPaths() {
 		abs, err := filepath.Abs(path)
 		if err != nil || !strings.HasPrefix(abs, "/var/lib/knowledge-core/data/") {
 			return false
@@ -351,14 +363,25 @@ func (m *manager) backup(ctx context.Context, dir string) error {
 	if err := backup.Run(); err != nil {
 		return err
 	}
-	_, root, err := readBackupArchive(ctx, path)
+	manifest, root, err := readBackupArchive(ctx, path)
 	if err != nil {
 		return err
+	}
+	if manifest.Driver != m.cfg.Database.Driver {
+		return errors.Join(root.Close(), errors.New("backup driver mismatch"))
 	}
 	return root.Close()
 }
 
 func (m *manager) schemaMatches(ctx context.Context, dir string) bool {
+	if m.cfg.Database.Driver == "postgres" {
+		pool, err := sql.Open("pgx", database.PostgreSQLDSN(m.cfg.Database))
+		if err != nil {
+			return false
+		}
+		defer pool.Close()
+		return checkSchema(ctx, pool, dir, "postgres")
+	}
 	path := m.cfg.Database.Path
 	for _, ext := range []string{"-wal", "-journal"} {
 		if stat, err := os.Stat(path + ext); !os.IsNotExist(err) && (err != nil || stat.Size() != 0) {
@@ -370,14 +393,22 @@ func (m *manager) schemaMatches(ctx context.Context, dir string) bool {
 		return false
 	}
 	defer pool.Close()
-	return checkSchema(ctx, pool, dir)
+	return checkSchema(ctx, pool, dir, "sqlite")
 }
-func checkSchema(ctx context.Context, pool *sql.DB, dir string) bool {
-	want, err := releaseMigrations(dir)
+func checkSchema(ctx context.Context, pool *sql.DB, dir, driver string) bool {
+	var want map[string]string
+	var err error
+	query := "SELECT name,checksum FROM schema_migrations"
+	if driver == "postgres" {
+		want, err = migrationFiles(filepath.Join(dir, "sql", "migrations"), false)
+		query = "SELECT version || '.sql', checksum FROM public.schema_migrations"
+	} else {
+		want, err = releaseMigrations(dir)
+	}
 	if err != nil {
 		return false
 	}
-	rows, err := pool.QueryContext(ctx, "SELECT name,checksum FROM schema_migrations")
+	rows, err := pool.QueryContext(ctx, query)
 	if err != nil {
 		return false
 	}
@@ -411,14 +442,30 @@ func (m *manager) verify(ctx context.Context, compatible bool) error {
 	if err != nil || !validCandidate(m.Build, info, job) || (m.Pending != nil && *m.Pending != info) {
 		return errors.New("invalid staged release")
 	}
-	if stat, err := os.Stat(m.cfg.Database.Path); err != nil || !stat.Mode().IsRegular() || stat.Size() == 0 {
-		return errors.New("missing database during activation")
+	if m.cfg.Database.Driver == "sqlite" {
+		if stat, err := os.Stat(m.cfg.Database.Path); err != nil || !stat.Mode().IsRegular() || stat.Size() == 0 {
+			return errors.New("missing database during activation")
+		}
 	}
 	m.Pending = &info
 	if err := m.phase("verifying"); err != nil {
 		return err
 	}
-	activate, err := m.start(ctx, dir, true)
+	// Edition swaps cannot change either catalog. Only signed forward updates can need DDL.
+	// 同版切换禁止变更迁移，只有跨版本更新才可能需要执行新的 SQL。
+	var activate *os.File
+	if m.cfg.Database.Driver == "postgres" && m.Build.Version != info.Version && !m.schemaMatches(ctx, dir) {
+		args := []string{"--dir", filepath.Join(dir, "sql", "migrations")}
+		if m.config != "" {
+			args = append(args, "--config", m.config)
+		}
+		cmd := exec.CommandContext(ctx, filepath.Join(dir, "api", "migrate"), args...)
+		asUser(cmd, 10001)
+		err = cmd.Run()
+	}
+	if err == nil {
+		activate, err = m.start(ctx, dir, true)
+	}
 	if err != nil {
 		log.Printf("candidate failed: %v", err)
 
@@ -506,7 +553,7 @@ func (m *manager) upgrade(ctx context.Context, compatible bool) error {
 }
 
 func (m *manager) accept(req version.Request) (version.Reply, bool, error) {
-	reply := version.Reply{Jobs: m.Jobs}
+	reply := version.Reply{Jobs: m.Jobs, ProReady: m.supported() && version.ProDownloadsReady()}
 	if req.Actor == "" {
 		return reply, false, nil
 	}
@@ -595,15 +642,28 @@ func (m *manager) stageImage(ctx context.Context, old string) (bool, error) {
 			return false, errors.New("applied migration changed")
 		}
 	}
+	beforePG, err := migrationFiles(filepath.Join(old, "sql", "migrations"), false)
+	if err != nil {
+		return false, err
+	}
+	afterPG, err := migrationFiles(filepath.Join(seedDir, "sql", "migrations"), false)
+	if err != nil {
+		return false, err
+	}
+	for name, hash := range beforePG {
+		if afterPG[name] != hash {
+			return false, errors.New("applied PostgreSQL migration changed")
+		}
+	}
 	if err = copySeed(ctx, updatesDir+"/"+m.Jobs[0].ID); err != nil {
 		return false, err
 	}
-	return maps.Equal(before, after), m.precheck(ctx)
+	return maps.Equal(before, after) && maps.Equal(beforePG, afterPG), m.precheck(ctx)
 }
 
 func (m *manager) precheck(ctx context.Context) error {
 	var size int64
-	for _, path := range []string{m.cfg.Database.Path, m.cfg.Media.LocalRoot} {
+	for _, path := range m.localPaths() {
 		err := filepath.WalkDir(path, func(_ string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -626,6 +686,9 @@ func (m *manager) precheck(ctx context.Context) error {
 	}
 	if err := checkSpace(backupDir, size); err != nil {
 		return err
+	}
+	if m.cfg.Database.Driver == "postgres" {
+		return nil
 	}
 	return checkSpace(filepath.Dir(m.cfg.Database.Path), size)
 }
@@ -687,7 +750,7 @@ func (m *manager) run(ctx context.Context, retry bool) error {
 			return err
 		}
 		root.Close()
-		if err = m.verify(ctx, false); err != nil {
+		if err = m.verify(ctx, m.Pending.Version == m.Build.Version && m.Pending.Edition == "pro" && m.Build.Edition == "free"); err != nil {
 			return err
 		}
 	} else if err := m.startInstalled(ctx); err != nil {
@@ -779,6 +842,9 @@ func runManaged(ctx context.Context, configPath string, retry bool) error {
 	if err != nil {
 		return err
 	}
+	if err := svc.RegisterProDownloads(cfg.Database); err != nil {
+		return err
+	}
 	m := &manager{config: configPath, cfg: cfg}
 	mounts, err := os.ReadFile("/proc/self/mountinfo")
 	if err != nil {
@@ -861,7 +927,7 @@ func (m *manager) checkConfig() error {
 	if err != nil {
 		return err
 	}
-	if cfg.Database.Driver != m.cfg.Database.Driver || cfg.Database.Path != m.cfg.Database.Path || cfg.Media.Driver != m.cfg.Media.Driver || cfg.Media.LocalRoot != m.cfg.Media.LocalRoot {
+	if cfg.Database != m.cfg.Database || cfg.Media != m.cfg.Media {
 		return errors.New("storage configuration changed")
 	}
 	return nil

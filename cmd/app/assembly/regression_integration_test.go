@@ -275,19 +275,19 @@ func TestGitHubBindingFailureKeepsCredentialsAndSession(t *testing.T) {
 
 func TestMigrationRejectsInvalidLegacyOwnership(t *testing.T) {
 	db, ctx := testDatabaseThrough(t, false)
-	if e := db.Exec("INSERT INTO organizations(id,name,created_at,updated_at) VALUES(?,?,clock_timestamp(),clock_timestamp())", "00000000-0000-4000-8000-000000000001", "Invalid").Error; e != nil {
+	if e := db.Exec(t.Context(), "INSERT INTO organizations(id,name,created_at,updated_at) VALUES(?,?,clock_timestamp(),clock_timestamp())", "00000000-0000-4000-8000-000000000001", "Invalid"); e != nil {
 		t.Fatal(e)
 	}
 	body, e := os.ReadFile("../../../sql/migrations/organizations/005_ddd_boundaries.sql")
 	if e != nil {
 		t.Fatal(e)
 	}
-	e = db.WithContext(ctx).Exec(string(body)).Error
+	e = db.Exec(ctx, string(body))
 	if e == nil || !strings.Contains(e.Error(), "invalid organization ownership state") {
 		t.Fatal("invalid ownership migration accepted", e)
 	}
 	var count int64
-	if e := db.Raw("SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='organizations' AND column_name='version'").Scan(&count).Error; e != nil || count != 0 {
+	if e := db.Read(t.Context(), "SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='organizations' AND column_name='version'").Scan(&count); e != nil || count != 0 {
 		t.Fatal("failed migration partially applied", e)
 	}
 }

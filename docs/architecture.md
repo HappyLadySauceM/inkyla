@@ -1,6 +1,6 @@
 # 博客架构
 
-Go API 使用 Gin 和 GORM。启动装配位于 `cmd/app`，SQLite 采用内嵌增量迁移，PostgreSQL 使用独立迁移工具。数据库表归属由 `tools/architecture` 检查。
+Go API 使用 Gin、Ent 和 database/sql。启动装配位于 `cmd/app`，SQLite 采用内嵌增量迁移，PostgreSQL 使用独立迁移工具。数据库表归属由 `tools/architecture` 检查。
 
 Next.js 提供服务端渲染的阅读页面、管理界面和同源 API 代理。浏览器访问后台时，Next.js 先向身份服务验证会话和站主资格。首次改密优先于后台页面。Go 再次检查身份和权限，并校验写请求的来源和 CSRF 令牌。前端代理不信任浏览器提供的转发地址。
 

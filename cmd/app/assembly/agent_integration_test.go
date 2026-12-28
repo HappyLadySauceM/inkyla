@@ -14,10 +14,7 @@ import (
 
 func agentStore(t *testing.T, f *fixture) infra.Store {
 	t.Helper()
-	pool, err := f.db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
+	pool := f.db.Pool()
 	return infra.NewStore(pool, f.db.Name())
 }
 

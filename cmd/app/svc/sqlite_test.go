@@ -101,7 +101,7 @@ func TestSQLiteDefaultWorkflow(t *testing.T) {
 		t.Fatal("invalid organization initialized")
 	}
 	var count int64
-	if err := service.DB.Raw("SELECT COUNT(*) FROM users").Scan(&count).Error; err != nil || count != 0 {
+	if err := service.DB.Read(t.Context(), "SELECT COUNT(*) FROM users").Scan(&count); err != nil || count != 0 {
 		t.Fatal("failed initialization retained account", count, err)
 	}
 	in.OrganizationName = "Blog"
@@ -135,7 +135,7 @@ func TestSQLiteDefaultWorkflow(t *testing.T) {
 	}
 	for _, table := range []string{"action_tokens", "organization_invitations", "email_outbox"} {
 		var count int64
-		if err := service.DB.Table(table).Count(&count).Error; err != nil || count != 0 {
+		if err := service.DB.From(t.Context(), table).Count(&count); err != nil || count != 0 {
 			t.Fatal("disabled mail retained business state", table, count, err)
 		}
 	}

@@ -5,32 +5,28 @@ package infrastructure
 import (
 	"context"
 	"encoding/json"
+	es "entgo.io/ent/dialect/sql"
 	"errors"
 	"github.com/HappyLadySauceM/inkyla/internal/media/application"
 	"github.com/HappyLadySauceM/inkyla/internal/media/domain"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"strings"
 	"time"
 )
 
 type assetRow struct {
-	ID                                                                       string `gorm:"primaryKey"`
+	ID                                                                       string
 	OrganizationID, OwnerID, Name, MIME, Kind, Visibility, ObjectKey, Digest string
 	Size, Generation                                                         int64
 }
 
-func (assetRow) TableName() string { return "media_assets" }
-
 type poolRow struct {
-	OrganizationID                         string `gorm:"primaryKey"`
+	OrganizationID                         string
 	UsedBytes, ReservedBytes, StagingBytes int64
 }
 
-func (poolRow) TableName() string { return "media_pools" }
-
 type uploadRow struct {
-	ID                                                       string `gorm:"primaryKey"`
+	ID                                                       string
 	ActorID, OrganizationID, AssetID, Name, ObjectKey, State string
 	Size, Delta, StagingSize, ExpectedGeneration             int64
 	ConfirmPublicReplacement                                 bool
@@ -40,38 +36,32 @@ type uploadRow struct {
 	SourceGroups                                             string
 }
 
-func (uploadRow) TableName() string { return "media_uploads" }
-
 type objectRow struct {
-	ObjectKey      string `gorm:"primaryKey"`
+	ObjectKey      string
 	OrganizationID string
 	StagingCharge  int64
 	RetiredAt      *time.Time
 }
-
-func (objectRow) TableName() string { return "media_objects" }
 
 type referenceRow struct {
 	OrganizationID, Kind, ConsumerID, Slot, AssetID string
 	Public                                          bool
 }
 
-func (referenceRow) TableName() string { return "media_references" }
+type Store struct{ db *database.DB }
 
-type Store struct{ db *gorm.DB }
-
-func NewStore(db *gorm.DB) *Store { return &Store{db} }
+func NewStore(db *database.DB) *Store { return &Store{db} }
 func wrap(err error) error {
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, database.ErrMissing) {
 		return application.ErrNotFound
 	}
 	return err
 }
-func changed(result *gorm.DB) error {
-	if result.Error != nil {
-		return result.Error
+func changed(result database.Change) error {
+	if result.Err != nil {
+		return result.Err
 	}
-	if result.RowsAffected != 1 {
+	if result.Affected != 1 {
 		return application.ErrConflict
 	}
 	return nil
@@ -84,26 +74,26 @@ func toRow(a domain.Asset) assetRow {
 	return assetRow{ID: s.ID, OrganizationID: s.OrganizationID, OwnerID: s.OwnerID, Name: s.Name, MIME: s.MIME, Kind: s.Kind, Visibility: s.Visibility, ObjectKey: s.ObjectKey, Digest: s.Digest, Size: s.Size, Generation: s.Generation}
 }
 func (s *Store) LockPool(ctx context.Context, org string) error {
-	db := s.db.WithContext(ctx)
-	if e := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&poolRow{OrganizationID: org}).Error; e != nil {
+	db := s.db
+	if e := db.From(ctx, "media_pools").Insert(&poolRow{OrganizationID: org}, es.DoNothing()).Err; e != nil {
 		return e
 	}
 	var p poolRow
-	return db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("organization_id = ?", org).Take(&p).Error
+	return db.From(ctx, "media_pools").Lock(es.LockUpdate).Where("organization_id = ?", org).One(&p)
 }
 func (s *Store) Load(ctx context.Context, org, id string) (domain.Asset, error) {
 	var r assetRow
-	q := s.db.WithContext(ctx).Where("id = ?", id)
+	q := s.db.From(ctx, "media_assets").Where("id = ?", id)
 	if org != "" {
 		q = q.Where("organization_id = ?", org)
 	}
-	if e := q.Take(&r).Error; e != nil {
+	if e := q.One(&r); e != nil {
 		return domain.Asset{}, wrap(e)
 	}
 	return fromRow(r)
 }
-func (s *Store) readable(ctx context.Context, q application.Query) *gorm.DB {
-	db := s.db.WithContext(ctx).Model(&assetRow{}).Where("organization_id = ?", q.OrganizationID)
+func (s *Store) readable(ctx context.Context, q application.Query) *database.Query {
+	db := s.db.From(ctx, "media_assets").Where("organization_id = ?", q.OrganizationID)
 	if q.IDs != nil {
 		db = db.Where("id IN ?", q.IDs)
 	}
@@ -120,7 +110,7 @@ func (s *Store) readable(ctx context.Context, q application.Query) *gorm.DB {
 	if q.Visibility != "" {
 		db = db.Where("visibility = ?", q.Visibility)
 	}
-	restricted := s.db.Model(&sourceRow{}).Select("1").Where("media_provenance.organization_id = media_assets.organization_id AND media_provenance.asset_id = media_assets.id")
+	restricted := s.db.From(ctx, "media_provenance").Columns("1").Where("media_provenance.organization_id = media_assets.organization_id AND media_provenance.asset_id = media_assets.id")
 	if len(q.ReadableGroups) > 0 {
 		restricted = restricted.Where("group_id NOT IN ?", q.ReadableGroups)
 	}
@@ -129,7 +119,7 @@ func (s *Store) readable(ctx context.Context, q application.Query) *gorm.DB {
 func (s *Store) List(ctx context.Context, q application.Query) ([]domain.Asset, error) {
 	db := s.readable(ctx, q)
 	var rows []assetRow
-	if e := db.Order("id ASC").Offset(q.Offset).Limit(q.Limit).Find(&rows).Error; e != nil {
+	if e := db.Order("id ASC").Offset(q.Offset).Limit(q.Limit).All(&rows); e != nil {
 		return nil, e
 	}
 	items := make([]domain.Asset, 0, len(rows))
@@ -144,11 +134,11 @@ func (s *Store) List(ctx context.Context, q application.Query) ([]domain.Asset, 
 }
 func (s *Store) Insert(ctx context.Context, a domain.Asset) error {
 	r := toRow(a)
-	return s.db.WithContext(ctx).Create(&r).Error
+	return s.db.From(ctx, "media_assets").Insert(&r).Err
 }
 func (s *Store) Save(ctx context.Context, a domain.Asset, expected int64) error {
 	r := toRow(a)
-	return changed(s.db.WithContext(ctx).Model(&assetRow{}).Where("id = ? AND organization_id = ? AND generation = ?", r.ID, r.OrganizationID, expected).Select("*").Updates(&r))
+	return changed(s.db.From(ctx, "media_assets").Where("id = ? AND organization_id = ? AND generation = ?", r.ID, r.OrganizationID, expected).SetFields(&r))
 }
 func (s *Store) Delete(ctx context.Context, org, id string, expected int64) error {
 	a, e := s.Load(ctx, org, id)
@@ -156,39 +146,39 @@ func (s *Store) Delete(ctx context.Context, org, id string, expected int64) erro
 		return e
 	}
 	state := a.Snapshot()
-	db := s.db.WithContext(ctx)
-	if e = changed(db.Where("id = ? AND organization_id = ? AND generation = ?", id, org, expected).Delete(&assetRow{})); e != nil {
+	db := s.db
+	if e = changed(db.From(ctx, "media_assets").Where("id = ? AND organization_id = ? AND generation = ?", id, org, expected).Remove()); e != nil {
 		return e
 	}
-	if e = db.Model(&poolRow{}).Where("organization_id = ?", org).Updates(map[string]any{"used_bytes": gorm.Expr("used_bytes - ?", state.Size), "staging_bytes": gorm.Expr("staging_bytes + ?", state.Size)}).Error; e != nil {
+	if e = db.From(ctx, "media_pools").Where("organization_id = ?", org).Set(map[string]any{"used_bytes": database.Expr("used_bytes - ?", state.Size), "staging_bytes": database.Expr("staging_bytes + ?", state.Size)}).Err; e != nil {
 		return e
 	}
-	return db.Model(&objectRow{}).Where("object_key = ?", state.ObjectKey).Updates(map[string]any{"retired_at": time.Now().UTC(), "staging_charge": state.Size}).Error
+	return db.From(ctx, "media_objects").Where("object_key = ?", state.ObjectKey).Set(map[string]any{"retired_at": time.Now().UTC(), "staging_charge": state.Size}).Err
 }
 func (s *Store) Reserve(ctx context.Context, u application.Upload, quota, staging int64) error {
-	db := s.db.WithContext(ctx)
+	db := s.db
 	var n int64
-	if e := db.Model(&uploadRow{}).Where("organization_id = ?", u.OrganizationID).Count(&n).Error; e != nil {
+	if e := db.From(ctx, "media_uploads").Where("organization_id = ?", u.OrganizationID).Count(&n); e != nil {
 		return e
 	}
 	if n >= 30 {
 		return application.ErrQuota
 	}
-	r := db.Model(&poolRow{}).Where("organization_id = ? AND used_bytes + reserved_bytes + ? <= ? AND used_bytes + staging_bytes + ? <= ?", u.OrganizationID, u.Delta, quota, u.StagingSize, staging).Updates(map[string]any{"reserved_bytes": gorm.Expr("reserved_bytes + ?", u.Delta), "staging_bytes": gorm.Expr("staging_bytes + ?", u.StagingSize)})
-	if r.Error != nil {
-		return r.Error
+	r := db.From(ctx, "media_pools").Where("organization_id = ? AND used_bytes + reserved_bytes + ? <= ? AND used_bytes + staging_bytes + ? <= ?", u.OrganizationID, u.Delta, quota, u.StagingSize, staging).Set(map[string]any{"reserved_bytes": database.Expr("reserved_bytes + ?", u.Delta), "staging_bytes": database.Expr("staging_bytes + ?", u.StagingSize)})
+	if r.Err != nil {
+		return r.Err
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return application.ErrQuota
 	}
-	if e := db.Create(&objectRow{ObjectKey: u.ObjectKey, OrganizationID: u.OrganizationID, StagingCharge: u.StagingSize}).Error; e != nil {
+	if e := db.From(ctx, "media_objects").Insert(&objectRow{ObjectKey: u.ObjectKey, OrganizationID: u.OrganizationID, StagingCharge: u.StagingSize}).Err; e != nil {
 		return e
 	}
 	groups, e := json.Marshal(u.SourceGroups)
 	if e != nil {
 		return e
 	}
-	return db.Create(&uploadRow{SourceGroups: string(groups), ID: u.ID, ActorID: u.ActorID, OrganizationID: u.OrganizationID, AssetID: u.AssetID, Name: u.Name, ObjectKey: u.ObjectKey, State: u.State, Size: u.Size, Delta: u.Delta, StagingSize: u.StagingSize, ExpectedGeneration: u.ExpectedGeneration, ConfirmPublicReplacement: u.ConfirmPublicReplacement, TextEdit: u.TextEdit, ExpiresAt: u.ExpiresAt}).Error
+	return db.From(ctx, "media_uploads").Insert(&uploadRow{SourceGroups: string(groups), ID: u.ID, ActorID: u.ActorID, OrganizationID: u.OrganizationID, AssetID: u.AssetID, Name: u.Name, ObjectKey: u.ObjectKey, State: u.State, Size: u.Size, Delta: u.Delta, StagingSize: u.StagingSize, ExpectedGeneration: u.ExpectedGeneration, ConfirmPublicReplacement: u.ConfirmPublicReplacement, TextEdit: u.TextEdit, ExpiresAt: u.ExpiresAt}).Err
 }
 func upload(r uploadRow) (application.Upload, error) {
 	var groups []string
@@ -199,7 +189,7 @@ func upload(r uploadRow) (application.Upload, error) {
 }
 func (s *Store) Upload(ctx context.Context, org, actor, id string) (application.Upload, error) {
 	var r uploadRow
-	e := s.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND organization_id = ? AND actor_id = ?", id, org, actor).Take(&r).Error
+	e := s.db.From(ctx, "media_uploads").Lock(es.LockUpdate).Where("id = ? AND organization_id = ? AND actor_id = ?", id, org, actor).One(&r)
 	if e != nil {
 		return application.Upload{}, wrap(e)
 	}
@@ -213,7 +203,7 @@ func (s *Store) Claim(ctx context.Context, org, actor, id string, now time.Time)
 	if u.State != "pending" || !now.Before(u.ExpiresAt) {
 		return u, application.ErrConflict
 	}
-	e = changed(s.db.WithContext(ctx).Model(&uploadRow{}).Where("id = ? AND state = ?", id, "pending").Update("state", "writing"))
+	e = changed(s.db.From(ctx, "media_uploads").Where("id = ? AND state = ?", id, "pending").Set(map[string]any{"state": "writing"}))
 	u.State = "writing"
 	return u, e
 }
@@ -221,10 +211,10 @@ func (s *Store) Stage(ctx context.Context, u application.Upload, info applicatio
 	if info.Size != u.Size {
 		return domain.ErrInvalid
 	}
-	return changed(s.db.WithContext(ctx).Model(&uploadRow{}).Where("id = ? AND state = ? AND digest = ?", u.ID, "writing", "").Updates(map[string]any{"digest": info.Digest, "mime": info.MIME, "kind": info.Kind}))
+	return changed(s.db.From(ctx, "media_uploads").Where("id = ? AND state = ? AND digest = ?", u.ID, "writing", "").Set(map[string]any{"digest": info.Digest, "mime": info.MIME, "kind": info.Kind}))
 }
 func (s *Store) Finish(ctx context.Context, u application.Upload, a domain.Asset, oldSize int64) error {
-	db := s.db.WithContext(ctx)
+	db := s.db
 	state := a.Snapshot()
 	if u.ExpectedGeneration == 0 {
 		if e := s.Insert(ctx, a); e != nil {
@@ -238,44 +228,44 @@ func (s *Store) Finish(ctx context.Context, u application.Upload, a domain.Asset
 		if e = s.Save(ctx, a, u.ExpectedGeneration); e != nil {
 			return e
 		}
-		if e = db.Model(&objectRow{}).Where("object_key = ?", old.Snapshot().ObjectKey).Updates(map[string]any{"retired_at": time.Now().UTC(), "staging_charge": oldSize}).Error; e != nil {
+		if e = db.From(ctx, "media_objects").Where("object_key = ?", old.Snapshot().ObjectKey).Set(map[string]any{"retired_at": time.Now().UTC(), "staging_charge": oldSize}).Err; e != nil {
 			return e
 		}
 	}
-	if e := changed(db.Where("id = ? AND state = ?", u.ID, "writing").Delete(&uploadRow{})); e != nil {
+	if e := changed(db.From(ctx, "media_uploads").Where("id = ? AND state = ?", u.ID, "writing").Remove()); e != nil {
 		return e
 	}
-	if e := db.Model(&objectRow{}).Where("object_key = ?", u.ObjectKey).Update("staging_charge", 0).Error; e != nil {
+	if e := db.From(ctx, "media_objects").Where("object_key = ?", u.ObjectKey).Set(map[string]any{"staging_charge": 0}).Err; e != nil {
 		return e
 	}
-	return db.Model(&poolRow{}).Where("organization_id = ?", u.OrganizationID).Updates(map[string]any{"used_bytes": gorm.Expr("used_bytes + ?", state.Size-oldSize), "reserved_bytes": gorm.Expr("reserved_bytes - ?", u.Delta), "staging_bytes": gorm.Expr("staging_bytes - ?", u.StagingSize-oldSize)}).Error
+	return db.From(ctx, "media_pools").Where("organization_id = ?", u.OrganizationID).Set(map[string]any{"used_bytes": database.Expr("used_bytes + ?", state.Size-oldSize), "reserved_bytes": database.Expr("reserved_bytes - ?", u.Delta), "staging_bytes": database.Expr("staging_bytes - ?", u.StagingSize-oldSize)}).Err
 }
 func (s *Store) Abandon(ctx context.Context, u application.Upload, now time.Time) error {
-	db := s.db.WithContext(ctx)
-	r := db.Where("id = ? AND organization_id = ?", u.ID, u.OrganizationID).Delete(&uploadRow{})
-	if r.Error != nil {
-		return r.Error
+	db := s.db
+	r := db.From(ctx, "media_uploads").Where("id = ? AND organization_id = ?", u.ID, u.OrganizationID).Remove()
+	if r.Err != nil {
+		return r.Err
 	}
-	if r.RowsAffected == 0 {
+	if r.Affected == 0 {
 		return nil
 	}
-	if e := db.Model(&poolRow{}).Where("organization_id = ?", u.OrganizationID).Update("reserved_bytes", gorm.Expr("reserved_bytes - ?", u.Delta)).Error; e != nil {
+	if e := db.From(ctx, "media_pools").Where("organization_id = ?", u.OrganizationID).Set(map[string]any{"reserved_bytes": database.Expr("reserved_bytes - ?", u.Delta)}).Err; e != nil {
 		return e
 	}
-	return db.Model(&objectRow{}).Where("object_key = ?", u.ObjectKey).Update("retired_at", now).Error
+	return db.From(ctx, "media_objects").Where("object_key = ?", u.ObjectKey).Set(map[string]any{"retired_at": now}).Err
 }
 func (s *Store) ReferenceCount(ctx context.Context, id string, public bool) (int64, error) {
-	q := s.db.WithContext(ctx).Model(&referenceRow{}).Where("asset_id = ?", id)
+	q := s.db.From(ctx, "media_references").Where("asset_id = ?", id)
 	if public {
 		q = q.Where("public = ?", true)
 	}
 	var n int64
-	e := q.Count(&n).Error
+	e := q.Count(&n)
 	return n, e
 }
 func (s *Store) References(ctx context.Context, id string) ([]application.ReferenceView, error) {
 	var rows []referenceRow
-	e := s.db.WithContext(ctx).Where("asset_id = ?", id).Order("kind, consumer_id, slot").Limit(100).Find(&rows).Error
+	e := s.db.From(ctx, "media_references").Where("asset_id = ?", id).Order("kind, consumer_id, slot").Limit(100).All(&rows)
 	out := make([]application.ReferenceView, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, application.ReferenceView{Kind: r.Kind, ConsumerID: r.ConsumerID, Slot: r.Slot, Public: r.Public})
@@ -283,23 +273,23 @@ func (s *Store) References(ctx context.Context, id string) ([]application.Refere
 	return out, e
 }
 func (s *Store) ReplaceReferences(ctx context.Context, org, kind, id, slot string, ids []string, public bool) error {
-	db := s.db.WithContext(ctx)
-	if e := db.Where("organization_id = ? AND kind = ? AND consumer_id = ? AND slot = ?", org, kind, id, slot).Delete(&referenceRow{}).Error; e != nil {
+	db := s.db
+	if e := db.From(ctx, "media_references").Where("organization_id = ? AND kind = ? AND consumer_id = ? AND slot = ?", org, kind, id, slot).Remove().Err; e != nil {
 		return e
 	}
 	for _, asset := range ids {
-		if e := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&referenceRow{OrganizationID: org, Kind: kind, ConsumerID: id, Slot: slot, AssetID: asset, Public: public}).Error; e != nil {
+		if e := db.From(ctx, "media_references").Insert(&referenceRow{OrganizationID: org, Kind: kind, ConsumerID: id, Slot: slot, AssetID: asset, Public: public}, es.DoNothing()).Err; e != nil {
 			return e
 		}
 	}
 	return nil
 }
 func (s *Store) RemoveReferences(ctx context.Context, org, kind, id string) error {
-	return s.db.WithContext(ctx).Where("organization_id = ? AND kind = ? AND consumer_id = ?", org, kind, id).Delete(&referenceRow{}).Error
+	return s.db.From(ctx, "media_references").Where("organization_id = ? AND kind = ? AND consumer_id = ?", org, kind, id).Remove().Err
 }
 func (s *Store) Expired(ctx context.Context, now time.Time, limit int) ([]application.Upload, error) {
 	var rows []uploadRow
-	e := s.db.WithContext(ctx).Where("expires_at <= ?", now).Order("organization_id, id").Limit(limit).Find(&rows).Error
+	e := s.db.From(ctx, "media_uploads").Where("expires_at <= ?", now).Order("organization_id, id").Limit(limit).All(&rows)
 	out := make([]application.Upload, 0, len(rows))
 	for _, r := range rows {
 		u, err := upload(r)
@@ -312,7 +302,7 @@ func (s *Store) Expired(ctx context.Context, now time.Time, limit int) ([]applic
 }
 func (s *Store) Garbage(ctx context.Context, before time.Time, limit int) ([]string, error) {
 	var rows []objectRow
-	e := s.db.WithContext(ctx).Where("retired_at IS NOT NULL AND retired_at < ?", before).Order("object_key").Limit(limit).Find(&rows).Error
+	e := s.db.From(ctx, "media_objects").Where("retired_at IS NOT NULL AND retired_at < ?", before).Order("object_key").Limit(limit).All(&rows)
 	out := make([]string, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, r.ObjectKey)
@@ -320,10 +310,10 @@ func (s *Store) Garbage(ctx context.Context, before time.Time, limit int) ([]str
 	return out, e
 }
 func (s *Store) RemoveGarbage(ctx context.Context, key string) error {
-	db := s.db.WithContext(ctx)
+	db := s.db
 	var row objectRow
-	if e := db.Where("object_key = ? AND retired_at IS NOT NULL", key).Take(&row).Error; e != nil {
-		if errors.Is(e, gorm.ErrRecordNotFound) {
+	if e := db.From(ctx, "media_objects").Where("object_key = ? AND retired_at IS NOT NULL", key).One(&row); e != nil {
+		if errors.Is(e, database.ErrMissing) {
 			return nil
 		}
 		return e
@@ -331,17 +321,17 @@ func (s *Store) RemoveGarbage(ctx context.Context, key string) error {
 	if e := s.LockPool(ctx, row.OrganizationID); e != nil {
 		return e
 	}
-	result := db.Where("object_key = ? AND retired_at IS NOT NULL", key).Delete(&objectRow{})
-	if result.Error != nil {
-		return result.Error
+	result := db.From(ctx, "media_objects").Where("object_key = ? AND retired_at IS NOT NULL", key).Remove()
+	if result.Err != nil {
+		return result.Err
 	}
-	if result.RowsAffected == 0 {
+	if result.Affected == 0 {
 		return nil
 	}
-	return db.Model(&poolRow{}).Where("organization_id = ?", row.OrganizationID).Update("staging_bytes", gorm.Expr("staging_bytes - ?", row.StagingCharge)).Error
+	return db.From(ctx, "media_pools").Where("organization_id = ?", row.OrganizationID).Set(map[string]any{"staging_bytes": database.Expr("staging_bytes - ?", row.StagingCharge)}).Err
 }
 func (s *Store) Count(ctx context.Context, q application.Query) (int64, error) {
 	var n int64
-	err := s.readable(ctx, q).Count(&n).Error
+	err := s.readable(ctx, q).Count(&n)
 	return n, err
 }

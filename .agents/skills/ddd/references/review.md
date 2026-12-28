@@ -37,7 +37,7 @@
 
 | 输入建议 | 执行判断 | 合法输出/验证 |
 | --- | --- | --- |
-| handler 直接修改角色 | 权限归 OrganizationAccessPolicy/聚合，handler 不是规则所有者 | 类型化 MemberCommand → 应用事务 → Membership.Update；架构测试拒绝 HTTP 引用 domain/GORM |
+| handler 直接修改角色 | 权限归 OrganizationAccessPolicy/聚合，handler 不是规则所有者 | 类型化 MemberCommand → 应用事务 → Membership.Update；架构测试拒绝 HTTP 引用 domain、Ent 或数据库适配器 |
 | organization JOIN users | users 是 identity 数据；组织仅需要账号展示快照 | Directory.AccountProfiles 批量补齐；SQL 违规样例证明读取 users 被拒绝 |
 | 将所有部门放入 Organization | 集合无界，结构修改只需要祖先链和引用事实 | 独立 Department + HierarchyPolicy + topology 锁；并发移动及删除/分配数据库回归 |
 | 无条件新增 Saga | 当前单库强一致性有明确工作单元，无跨系统长事务事实 | 保留 UoW，记录未来确有跨系统需求时才重新设计；无需创建新框架 |

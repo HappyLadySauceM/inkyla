@@ -24,6 +24,7 @@ const descriptions = {
   disabled: "部署配置已关闭联网检查。",
   missing_key: "未找到有效的发行公钥，已暂停联网检查。",
   no_release: "GitHub Releases 尚未发布正式版。",
+  no_pro_access: "暂时无法获取 Pro 更新，请检查站点授权和订阅状态。",
   no_manifest: "最新正式版缺少更新清单。",
   unavailable: "暂时无法获取发行清单或签名，请稍后重试。",
   invalid_signature: "清单签名验证失败，已拒绝本次结果。",
@@ -54,11 +55,16 @@ type Job = {
   started: string;
   finished?: string;
 };
-const pendingKey = "kc-update-job";
+export const pendingKey = "kc-update-job";
 type Status = {
   managed: boolean;
   jobs?: Job[];
-  current: { version: string; commit: string; build_date: string };
+  current: {
+    edition: "free" | "pro";
+    version: string;
+    commit: string;
+    build_date: string;
+  };
   combined: boolean;
   state: keyof typeof descriptions;
   checking: boolean;
@@ -89,7 +95,10 @@ export function UpdateSettings() {
     retry: false,
     refetchInterval: (query) => {
       const job = query.state.data?.jobs?.[0];
-      if ((trackedId && !query.state.data) || (job && !job.finished))
+      if (
+        (trackedId && (!query.state.data || query.state.error)) ||
+        (job && !job.finished)
+      )
         return Math.min(
           15000,
           2000 * 2 ** Math.min(3, query.state.errorUpdateCount),
@@ -185,7 +194,9 @@ export function UpdateSettings() {
             </h2>
             <div className="flex flex-wrap items-center gap-4">
               <div>
-                <small>当前版本</small>
+                <small>
+                  当前版本 · {current.edition === "pro" ? "Pro" : "Free"}
+                </small>
                 <strong className="text-2xl">
                   <DeskText>{current.version}</DeskText>
                 </strong>
@@ -206,12 +217,12 @@ export function UpdateSettings() {
             </div>
             {!data.managed && available && (
               <p>
-                请通过部署工具更新。后台安装需要启用托管启动器、独立版本卷、SQLite
-                和本地媒体。
+                请通过部署工具更新。后台安装需要启用托管启动器、独立版本卷和受支持的存储配置。
               </p>
             )}
             <small>
-              稳定通道 · GitHub Releases
+              稳定通道 ·{" "}
+              {current.edition === "pro" ? "Pro 授权下载" : "GitHub Releases"}
               {data.checked_at && " · 上次检查 " + date(data.checked_at)}
             </small>
             <details className="border-t pt-3">
@@ -278,7 +289,8 @@ export function UpdateSettings() {
           {trackedId && !tracked && (
             <p role="status">
               未能读取上次任务，请运行 <code>inkyla launcher --status</code>
-              （旧镜像使用 <code>knowledge-core launcher --status</code>）核对更新结果。
+              （旧镜像使用 <code>knowledge-core launcher --status</code>
+              ）核对更新结果。
             </p>
           )}
           {data.jobs?.some((job) => job.finished) && (
@@ -345,8 +357,7 @@ export function UpdateSettings() {
             <div>
               <strong>更新期间站点将暂停访问</strong>
               <p>
-                系统将离线备份 SQLite
-                数据库和媒体文件，再重启前后端服务。请单独保管加密密钥。数据库迁移后若验证失败，可能需要人工恢复。
+                请先确认数据库和媒体文件已有可用备份。系统将重启前后端服务。请单独保管加密密钥。数据库迁移后若验证失败，可能需要人工恢复。
               </p>
             </div>
           </div>
@@ -424,8 +435,10 @@ function UpdateProgress({
           </h2>
           {job && (
             <div className="flex items-center gap-3 font-medium">
+              {job.from === job.version ? "Free " : ""}
               {job.from}
               <ArrowRight size={16} />
+              {job.from === job.version ? "Pro " : ""}
               {job.version}
             </div>
           )}
@@ -478,7 +491,8 @@ function UpdateProgress({
             {reconnecting || recovery ? (
               <p>
                 可在容器中运行 <code>inkyla launcher --status</code>
-                （旧镜像使用 <code>knowledge-core launcher --status</code>）查看结果。
+                （旧镜像使用 <code>knowledge-core launcher --status</code>
+                ）查看结果。
               </p>
             ) : (
               <p>关闭面板不会中断更新。</p>

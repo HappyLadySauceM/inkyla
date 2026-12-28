@@ -40,7 +40,7 @@ func TestAPIStartupDefaultOwner(t *testing.T) {
 				}
 			}
 			if mode == "failure" {
-				if err := service.DB.Exec("CREATE TRIGGER reject_initial_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'injected audit failure'); END").Error; err != nil {
+				if err := service.DB.Exec(t.Context(), "CREATE TRIGGER reject_initial_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'injected audit failure'); END"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -87,7 +87,7 @@ func TestAPIStartupDefaultOwner(t *testing.T) {
 				if mode == "disabled" || mode == "failure" {
 					want = 0
 				}
-				if err := service.DB.Table(table).Count(&count).Error; err != nil || count != want {
+				if err := service.DB.From(t.Context(), table).Count(&count); err != nil || count != want {
 					t.Fatal("unexpected startup data", table, count, want, err)
 				}
 			}
@@ -108,7 +108,7 @@ func TestAPIStartupDefaultOwner(t *testing.T) {
 					t.Fatal("startup owner not found", err)
 				}
 				var storedName string
-				if err := service.DB.Table("organizations").Select("name").Where("id = ?", siteID).Row().Scan(&storedName); err != nil || storedName != name {
+				if err := service.DB.From(t.Context(), "organizations").Columns("name").Where("id = ?", siteID).Scan(&storedName); err != nil || storedName != name {
 					t.Fatal("startup organization changed", storedName, err)
 				}
 			}

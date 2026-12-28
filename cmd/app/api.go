@@ -108,7 +108,7 @@ func run(ctx context.Context, rt runtime) (runErr error) {
 	rt.log = log
 	dir := os.Getenv("KNOWLEDGE_CORE_CANDIDATE")
 	candidate := dir != "" && dir != "0"
-	if candidate && !checkSchema(startupCtx, service.SQL, dir) {
+	if candidate && !checkSchema(startupCtx, service.SQL, dir, cfg.Database.Driver) {
 		return errors.New("candidate migration history mismatch")
 	}
 	if cfg.Identity.Enabled && !candidate {

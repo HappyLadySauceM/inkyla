@@ -40,6 +40,7 @@ func releaseAssets(current string) string {
 
 var stableVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
+var shortCommitPattern = regexp.MustCompile(`^[a-f0-9]{7}$`)
 var commitPattern = regexp.MustCompile(`^[a-f0-9]{40}$`)
 
 // Migration identifies one signed SQL file relative to its database directory.
@@ -237,9 +238,12 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 			if !errors.Is(err, ErrNoProAccess) {
 				return nil, "unavailable"
 			}
+			if c.launcher || current.Edition == "pro" {
+				return nil, "no_pro_access"
+			}
 		}
 		if current.Edition != "free" {
-			return nil, "external"
+			return nil, "no_pro_access"
 		}
 	}
 	source, code := c.read(ctx, "https://api.github.com/repos/"+releaseRepository(current.Version)+"/releases/latest")
@@ -350,6 +354,11 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 	swap := pro && current.Edition == "free"
 	managed := c.launcher || os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1"
 	if swap {
+		// API builds expose a short commit. The launcher must independently match the complete installed revision.
+		// API 构建只暴露短提交号。启动器必须独立核对已安装版本的完整提交号。
+		if current.Commit != r.Commit && (c.launcher || !shortCommitPattern.MatchString(current.Commit) || !strings.HasPrefix(r.Commit, current.Commit)) {
+			return nil, "invalid_manifest"
+		}
 		if c.pro == nil || current.Version != r.Version || !r.RollbackCompatible || !managed {
 			return &r, "external"
 		}
@@ -415,6 +424,9 @@ func DownloadFor(ctx context.Context, current Info, target Target, file *os.File
 	}
 	c := NewChecker()
 	c.status.Current = current
+	if current.Edition == "free" && target.Version != current.Version {
+		c.pro = nil
+	}
 	c.status.Combined = true
 	c.launcher = true
 	return c.download(ctx, target, file)
