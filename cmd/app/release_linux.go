@@ -236,7 +236,7 @@ func copySeed(ctx context.Context, dest string) error {
 	return publishDir(dir, dest)
 }
 
-func prepareRelease(ctx context.Context, old string, job version.Job) (bool, error) {
+func prepareRelease(ctx context.Context, old string, job version.Job, report func(updateProgress)) (bool, error) {
 	active, err := readBuild(old)
 	if err != nil || active.Version != job.From {
 		return false, errors.New("active release changed")
@@ -249,10 +249,13 @@ func prepareRelease(ctx context.Context, old string, job version.Job) (bool, err
 	if err = os.Remove(file.Name()); err != nil {
 		return false, err
 	}
-	r, err := version.DownloadFor(ctx, active.info(), job.Target, file)
+	r, err := version.DownloadWithProgress(ctx, active.info(), job.Target, file, func(n, size int64) {
+		report(updateProgress{id: job.ID, phase: "preparing", downloaded: n, size: size})
+	})
 	if err != nil {
 		return false, err
 	}
+	report(updateProgress{id: job.ID, phase: "unpacking"})
 	if err = checkSpace(updatesDir, r.Size*4); err != nil {
 		return false, err
 	}

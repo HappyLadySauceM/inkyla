@@ -357,7 +357,16 @@ func TestAuthorizedEditionSwitch(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer f.Close()
-		release, err := DownloadFor(t.Context(), current, want, f)
+		var received, total int64
+		release, err := DownloadWithProgress(t.Context(), current, want, f, func(n, size int64) {
+			if n < received || size <= 0 {
+				t.Fatal("invalid progress")
+			}
+			received, total = n, size
+		})
+		if err == nil && (received != release.Size || total != release.Size) {
+			t.Fatal("incomplete progress")
+		}
 		if err != nil {
 			return false
 		}
@@ -419,7 +428,7 @@ func TestV3PublicUpdateChannel(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	_, err = c.download(t.Context(), target, f)
+	_, err = c.download(t.Context(), target, f, nil)
 	if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
 		if err != nil {
 			t.Fatal(err)

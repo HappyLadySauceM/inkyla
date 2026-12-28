@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import { api, APIError, message } from "@/lib/api/client";
 import { DeskText } from "./desk-heading";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
-import { pendingKey } from "./update-settings";
+import { trackJob, type Job } from "./update-settings";
 
 type Status = {
   configured: boolean;
@@ -42,9 +42,8 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
     const body = retry ? {} : { activation_code: code.trim() };
     setCode("");
     try {
-      const job = await api<{ id: string }>(endpoint, { method: "POST", body });
-      sessionStorage.setItem(pendingKey, job.id);
-      void cache.invalidateQueries({ queryKey: ["/admin/updates"] });
+      const job = await api<Job>(endpoint, { method: "POST", body });
+      trackJob(cache, job);
       onTrack();
     } catch (e) {
       setProblem(
@@ -130,7 +129,17 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={busy || (!retry && !code.trim())}>
+        <Button
+          className="solid"
+          type="submit"
+          aria-busy={busy}
+          disabled={busy || (!retry && !code.trim())}
+        >
+          {busy ? (
+            <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+          ) : (
+            <ShieldCheck aria-hidden />
+          )}
           <DeskText>
             {busy ? "正在验证授权…" : retry ? "继续升级 Pro" : "激活并升级 Pro"}
           </DeskText>
@@ -168,7 +177,12 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
           >
             取消
           </Button>
-          <Button type="button" disabled={busy} onClick={() => void submit()}>
+          <Button
+            className="solid"
+            type="button"
+            disabled={busy}
+            onClick={() => void submit()}
+          >
             确认升级
           </Button>
         </div>

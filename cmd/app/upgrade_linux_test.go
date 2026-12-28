@@ -87,6 +87,31 @@ func TestMaintenanceGate(t *testing.T) {
 	}
 }
 
+func TestMaintenanceProgress(t *testing.T) {
+	g := maintenanceGate{handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })}
+	const path = "/api/v1/admin/updates"
+	read := func(method, url, id string, code int, phase, download string) {
+		t.Helper()
+		req := httptest.NewRequest(method, url, nil)
+		req.Header.Set("X-Inkyla-Job", id)
+		res := httptest.NewRecorder()
+		g.ServeHTTP(res, req)
+		if res.Code != code || res.Header().Get("X-Inkyla-Update-Phase") != phase || res.Header().Get("X-Inkyla-Download") != download {
+			t.Fatalf("unexpected progress %d %v", res.Code, res.Header())
+		}
+	}
+	g.report(updateProgress{id: "job", phase: "backup"})
+	read("GET", path, "", 503, "", "")
+	read("GET", path, "other", 503, "", "")
+	read("POST", path, "job", 503, "", "")
+	read("GET", "/", "job", 503, "", "")
+	read("GET", path, "job", 503, "backup", "")
+	g.set(true)
+	g.report(updateProgress{id: "next", phase: "preparing", downloaded: 10, size: 42})
+	read("GET", path, "job", 200, "", "")
+	read("GET", path, "next", 200, "preparing", "10/42")
+}
+
 func TestPanelImagePriority(t *testing.T) {
 	j := journal{Build: buildInfo{Version: "v2.3.0"}}
 	for _, v := range []string{"", "v2.2.9", "v2.3.0", "v2.4.0-rc.1", "latest"} {

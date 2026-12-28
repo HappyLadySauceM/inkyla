@@ -419,6 +419,12 @@ func Download(ctx context.Context, current string, target Target, file *os.File)
 // DownloadFor binds a fresh check to the installed build, which may differ from the image seed.
 // DownloadFor 按版本卷中的实际安装信息重新验签，不能假定其版别与镜像种子相同。
 func DownloadFor(ctx context.Context, current Info, target Target, file *os.File) (*Release, error) {
+	return DownloadWithProgress(ctx, current, target, file, nil)
+}
+
+// DownloadWithProgress reports bytes written against the signed size, not verification success.
+// DownloadWithProgress 按签名清单中的大小报告写入量，下载完成不代表校验成功。
+func DownloadWithProgress(ctx context.Context, current Info, target Target, file *os.File, progress func(int64, int64)) (*Release, error) {
 	if !CanStage(current, target) {
 		return nil, errors.New("upgrade target unavailable")
 	}
@@ -429,9 +435,21 @@ func DownloadFor(ctx context.Context, current Info, target Target, file *os.File
 	}
 	c.status.Combined = true
 	c.launcher = true
-	return c.download(ctx, target, file)
+	return c.download(ctx, target, file, progress)
 }
-func (c *Checker) download(ctx context.Context, target Target, file *os.File) (*Release, error) {
+
+type downloadMeter struct {
+	written, size int64
+	report        func(int64, int64)
+}
+
+func (m *downloadMeter) Write(p []byte) (int, error) {
+	m.written += int64(len(p))
+	m.report(m.written, m.size)
+	return len(p), nil
+}
+
+func (c *Checker) download(ctx context.Context, target Target, file *os.File, progress func(int64, int64)) (*Release, error) {
 	status := c.Check(ctx)
 	if !status.Matches(target) {
 		return nil, errors.New("release no longer available or trusted: " + status.State)
@@ -464,7 +482,12 @@ func (c *Checker) download(ctx context.Context, target Target, file *os.File) (*
 	}
 	defer body.Close()
 	hash := sha256.New()
-	n, err := io.Copy(io.MultiWriter(file, hash), io.LimitReader(body, r.Size+1))
+	dst := io.MultiWriter(file, hash)
+	if progress != nil {
+		progress(0, r.Size)
+		dst = io.MultiWriter(dst, &downloadMeter{size: r.Size, report: progress})
+	}
+	n, err := io.Copy(dst, io.LimitReader(body, r.Size+1))
 	if err != nil || n != r.Size || hex.EncodeToString(hash.Sum(nil)) != r.SHA256 {
 		return nil, errors.New("archive integrity check failed")
 	}
