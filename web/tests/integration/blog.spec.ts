@@ -3101,6 +3101,12 @@ test("Free 站点激活后换包失败，保留绑定并可直接重试", async 
   let phase = "preparing";
   await page.route("**/api/v1/admin/updates", async (route) => {
     const tracking = route.request().headers()["x-inkyla-job"] === job.id;
+    if (tracking && phase === "draining") {
+      await route.fulfill({
+        json: { code: 200, data: { managed: false, jobs: [] } },
+      });
+      return;
+    }
     if (tracking && phase === "offline") {
       await route.fulfill({ status: 503 });
       return;
@@ -3239,6 +3245,11 @@ test("Free 站点激活后换包失败，保留绑定并可直接重试", async 
   ).not.toContain(code);
   const timeline = page.getByRole("list", { name: "更新进度" });
   const active = timeline.locator('[aria-current="step"]');
+  await expect(timeline.getByText("25%")).toBeVisible();
+  phase = "draining";
+  await expect(
+    page.getByRole("heading", { name: "正在重新连接系统" }),
+  ).toBeVisible();
   await expect(timeline.getByText("25%")).toBeVisible();
   phase = "backup";
   await expect(active).toHaveText("离线备份");

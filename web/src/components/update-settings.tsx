@@ -154,6 +154,10 @@ async function readUpdates(
     old
       ? old
       : await decode<Status>(res);
+  // A control socket timeout can return HTTP 200 without jobs while the gateway drains.
+  // 停止写入时控制套接字可能超时，HTTP 200 的空列表不能覆盖进行中的任务。
+  if (last && !last.finished && !status.jobs?.length)
+    throw new Error("暂时无法读取升级任务");
   const job = status.jobs?.[0];
   if (!job || job.finished || job.id !== id || !isLivePhase(phase))
     return status;
