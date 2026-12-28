@@ -113,7 +113,7 @@ function useSave() {
         tip(
           e instanceof APIError && e.message === "SMTP test failed"
             ? ui("发送失败，请检查 SMTP 地址、加密方式、授权码和收件地址。")
-            : message(e),
+            : message(e, ui),
           "error",
         );
     } finally {
@@ -149,7 +149,7 @@ export function AccessSettings({
   const { busy, run, submit, feedback } = useSave();
   const v = draft ?? config.data;
   if (!v)
-    return <p>{config.error ? message(config.error) : ui("正在读取…")}</p>;
+    return <p>{config.error ? message(config.error, ui) : ui("正在读取…")}</p>;
   function change(next: MailConfig | LoginConfig) {
     update(next);
     mark(true);
@@ -479,7 +479,7 @@ export function SecurityAdmin() {
       {feedback}
       {tab === 0 ? (
         summary.error || policy.error ? (
-          <p role="alert">{message(summary.error || policy.error)}</p>
+          <p role="alert">{message(summary.error || policy.error, ui)}</p>
         ) : !s || !p ? (
           <p>{ui("正在加载…")}</p>
         ) : (

@@ -33,7 +33,9 @@ async function trackDeskEntrances(page: Page, selector: string) {
             const fading = target.getAnimations().some(({ effect }) => {
               if (!(effect instanceof KeyframeEffect)) return false;
               const frames = effect.getKeyframes();
-              return frames[0]?.opacity === "0" && frames.at(-1)?.opacity === "1";
+              return (
+                frames[0]?.opacity === "0" && frames.at(-1)?.opacity === "1"
+              );
             });
             if (!fading) continue;
           }
@@ -318,8 +320,15 @@ test("内容页到顶后需要两次独立上滚，离开顶部后重新计数",
   const hero = page.locator(".home-hero");
   const up = () =>
     page.locator("#feed").dispatchEvent("wheel", { deltaY: -90 });
-  await up();
-  await up();
+  // Send both events in one frame so driver latency cannot turn momentum into another tick.
+  // 在同一帧发出两次事件，避免驱动延迟将惯性滚动变成独立刻度。
+  await page.locator("#feed").evaluate((feed) => {
+    const events = [
+      new WheelEvent("wheel", { bubbles: true, deltaY: -90 }),
+      new WheelEvent("wheel", { bubbles: true, deltaY: -90 }),
+    ];
+    for (const event of events) feed.dispatchEvent(event);
+  });
   await expect(hero).toBeHidden();
   await page.mouse.wheel(0, 200);
   await page.waitForFunction(() => scrollY > 0);
@@ -1777,11 +1786,11 @@ test("Claude 爬虫只能读取抓取规则，其他搜索引擎可访问公开�
     "Mozilla/5.0",
     "NotClaudeBot",
   ]) {
-    const entry=await get("/",agent);
+    const entry = await get("/", agent);
     expect(entry.status()).toBe(307);
-    const location=new URL(entry.headers().location);
+    const location = new URL(entry.headers().location);
     expect(location.pathname).toBe("/zh-CN");
-    expect((await get(location.pathname,agent)).status()).toBe(200);
+    expect((await get(location.pathname, agent)).status()).toBe(200);
   }
   expect((await get("/admin/posts", "Mozilla/5.0")).status()).toBe(307);
 });
@@ -2029,13 +2038,19 @@ test("更新与授权保持同宽，权益随动效入场且锁可直接打开�
     );
     const start = await positions();
     await license.click();
-    await expect(sheet.locator(".feature-list [data-plays]").first()).toBeAttached();
+    await expect(
+      sheet.locator(".feature-list [data-plays]").first(),
+    ).toBeAttached();
     if (!pro)
       await expect(
-        sheet.locator(".feature-list canvas, .feature-list [data-unexpected-canvas]"),
+        sheet.locator(
+          ".feature-list canvas, .feature-list [data-unexpected-canvas]",
+        ),
       ).toHaveCount(0);
     await expect(sheet.locator(".feature-list .feature-row")).toHaveCount(5);
-    await expect(sheet.locator('.feature-list [data-feature="ai.translate"]')).toContainText("AI 翻译");
+    await expect(
+      sheet.locator('.feature-list [data-feature="ai.translate"]'),
+    ).toContainText("AI 翻译");
     await expect(
       sheet.locator('.feature-list [data-unlocked="' + pro + '"]'),
     ).toHaveCount(5);
@@ -2049,7 +2064,9 @@ test("更新与授权保持同宽，权益随动效入场且锁可直接打开�
   if (pro) {
     await license.click();
     await sheet.locator('button[data-feature="pages.advanced"]').click();
-    const guide = page.getByRole("dialog", { name: "高级页面与项目托管使用说明" });
+    const guide = page.getByRole("dialog", {
+      name: "高级页面与项目托管使用说明",
+    });
     await expect(guide).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(guide).toHaveCount(0);
@@ -2114,11 +2131,15 @@ test("基础首页大屏可编辑发布，已解锁功能说明提供本站 MCP 
       true,
     );
     if (browserName === "chromium")
-      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page
+        .context()
+        .grantPermissions(["clipboard-read", "clipboard-write"]);
     await panel.getByRole("button", { name: "复制独立页面指令" }).click();
     await expect(panel.getByText("已复制")).toBeVisible();
     if (browserName === "chromium")
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("layout 为 standalone");
+      expect(
+        await page.evaluate(() => navigator.clipboard.readText()),
+      ).toContain("layout 为 standalone");
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 960 });
@@ -2409,10 +2430,14 @@ test("四款内置动效可独立切换，未授权时不能取用 SDK", async (
       await expect(locked).toHaveText("字符聚合 · Character Assembly · 🔒 Pro");
     await expect(select.locator('option[value=""]')).toHaveCount(home ? 1 : 0);
     if (home)
-      await expect(select.locator('option[value=""]')).toHaveText("跟随部署配置");
-    const enabled = await select.locator("option:enabled").evaluateAll((opts) =>
-      opts.map((o) => (o as HTMLOptionElement).value).filter(Boolean),
-    );
+      await expect(select.locator('option[value=""]')).toHaveText(
+        "跟随部署配置",
+      );
+    const enabled = await select
+      .locator("option:enabled")
+      .evaluateAll((opts) =>
+        opts.map((o) => (o as HTMLOptionElement).value).filter(Boolean),
+      );
     expect(enabled.sort()).toEqual([...available].sort());
   };
   await page.goto("/admin/settings");
@@ -2669,7 +2694,10 @@ test("后台独立选择动效和参数，预览与导入不修改首页配置",
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(library).toHaveValue("character-assembly");
   await sheet.getByRole("button", { name: "使用浮屿" }).click();
-  await expect(preview).toHaveAttribute("data-desk-library", "inkyla-floating-isle");
+  await expect(preview).toHaveAttribute(
+    "data-desk-library",
+    "inkyla-floating-isle",
+  );
   await sheet.getByRole("button", { name: "移除当前包" }).click();
   await expect(stagger).toHaveValue("62");
   await expect(speed).toHaveValue("320");

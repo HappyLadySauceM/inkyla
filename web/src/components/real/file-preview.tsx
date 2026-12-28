@@ -114,7 +114,7 @@ export function FilePreview({
       if (!lease.signal.aborted) setContent(value);
     }
     void load().catch((e) => {
-      if (!lease.signal.aborted) setError(e.message);
+      if (!lease.signal.aborted) setError(ui(e.message));
     });
     return () => {
       lease.abort();

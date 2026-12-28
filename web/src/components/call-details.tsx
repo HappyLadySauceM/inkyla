@@ -432,7 +432,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
         </select>
         {mcpOnly && (
           <a href="#call-records">
-            {ui("查看记录 ·")} {count.toLocaleString()} ↓
+            {ui("查看记录 ·")} {count.toLocaleString(ui.locale)} ↓
           </a>
         )}
         <div className="monitor-chips">
@@ -457,7 +457,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
         </div>
       </div>
       {result.error ? (
-        <p role="alert">{message(result.error)}</p>
+        <p role="alert">{message(result.error, ui)}</p>
       ) : !data ? (
         <p className="empty">{ui("正在加载调用统计…")}</p>
       ) : (
@@ -493,7 +493,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                 <div className="row">
                   <h2>
                     <DeskText>
-                      {ui("调用记录 ·")} {count.toLocaleString()}
+                      {ui("调用记录 ·")} {count.toLocaleString(ui.locale)}
                     </DeskText>
                   </h2>
                   <a href="#monitor-start">{ui("返回图表 ↑")}</a>
@@ -725,7 +725,7 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
             </p>
           )}
           {changes.error ? (
-            <p role="alert">{message(changes.error)}</p>
+            <p role="alert">{message(changes.error, ui)}</p>
           ) : changes.isPending ? (
             <p>{ui("正在读取详情…")}</p>
           ) : changes.data?.length ? (

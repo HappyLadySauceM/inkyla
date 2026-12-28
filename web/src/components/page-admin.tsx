@@ -131,10 +131,10 @@ export function PageAdmin({
     !!source,
   );
   if (newHero && !site.data)
-    return site.error ? message(site.error) : ui("正在加载站点…");
+    return site.error ? message(site.error, ui) : ui("正在加载站点…");
   if (!id) return <Directory layout={layout} />;
   if (source && !data.data)
-    return data.error ? message(data.error) : ui("正在加载页面…");
+    return data.error ? message(data.error, ui) : ui("正在加载页面…");
   if (preview && data.data)
     return (
       <section className="panel">
@@ -175,7 +175,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
     s.toLowerCase().includes(q.trim().toLowerCase());
   const system = builtins.filter(
     ([name, url]) =>
-      !["/rss.xml", "/sitemap.xml"].includes(url) && matches(name + url),
+      !["/rss.xml", "/sitemap.xml"].includes(url) && matches(ui(name) + url),
   );
   const hero = query.data?.find((p) => p.slug === heroSlug);
   const example = query.data?.find((p) => p.id === linksPageID);
@@ -200,7 +200,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
           return (
             <Button key={t} variant="outline" onClick={() => layout(t)}>
               <Icon size={16} />
-              <DeskText>{layoutTabs[t]}</DeskText>
+              <DeskText>{ui(layoutTabs[t])}</DeskText>
             </Button>
           );
         })}
@@ -237,7 +237,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                   </span>
                   <div>
                     <strong>
-                      <DeskText>{title}</DeskText>
+                      <DeskText>{ui(title)}</DeskText>
                     </strong>
                     <small className="ml-2">
                       <DeskText>{url}</DeskText>
@@ -298,7 +298,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
         <DeskText>{ui("自定义页面")}</DeskText>
       </h2>
       {query.error ? (
-        message(query.error)
+        message(query.error, ui)
       ) : !pages ? (
         <LoadingRows label={ui("正在加载页面…")} />
       ) : !pages.length ? (
@@ -590,7 +590,7 @@ function Editor({
       {history && (
         <div className="panel grid gap-2">
           {revisions.error
-            ? message(revisions.error)
+            ? message(revisions.error, ui)
             : revisions.data?.map((r) => (
                 <div
                   data-desk-item
@@ -608,7 +608,7 @@ function Editor({
                     ↗
                   </a>
                   <small>
-                    {new Date(r.created_at).toLocaleString()}{" "}
+                    {new Date(r.created_at).toLocaleString(ui.locale)}{" "}
                     {r.revision === saved?.published_revision
                       ? ui("· 已发布")
                       : ""}
@@ -763,7 +763,7 @@ function Editor({
                   <DeskText>{ui("页面源码")}</DeskText>
                 </h2>
                 <small>
-                  {bytes.toLocaleString()} {ui("/ 524,288 字节")}
+                  {bytes.toLocaleString(ui.locale)} {ui("/ 524,288 字节")}
                 </small>
               </div>
               <p className="my-3 text-sm text-muted-foreground">

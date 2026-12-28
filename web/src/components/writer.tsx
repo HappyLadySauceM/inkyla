@@ -100,7 +100,7 @@ export function Writer({ id }: { id: string }) {
     queryFn: () => api<Article>(root + "/" + id),
   });
   if (id !== "new" && !post.data)
-    return post.error ? message(post.error) : ui("加载中…");
+    return post.error ? message(post.error, ui) : ui("加载中…");
   return <Editor key={id} initial={post.data} />;
 }
 function Editor({ initial }: { initial?: Article }) {
@@ -203,7 +203,7 @@ function Editor({ initial }: { initial?: Article }) {
           set((old) => (old === value ? snapshot : old));
         }
         if (publish) {
-          if (!(await publishAssets(value, ask))) {
+          if (!(await publishAssets(value, ask, ui))) {
             notify("已保存");
             return;
           }
@@ -218,7 +218,7 @@ function Editor({ initial }: { initial?: Article }) {
         void client.invalidateQueries({ queryKey: ["history", a.id] });
       } catch (e) {
         notify("保存失败");
-        tip(message(e), "error");
+        tip(message(e, ui), "error");
       } finally {
         void client.invalidateQueries({
           predicate: ({ queryKey }) =>
@@ -294,7 +294,7 @@ function Editor({ initial }: { initial?: Article }) {
     try {
       await exportNote(n, terms.data || [], bundle);
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     }
   };
   const toggleTag = (tag: string) =>
@@ -715,7 +715,7 @@ function Editor({ initial }: { initial?: Article }) {
                                       toggleTag(key);
                                       search("");
                                     } catch (e) {
-                                      tip(message(e), "error");
+                                      tip(message(e, ui), "error");
                                     }
                                   }}
                                 >

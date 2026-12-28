@@ -413,7 +413,7 @@ function LinkFields({
           <option value="">{ui("自定义地址")}</option>
           <optgroup label={ui("内置页面")}>
             {builtins
-              .filter(([n, url]) => url === id || matches(n + " " + url))
+              .filter(([n, url]) => url === id || matches(ui(n) + " " + url))
               .map(([n, url]) => (
                 <option key={url} value={url}>
                   {ui(n)} · {url}

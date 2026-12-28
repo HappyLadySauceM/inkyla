@@ -287,7 +287,7 @@ export function Articles() {
         {!rows.length && (
           <div className="empty">
             {data.error ? (
-              message(data.error)
+              message(data.error, ui)
             ) : data.isPending ? (
               <LoadingRows label={ui("加载中…")} />
             ) : (
@@ -595,7 +595,7 @@ export function Comments() {
       {!data.data?.rows.length && (
         <p className="panel empty">
           {data.error ? (
-            message(data.error)
+            message(data.error, ui)
           ) : data.isPending ? (
             <LoadingRows label={ui("加载中…")} />
           ) : (
@@ -858,7 +858,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
       {!rows?.length && (
         <div className="empty">
           {data.error ? (
-            message(data.error)
+            message(data.error, ui)
           ) : data.isLoading ? (
             <LoadingRows label={ui("加载中…")} />
           ) : (
@@ -889,7 +889,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
               </h3>
               {linked.error ? (
                 <p role="alert">
-                  {message(linked.error)}{" "}
+                  {message(linked.error, ui)}{" "}
                   <button
                     className="action-link"
                     onClick={() => void linked.refetch()}

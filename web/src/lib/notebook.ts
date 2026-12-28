@@ -245,6 +245,7 @@ export function assetIDs(note: Note) {
 export async function publishAssets(
   note: Note,
   confirm: (text: string) => Promise<boolean>,
+  text: (key: string) => string = (key) => key,
 ) {
   const assets = await Promise.all(
     assetIDs(note).map((id) => api<Asset>("/admin/files/" + id)),
@@ -253,7 +254,10 @@ export async function publishAssets(
   if (
     pending.length &&
     !(await confirm(
-      "发布会公开以下附件，任何拥有链接的人均可访问。即使撤回文章，附件仍为公开状态。\n" +
+      text(
+        "发布会公开以下附件，任何拥有链接的人均可访问。即使撤回文章，附件仍为公开状态。",
+      ) +
+        "\n" +
         pending.map((a) => a.name).join("、"),
     ))
   )

@@ -222,7 +222,7 @@ export function UpdateSettings() {
       cache.setQueryData(queryKey, result);
       tip(result.checking ? ui("已开始检查更新") : ui("已检查更新"));
     },
-    onError: (e) => tip(message(e), "error"),
+    onError: (e) => tip(message(e, ui), "error"),
   });
   const install = useMutation({
     mutationFn: (target: { version: string; manifest_sha256: string }) =>
@@ -232,7 +232,7 @@ export function UpdateSettings() {
       setPending(job.id);
     },
     onError: (e) => {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
       void cache.invalidateQueries({ queryKey });
     },
   });
@@ -258,7 +258,7 @@ export function UpdateSettings() {
   }, [tracked?.id, tracked?.finished, tracked?.phase]);
   if (!data && trackedId) return <UpdateProgress id={trackedId} reconnecting />;
   if (!data)
-    return <p role="status">{error ? message(error) : ui("正在加载…")}</p>;
+    return <p role="status">{error ? message(error, ui) : ui("正在加载…")}</p>;
   if (active || success || install.isPending || !("current" in data))
     return (
       <UpdateProgress
@@ -449,7 +449,7 @@ export function UpdateSettings() {
       </div>
       <footer className="flex-wrap">
         {error ? (
-          <span role="alert">{message(error)}</span>
+          <span role="alert">{message(error, ui)}</span>
         ) : (
           !offline && <small>{t.daily}</small>
         )}

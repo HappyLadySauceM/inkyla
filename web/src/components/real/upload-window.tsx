@@ -155,7 +155,7 @@ export function UploadWindow({
             break;
           }
           remaining.push(file);
-          failures.push(file.name + "：" + message(e));
+          failures.push(file.name + "：" + message(e, ui));
         }
       }
       if (saved.length) {

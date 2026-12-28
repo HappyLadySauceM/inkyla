@@ -247,7 +247,7 @@ export function FriendPage({
               set(
                 err instanceof APIError && err.status === 409
                   ? ui("此地址已提交，请勿重复申请。")
-                  : message(err),
+                  : message(err, ui),
               );
             } finally {
               wait(false);
@@ -331,7 +331,7 @@ export function FriendAdmin() {
         </a>
       </div>
       {query.error ? (
-        message(query.error)
+        message(query.error, ui)
       ) : query.isLoading ? (
         <LoadingRows label={ui("正在读取友链…")} />
       ) : !list.length ? (

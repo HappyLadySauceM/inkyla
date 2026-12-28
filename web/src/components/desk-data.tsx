@@ -142,7 +142,7 @@ export function useAction(refreshAll = true) {
       if (refreshAll) await client.invalidateQueries();
       tip(ui("已保存"));
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     } finally {
       wait(false);
     }

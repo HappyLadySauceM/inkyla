@@ -82,8 +82,7 @@ const empty: Daily = {
 const rate = (v: Totals) =>
   v.AI + v.MCP ? 100 * (1 - v.Failures / (v.AI + v.MCP)) : null;
 const latency = (v: Totals) => (v.Measured ? v.TimeMS / v.Measured : null);
-const num = (n: number) =>
-  n.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+
 function path(values: number[], max: number, w = 600, h = 180) {
   return values
     .map(
@@ -102,6 +101,8 @@ function Summary({
   days: Daily[];
 }) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const cards: {
     title: string;
@@ -201,6 +202,8 @@ function Summary({
 type Series = { dates: string[]; days: Daily[] };
 function Trend({ dates, days }: Series) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const [hover, set] = useState<number>();
   const id = useId(),
@@ -347,6 +350,8 @@ const sorted = (groups: Counts) =>
   Object.entries(groups).sort((a, b) => b[1] - a[1]);
 function Pie({ groups }: { groups: Counts }) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const [focus, set] = useState("");
   const rows = sorted(groups),
@@ -435,6 +440,8 @@ function Bars({
   items: { key: string; name: string; n: number; detail?: string }[];
 }) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const max = Math.max(1, ...items.map((v) => v.n));
   return !items.length ? (
@@ -466,6 +473,8 @@ function Bars({
 }
 function Columns({ dates, days }: Series) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const max = Math.max(1, ...days.map((d) => d.Tokens)),
     split = days.reduce((a, d) => a + d.Split, 0);
@@ -626,6 +635,8 @@ export function Charts({
   label: (k: string) => string;
 }) {
   const ui = useInterfaceText();
+  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
+    .format;
 
   const days = dates.map((d) => data.Days[d] ?? empty),
     series = { days, dates };

@@ -29,8 +29,8 @@ type Results = {
   disabled: number;
 };
 const field = "rounded-lg border bg-background px-3 py-2 text-sm";
-const date = (s: string | null) =>
-  s ? new Date(s).toLocaleString("zh-CN") : "暂无记录";
+const date = (s: string | null, locale: string) =>
+  s ? new Date(s).toLocaleString(locale) : "暂无记录";
 type Action = keyof typeof promptText;
 const promptText = {
   edit: "确认修改账号和移除勾选的资料？修改用户名或邮箱会注销现有会话。",
@@ -153,13 +153,13 @@ export function ReaderAdmin() {
               <small className="block text-muted-foreground">
                 {ui("注册时间")}
               </small>
-              <DeskText>{ui(date(r.created_at))}</DeskText>
+              <DeskText>{ui(date(r.created_at, ui.locale))}</DeskText>
             </span>
             <span className="hidden lg:block">
               <small className="block text-muted-foreground">
                 {ui("最近登录")}
               </small>
-              <DeskText>{ui(date(r.last_login))}</DeskText>
+              <DeskText>{ui(date(r.last_login, ui.locale))}</DeskText>
             </span>
             <span
               className={
@@ -181,7 +181,7 @@ export function ReaderAdmin() {
         ) : (
           !data?.rows.length && (
             <p className="p-10 text-center text-muted-foreground">
-              {list.error ? message(list.error) : ui("暂无匹配的用户")}
+              {list.error ? message(list.error, ui) : ui("暂无匹配的用户")}
             </p>
           )
         )}
@@ -283,7 +283,7 @@ function Detail({
       await query.refetch();
       refresh();
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     } finally {
       wait(false);
     }
@@ -304,7 +304,7 @@ function Detail({
         <SheetDescription>
           {ui("仅展示公开和登录用户可见的扩展资料，隐私范围由用户自己设置。")}
         </SheetDescription>
-        {query.error && <p>{message(query.error)}</p>}
+        {query.error && <p>{message(query.error, ui)}</p>}
         {r && (
           <>
             <div className="flex items-center gap-4">
@@ -315,8 +315,8 @@ function Detail({
                   {r.status === "active" ? ui("正常") : ui("已禁用")}
                 </b>
                 <p className="text-xs text-muted-foreground">
-                  {ui("注册于")} {ui(date(r.created_at))} {ui("· 最近登录")}{" "}
-                  {ui(date(r.last_login))}
+                  {ui("注册于")} {ui(date(r.created_at, ui.locale))}{" "}
+                  {ui("· 最近登录")} {ui(date(r.last_login, ui.locale))}
                 </p>
               </div>
             </div>

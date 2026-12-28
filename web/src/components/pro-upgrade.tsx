@@ -50,7 +50,7 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
       onTrack();
     } catch (e) {
       setProblem(
-        e instanceof APIError && e.status === 409 ? e.message : message(e),
+        e instanceof APIError && e.status === 409 ? e.message : message(e, ui),
       );
       await refetch();
       setReplace(false);
@@ -62,7 +62,7 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
   if (error)
     return (
       <div className="space-y-2">
-        <p role="alert">{message(error)}</p>
+        <p role="alert">{message(error, ui)}</p>
         <Button variant="outline" onClick={() => void refetch()}>
           {ui("重新检查")}
         </Button>

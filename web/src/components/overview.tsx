@@ -245,7 +245,7 @@ export function Overview() {
       </section>
       {!d ? (
         stats.error ? (
-          <p role="alert">{message(stats.error)}</p>
+          <p role="alert">{message(stats.error, ui)}</p>
         ) : (
           <div className="stats" role="status" aria-label={ui("正在读取统计…")}>
             {[0, 1, 2, 3].map((i) => (
@@ -369,7 +369,7 @@ export function Overview() {
           ))}
           {posts.isPending && <LoadingRows label={ui("正在读取文章…")} />}
           {posts.error
-            ? message(posts.error)
+            ? message(posts.error, ui)
             : posts.data &&
               !posts.data.rows.length && (
                 <div className="overview-empty">
@@ -402,7 +402,7 @@ export function Overview() {
           ))}
           {comments.isPending && <LoadingRows label={ui("正在读取评论…")} />}
           {comments.error
-            ? message(comments.error)
+            ? message(comments.error, ui)
             : comments.data &&
               !comments.data.rows.length && (
                 <div className="overview-empty">

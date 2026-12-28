@@ -65,7 +65,7 @@ export function Discussion({
               count(0);
               setHint(ui("已提交，站主审核通过后公开显示。"));
             } catch (err) {
-              setHint(message(err));
+              setHint(message(err, ui));
             } finally {
               setPending(false);
             }

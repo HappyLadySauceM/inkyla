@@ -276,7 +276,7 @@ export function Admin({
       await api("/auth/logout", { method: "POST" });
       location.replace("/login");
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     }
   }
   const username = session.data?.username || ui("站主");
@@ -610,7 +610,7 @@ function SettingsPage(props: SettingsControls) {
   const ui = useInterfaceText();
 
   const site = useData<Site>("/admin/site");
-  if (!site.data) return site.error ? message(site.error) : ui("加载中…");
+  if (!site.data) return site.error ? message(site.error, ui) : ui("加载中…");
   return <Settings {...props} site={site.data} />;
 }
 function Settings({
@@ -716,7 +716,7 @@ function Settings({
                   set(i);
                 }}
               >
-                <DeskText>{label}</DeskText>
+                <DeskText>{ui(label)}</DeskText>
               </Button>
             );
           },

@@ -229,7 +229,7 @@ export function Records({
         </div>
       )}
       {data.error ? (
-        message(data.error)
+        message(data.error, ui)
       ) : data.isPending ? (
         ui("正在读取…")
       ) : !data.data?.length ? (
@@ -248,7 +248,7 @@ export function Records({
                 <DeskText>{ui(kinds[r.Kind]) ?? r.Kind}</DeskText>
               </b>{" "}
               <DeskText>
-                · {new Date(r.Created * 1000).toLocaleString()}
+                · {new Date(r.Created * 1000).toLocaleString(ui.locale)}
               </DeskText>
               <p className="text-muted-foreground">
                 <DeskText>
@@ -273,7 +273,8 @@ export function Records({
               )}
               {!!r.UntilAt && (
                 <p>
-                  {ui("解除时间")} {new Date(r.UntilAt * 1000).toLocaleString()}
+                  {ui("解除时间")}{" "}
+                  {new Date(r.UntilAt * 1000).toLocaleString(ui.locale)}
                 </p>
               )}
             </div>
@@ -420,7 +421,7 @@ export function Recheck({
                 mark(wrong);
                 warning.current = request;
                 tip(
-                  wrong ? ui("密码不正确，请重新输入。") : message(error),
+                  wrong ? ui("密码不正确，请重新输入。") : message(error, ui),
                   "error",
                   request.signal,
                 );
@@ -468,7 +469,9 @@ export function Recheck({
         ) : ids.isPending ? (
           <p>{ui("正在读取绑定信息…")}</p>
         ) : !bound.length ? (
-          <p>{ids.error ? message(ids.error) : ui("暂无可用的验证方式。")}</p>
+          <p>
+            {ids.error ? message(ids.error, ui) : ui("暂无可用的验证方式。")}
+          </p>
         ) : (
           bound.map((k) => (
             <Button
@@ -476,7 +479,7 @@ export function Recheck({
               variant="outline"
               onClick={() =>
                 authorize(k, "reauthenticate").catch((e) =>
-                  tip(message(e), "error"),
+                  tip(message(e, ui), "error"),
                 )
               }
             >

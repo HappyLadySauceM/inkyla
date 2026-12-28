@@ -120,6 +120,7 @@ export async function importVault(
   terms: Term[],
   create: (kind: Term["kind"], name: string) => Promise<string>,
   progress: Progress,
+  text: (key: string) => string = (key) => key,
 ) {
   const { notes, files, resolve, slugs } = plan;
   const ids = new Map<string, string>(),
@@ -137,7 +138,7 @@ export async function importVault(
   }
   for (const [path, data] of files) {
     if (notes.has(path)) continue;
-    progress("上传附件 · " + path);
+    progress(text("上传附件 ·") + " " + path);
     const asset = await uploadNoteAsset(
       new File([new Uint8Array(data)], path.split("/").pop()!),
     );
@@ -193,7 +194,9 @@ export async function importVault(
   });
   let done = 0;
   for (const { value, labels } of rows) {
-    progress("已导入 " + done + " / " + rows.length + " · " + value.title);
+    progress(
+      text("已导入") + " " + done + " / " + rows.length + " · " + value.title,
+    );
     const category = await term("categories", value.category),
       tags = new Set<string>();
     for (const label of labels) tags.add(await term("tags", label));
@@ -218,6 +221,7 @@ export async function exportVault(
   posts: Article[],
   terms: Term[],
   progress: Progress,
+  text: (key: string) => string = (key) => key,
 ) {
   const files: Record<string, Uint8Array> = Object.create(null),
     paths = new Map<string, string>(),
@@ -268,7 +272,7 @@ export async function exportVault(
   for (const [id, path] of media) {
     if (!/^[\w-]+$/.test(id) || !supported.test(path))
       throw Error("附件信息无效");
-    progress("读取附件 · " + path);
+    progress(text("读取附件 ·") + " " + path);
     const data = await assetBytes(
       "/api/v1/admin/files/" + id + "/bytes",
       20 * 1024 * 1024,

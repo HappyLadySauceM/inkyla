@@ -127,7 +127,7 @@ export function AssetPicker({
         />
         <div className="sheet-scroll" key={offset + search}>
           {query.error ? (
-            <p role="alert">{message(query.error)}</p>
+            <p role="alert">{message(query.error, ui)}</p>
           ) : query.isPending ? (
             <LoadingRows label={ui("正在读取…")} />
           ) : !query.data.length ? (
@@ -269,7 +269,7 @@ export function Files() {
       await work();
       await refresh();
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     } finally {
       setBusy(false);
     }
@@ -471,7 +471,7 @@ export function Files() {
               </BatchBar>
             )}
             {query.error ? (
-              <p role="alert">{message(query.error)}</p>
+              <p role="alert">{message(query.error, ui)}</p>
             ) : query.isPending ? (
               <LoadingRows label={ui("正在读取文件…")} />
             ) : !query.data?.length ? (
@@ -932,7 +932,7 @@ function References({ asset }: { asset: Asset }) {
         </h3>
         {query.error ? (
           <p role="alert">
-            {message(query.error)}{" "}
+            {message(query.error, ui)}{" "}
             <button
               className="action-link"
               onClick={() => void query.refetch()}
@@ -1044,7 +1044,7 @@ function TextEditor({
       onSaved();
     } catch (e) {
       tip(
-        message(e) +
+        message(e, ui) +
           (" " + ui("本地内容仍保留，可复制后重新打开服务器文件核对。")),
         "error",
       );

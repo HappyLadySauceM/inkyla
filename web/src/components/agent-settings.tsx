@@ -36,7 +36,9 @@ export function AgentSettings({ page, mark }: Mark & { page: "ai" | "mcp" }) {
   return data.data ? (
     <Models config={data.data} mark={mark} />
   ) : (
-    <p role="status">{data.error ? message(data.error) : ui("正在加载…")}</p>
+    <p role="status">
+      {data.error ? message(data.error, ui) : ui("正在加载…")}
+    </p>
   );
 }
 function Models({ config, mark }: Mark & { config: Config }) {
@@ -73,7 +75,7 @@ function Models({ config, mark }: Mark & { config: Config }) {
       tip(ui("连接成功 ·") + " " + ms + " ms");
       void client.invalidateQueries({ queryKey: ["/admin/ai/usage"] });
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     } finally {
       test(false);
     }
@@ -248,8 +250,8 @@ const labels: Record<string, string> = {
   page_publish: "页面发布",
   summary: "生成摘要",
 };
-const when = (n: number) =>
-  n ? new Date(n * 1000).toLocaleString() : "从未使用";
+const when = (n: number, locale: string) =>
+  n ? new Date(n * 1000).toLocaleString(locale) : "从未使用";
 function Access({ mark }: Mark) {
   const ui = useInterfaceText();
 
@@ -261,7 +263,9 @@ function Access({ mark }: Mark) {
   const data = info.data;
   if (!data)
     return (
-      <p role="status">{info.error ? message(info.error) : ui("正在加载…")}</p>
+      <p role="status">
+        {info.error ? message(info.error, ui) : ui("正在加载…")}
+      </p>
     );
   const { url, config } = mcpConnection(window.location.origin);
   function copy(text: string) {
@@ -500,8 +504,8 @@ function Access({ mark }: Mark) {
                   <DeskText>
                     {g.Expires === noExpiry
                       ? ui("无期限")
-                      : ui("到期") + " " + ui(when(g.Expires))}{" "}
-                    {ui("· 最近使用")} {ui(when(g.LastUsed))}
+                      : ui("到期") + " " + ui(when(g.Expires, ui.locale))}{" "}
+                    {ui("· 最近使用")} {ui(when(g.LastUsed, ui.locale))}
                   </DeskText>
                 </small>
                 <div className="agent-row">
@@ -577,7 +581,7 @@ export function Summary({
       });
       if (!abort.signal.aborted) set({ text, body, title, current });
     } catch (e) {
-      if (!abort.signal.aborted) tip(message(e), "error");
+      if (!abort.signal.aborted) tip(message(e, ui), "error");
     } finally {
       wait(false);
     }

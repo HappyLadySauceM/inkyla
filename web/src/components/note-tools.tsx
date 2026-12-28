@@ -261,7 +261,7 @@ export function NoteTools({
   });
   const [checked, select] = useState<number[]>([]);
   const deletion = useMutation({
-    onError: (error) => tip(message(error), "error"),
+    onError: (error) => tip(message(error, ui), "error"),
     mutationFn: (numbers: number[]) =>
       api(
         "/admin/articles/" +
@@ -295,7 +295,7 @@ export function NoteTools({
     return (
       <>
         {!id && ui("保存后即可查看历史版本")}
-        {versions.error && message(versions.error)}
+        {versions.error && message(versions.error, ui)}
         {!!eligible.length && (
           <div className="history-actions">
             <label>

@@ -13,10 +13,13 @@ import { Button } from "./ui/button";
 import { Rail } from "./blog-home";
 import { ask, useData } from "./desk-data";
 
-function options(values: Record<string, string>) {
+function options(
+  ui: ReturnType<typeof useInterfaceText>,
+  values: Record<string, string>,
+) {
   return Object.entries(values).map(([k, v]) => (
     <option key={k} value={k}>
-      {v}
+      {ui(v)}
     </option>
   ));
 }
@@ -77,11 +80,11 @@ export function SidebarEditor({
                   className={expanded ? "rotate-180" : ""}
                 />
                 <span className="truncate">
-                  <DeskText>{w.title || cards[w.type]}</DeskText>
+                  <DeskText>{w.title || ui(cards[w.type])}</DeskText>
                 </span>
               </button>
               <SettingSwitch
-                aria-label={ui("显示") + cards[w.type]}
+                aria-label={ui("显示") + ui(cards[w.type])}
                 checked={!w.disabled}
                 onCheckedChange={(v) =>
                   change(
@@ -120,7 +123,7 @@ export function SidebarEditor({
           <option disabled value="">
             {ui("选择组件类型…")}
           </option>
-          {options(cards)}
+          {options(ui, cards)}
         </select>
       </label>
     </div>
@@ -164,7 +167,7 @@ function Fields({
         value={String(w[key] ?? "")}
         onChange={(e) => patch({ [key]: e.target.value })}
       >
-        {options(values)}
+        {options(ui, values)}
       </select>
     </label>
   );
@@ -183,7 +186,7 @@ function Fields({
         const list = w[key] ?? [];
         return (
           <div key={k}>
-            {toggle(label, !list.includes(k), (v) =>
+            {toggle(ui(label), !list.includes(k), (v) =>
               patch({ [key]: v ? list.filter((x) => x !== k) : [...list, k] }),
             )}
           </div>
@@ -202,7 +205,7 @@ function Fields({
   const links = w.links ?? [];
   return (
     <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 border-t pt-3">
-      {w.title && w.title !== cards[w.type] && <b>{cards[w.type]}</b>}
+      {w.title && w.title !== cards[w.type] && <b>{ui(cards[w.type])}</b>}
       {field("title", ui("组件标题"), 60, ui("留空隐藏标题"))}
       {select("icon", ui("标题图标"), { "": ui("默认"), ...icons })}
       {w.type === "profile" && (
@@ -439,7 +442,7 @@ function Fields({
             })
           }
         >
-          {options({
+          {options(ui, {
             "": ui("全部设备"),
             desktop: ui("仅桌面端"),
             mobile: ui("仅移动端"),
@@ -480,14 +483,14 @@ export function SidebarPreview({ site }: { site: Site }) {
           value={page}
           onChange={(e) => setPage(e.target.value)}
         >
-          {options(locations)}
+          {options(ui, locations)}
         </select>
         <select
           aria-label={ui("预览设备")}
           value={mobile ? "mobile" : "desktop"}
           onChange={(e) => setMobile(e.target.value === "mobile")}
         >
-          {options({ desktop: ui("桌面端"), mobile: ui("移动端") })}
+          {options(ui, { desktop: ui("桌面端"), mobile: ui("移动端") })}
         </select>
       </div>
       {terms.error || posts.error ? (

@@ -94,7 +94,7 @@ export function ProfileEditor({
   const r = query.data,
     info = draft?.info ?? r?.info;
   if (!r || !info)
-    return <p>{query.error ? message(query.error) : ui("读取资料…")}</p>;
+    return <p>{query.error ? message(query.error, ui) : ui("读取资料…")}</p>;
   const patch = (changes: Partial<typeof info>) => {
     mark(true);
     set({
@@ -147,7 +147,9 @@ export function ProfileEditor({
           {r.avatar && (
             <Button
               variant="ghost"
-              onClick={() => avatar("").catch((e) => tip(message(e), "error"))}
+              onClick={() =>
+                avatar("").catch((e) => tip(message(e, ui), "error"))
+              }
             >
               {ui("移除头像")}
             </Button>
@@ -187,7 +189,7 @@ export function ProfileEditor({
             mark(false);
             tip(ui("个人资料已保存"));
           } catch (e) {
-            tip(message(e), "error");
+            tip(message(e, ui), "error");
           } finally {
             wait(false);
           }
@@ -422,7 +424,7 @@ export function Devices() {
                   await api("/users/me/sessions/" + s.id, { method: "DELETE" });
                   await query.refetch();
                 } catch (e) {
-                  tip(message(e), "error");
+                  tip(message(e, ui), "error");
                 }
               }}
             >
@@ -440,7 +442,7 @@ export function Devices() {
                 if (!s.current)
                   await api("/users/me/sessions/" + s.id, { method: "DELETE" });
             } catch (e) {
-              tip(message(e), "error");
+              tip(message(e, ui), "error");
             } finally {
               await query.refetch();
             }
@@ -449,7 +451,7 @@ export function Devices() {
           {ui("退出其他设备")}
         </Button>
       )}
-      {query.error && <p role="alert">{message(query.error)}</p>}
+      {query.error && <p role="alert">{message(query.error, ui)}</p>}
     </section>
   );
 }

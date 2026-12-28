@@ -24,6 +24,7 @@ import {
 import { useGuard, SafeLink } from "./providers";
 
 function useLogout() {
+  const ui = useInterfaceText();
   const guard = useGuard();
   async function logout() {
     if (!guard.canLeave() && !(await guard.confirmLeave())) return;
@@ -31,7 +32,7 @@ function useLogout() {
       await api("/auth/logout", { method: "POST" });
       window.location.replace("/");
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     }
   }
   return logout;
@@ -175,7 +176,7 @@ function AccountCenter({
       tip(
         e instanceof APIError && e.status === 401
           ? ui("当前密码不正确或登录已过期。")
-          : message(e),
+          : message(e, ui),
         "error",
       );
     } finally {
@@ -293,7 +294,9 @@ function AccountCenter({
             </form>
           )}
           {(tab === 2 || tab === 3) && !data && (
-            <p>{ids.error ? message(ids.error) : ui("正在读取登录方式…")}</p>
+            <p>
+              {ids.error ? message(ids.error, ui) : ui("正在读取登录方式…")}
+            </p>
           )}
           {tab === 2 && data && (
             <>

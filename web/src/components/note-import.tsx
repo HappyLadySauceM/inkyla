@@ -67,7 +67,7 @@ export function NoteImport({
     try {
       await fn();
     } catch (e) {
-      tip(message(e), "error");
+      tip(message(e, ui), "error");
     } finally {
       wait(false);
     }
@@ -254,7 +254,7 @@ export function VaultDialog({ close }: { close: () => void }) {
     try {
       await fn();
     } catch (e) {
-      tip(message(e) + ui("。已完成的操作会保留，请检查后再试。"), "error");
+      tip(message(e, ui) + ui("。已完成的操作会保留，请检查后再试。"), "error");
       set(undefined);
     } finally {
       progress("");
@@ -325,6 +325,7 @@ export function VaultDialog({ close }: { close: () => void }) {
                     await api<Term[]>("/blog/terms"),
                     createTerm,
                     progress,
+                    ui,
                   );
                   set(undefined);
                   tip(ui("已导入") + " " + count + (" " + ui("篇草稿")));
@@ -354,6 +355,7 @@ export function VaultDialog({ close }: { close: () => void }) {
                 posts,
                 await api<Term[]>("/blog/terms"),
                 progress,
+                ui,
               );
               tip(ui("已打包") + " " + posts.length + (" " + ui("篇笔记")));
             })
