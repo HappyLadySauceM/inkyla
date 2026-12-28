@@ -78,6 +78,11 @@ func TestLocalizedPublicVersions(t *testing.T) {
 			}
 			detail("original", "zh-CN")
 			first := change("publish")
+			stored, e := s.Translation(ctx, o, key, 0)
+			must(e)
+			if first.FirstPublishedAt == nil || stored.FirstPublishedAt == nil || !first.FirstPublishedAt.Equal(*stored.FirstPublishedAt) {
+				t.Fatalf("first publication time: returned %v, stored %v", first.FirstPublishedAt, stored.FirstPublishedAt)
+			}
 			detail("translated", "en")
 			list("original", false, true, 0)
 			list("translated", true, false, 1)
@@ -103,8 +108,8 @@ func TestLocalizedPublicVersions(t *testing.T) {
 			change("unpublish")
 			detail("original", "zh-CN")
 			next := change("publish")
-			if !first.FirstPublishedAt.Equal(*next.FirstPublishedAt) {
-				t.Fatal("RSS date moved")
+			if next.FirstPublishedAt == nil || !first.FirstPublishedAt.Equal(*next.FirstPublishedAt) {
+				t.Fatalf("RSS date moved from %v to %v", first.FirstPublishedAt, next.FirstPublishedAt)
 			}
 			publish.ExpectedVersion = draft.Version
 			must(s.Unpublish(ctx, publish))
