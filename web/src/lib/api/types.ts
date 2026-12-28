@@ -137,6 +137,7 @@ export type Comment = {
 };
 
 export type Social = {
+  id?: string;
   platform:
     | "email"
     | "weibo"
@@ -166,6 +167,8 @@ export type Friend = {
 };
 
 export type SiteLink = {
+  id?: string;
+  group_id?: string;
   icon?: string;
   preview?: boolean;
   group: string;

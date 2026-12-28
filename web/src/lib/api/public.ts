@@ -20,11 +20,13 @@ import type { Languages } from "../i18n/reading";
 import type { Locale } from "../i18n/locale";
 export const languages = () => read<Languages>("/languages");
 const language = (locale?: Locale) => (locale ? "?locale=" + locale : "");
-export const publicSite = () => read<Site>("/site");
+export const publicSite = (locale?: Locale) =>
+  read<Site>("/site" + language(locale));
 export const publicArticle = (slug: string, locale?: Locale) =>
   read<Article>("/articles/" + encodeURIComponent(slug) + language(locale));
 import type { Term } from "./types";
-export const terms = () => read<Term[]>("/terms");
+export const terms = (locale?: Locale) =>
+  read<Term[]>("/terms" + language(locale));
 export const articleCards = (
   offset: number,
   limit: number,

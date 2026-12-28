@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   if (!Number.isSafeInteger(page) || page < 1 || page > 50000)
     return new Response(null, { status: 400 });
   const [site, recent] = await Promise.all([
-    publicSite(),
+    publicSite(locale),
     articleCards((page - 1) * size, size + 1, "", "", locale, true),
   ]);
   const home = origin() + localPath(locale, "/");

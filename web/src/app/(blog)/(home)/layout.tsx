@@ -27,10 +27,10 @@ export default async function HomeLayout({
 }) {
   const locale = await readingLocale();
   const [config, directory, all, names, jar, library] = await Promise.all([
-    publicSite(),
+    publicSite(locale),
     pages(locale),
     catalog("", true, locale),
-    terms(),
+    terms(locale),
     cookies(),
     deploymentMotion(process.env.KNOWLEDGE_CORE_HOME_MOTION),
   ]);

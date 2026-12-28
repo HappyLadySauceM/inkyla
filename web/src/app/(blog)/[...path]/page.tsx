@@ -185,7 +185,7 @@ export async function generateMetadata({
     path = locale && locale === parts[0] ? parts.slice(1) : parts,
     [part, slug] = path;
   const [site, a, page] = await Promise.all([
-    publicSite(),
+    publicSite(locale),
     part === "posts" && slug ? post(slug) : null,
     loadPage(part, slug),
   ]);
@@ -306,9 +306,9 @@ export default async function Blog({ params, searchParams }: Props) {
     );
   const [config, all, names, directory, a, firstCards, custom] =
     await Promise.all([
-      publicSite(),
+      publicSite(locale),
       catalog(q, part !== "search", locale),
-      terms(),
+      terms(locale),
       pages(locale),
       part === "posts" ? post(slug) : null,
       cardsNeeded && requestedPage === 1 ? cardsFor(1) : null,

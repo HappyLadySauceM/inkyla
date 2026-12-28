@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import { FeatureHint } from "@/components/feature-hint";
 
 export type TranslationItem = {
-  kind: "article" | "page";
+  kind: "article" | "page" | "navigation" | "site" | "categories" | "tags";
   id: string;
   title: string;
   source_locale?: Locale;

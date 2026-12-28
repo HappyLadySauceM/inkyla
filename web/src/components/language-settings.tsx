@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Article, PageData } from "@/lib/api/types";
 import { localeNames, locales, type Locale } from "@/lib/i18n/locale";
@@ -26,7 +26,24 @@ type Translation = Text & {
   source_revision: number;
   first_published_at?: string;
 };
-type Original = (Article | PageData) & { kind: "article" | "page" };
+const kinds = {
+  article: "文章",
+  page: "页面",
+  site: "站点资料",
+  navigation: "导航",
+  categories: "分类",
+  tags: "标签",
+};
+type Label = {
+  kind: Exclude<keyof typeof kinds, "article" | "page">;
+  id: string;
+  title: string;
+  revision: number;
+  source_locale: Locale;
+};
+type Original = ((Article | PageData) & { kind: "article" | "page" }) | Label;
+const isLabel = (v: Original): v is Label =>
+  v.kind !== "article" && v.kind !== "page";
 type Mark = (dirty: boolean) => void;
 const settingsPath = "/admin/languages";
 
@@ -164,11 +181,13 @@ function Translations({
   const pages = useData<PageData[]>("/blog/pages");
   const [id, setID] = useState("");
   const [selected, setLocale] = useState<Locale>();
+  const labels = useData<Label[]>("/admin/translation-labels");
   const items: Original[] = [
     ...(articles.data ?? []).map((a) => ({ ...a, kind: "article" as const })),
     ...(pages.data ?? [])
       .filter((p) => ["markdown", "html"].includes(p.format))
       .map((p) => ({ ...p, kind: "page" as const })),
+    ...(labels.data ?? []),
   ];
   const source = items.find((v) => v.kind + v.id === id);
   const targets = enabled.filter((c) => c !== source?.source_locale);
@@ -177,9 +196,9 @@ function Translations({
     <section className="panel grid min-w-0 gap-4 p-5">
       <h3 className="font-semibold">手动翻译</h3>
       <p className="text-sm text-muted-foreground">
-        选择已发布的文章或页面。每种语言独立保存草稿，撤回原文时所有译文一起撤回。
+        选择已发布的文章、页面、站点资料、导航或已公开使用的分类标签。每种语言独立保存草稿，撤回原文时所有译文一起撤回。
       </p>
-      {articles.error || pages.error ? (
+      {articles.error || pages.error || labels.error ? (
         <p role="alert">读取公开目录失败。</p>
       ) : null}
       <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
@@ -193,7 +212,8 @@ function Translations({
             <option value="">选择已发布内容</option>
             {items.map((v) => (
               <option key={v.kind + v.id} value={v.kind + v.id}>
-                {v.kind === "article" ? "文章" : "页面"} · {v.title}
+                {kinds[v.kind]}
+                {v.kind === "site" ? " · " + v.id : ""} · {v.title}
               </option>
             ))}
           </select>
@@ -269,20 +289,21 @@ function TranslationEditor({
   const [draft, setDraft] = useState<Translation>();
   const [history, setHistory] = useState(0);
   const { busy, run } = useAction(false);
-  const url =
-    (source.kind === "article" ? "/posts/" : "/pages/") +
-    encodeURIComponent(source.slug);
-  const original = useData<Article | PageData>(
-    "/blog/" +
-      (source.kind === "article" ? "articles" : "pages") +
-      "/" +
-      encodeURIComponent(source.slug),
-  );
+  const label = isLabel(source);
+  const slug = label ? "" : encodeURIComponent(source.slug);
+  const url = (source.kind === "article" ? "/posts/" : "/pages/") + slug;
+  const endpoint =
+    "/blog/" + (source.kind === "article" ? "articles" : "pages") + "/" + slug;
+  const original = useQuery({
+    queryKey: [endpoint],
+    queryFn: ({ signal }) => api<Article | PageData>(endpoint, { signal }),
+    enabled: !label,
+  });
   const v = draft ?? saved.data;
-  if (saved.error || original.error)
+  const raw = label ? source : original.data;
+  if (saved.error || (!label && original.error))
     return <p role="alert">读取失败，请刷新并确认原文仍在公开。</p>;
-  if (!v || !original.data) return <LoadingRows label="正在读取译文" />;
-  const raw = original.data;
+  if (!v || !raw) return <LoadingRows label="正在读取译文" />;
   const revision = raw.revision;
   const changed = v.source_revision !== revision;
   const write = (action: string) =>
@@ -325,11 +346,11 @@ function TranslationEditor({
               ? "已撤回"
               : "未发布"}
         </span>
-        {v.published_revision > 0 && (
+        {!label && v.published_revision > 0 && (
           <a
             target="_blank"
             rel="noreferrer"
-            href={localPath(locale, source.slug === "_links" ? "/links" : url)}
+            href={localPath(locale, slug === "_links" ? "/links" : url)}
           >
             查看公开译文 ↗
           </a>
@@ -362,18 +383,22 @@ function TranslationEditor({
         <summary>对照原文</summary>
         <h4>{raw.title}</h4>
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap">
-          {"source" in raw ? raw.source : raw.body}
+          {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
         </pre>
       </details>
       {(Object.keys(fields) as (keyof Text)[])
-        .filter((key) => source.kind === "article" || key !== "summary")
+        .filter((key) =>
+          label
+            ? key === "title"
+            : source.kind === "article" || key !== "summary",
+        )
         .map((key) => (
           <label key={key} className="grid min-w-0 gap-1 text-sm">
-            {fields[key]}
+            {label ? "译文内容" : fields[key]}
             <textarea
               lang={locale}
               className="w-full rounded-md border p-2"
-              rows={key === "body" ? 10 : 1}
+              rows={key === "body" ? 10 : label ? 3 : 1}
               value={v[key] ?? ""}
               onChange={(e) => {
                 setDraft({ ...v, [key]: e.target.value });
