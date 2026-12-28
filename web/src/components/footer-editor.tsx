@@ -1,3 +1,4 @@
+import { useInterfaceText } from "@/lib/i18n/controls";
 import { DeskText } from "@/components/desk-heading";
 import { SettingSwitch } from "./ui/setting-switch";
 import { useState } from "react";
@@ -19,6 +20,7 @@ function move<T>(rows: T[], from: number, to: number) {
   return copy;
 }
 export function controls<T>(
+  ui: ReturnType<typeof useInterfaceText>,
   rows: T[],
   i: number,
   set: (rows: T[]) => void,
@@ -48,7 +50,7 @@ export function controls<T>(
       <div className="flex items-center gap-1">
         <span
           draggable
-          title="拖动排序"
+          title={ui("拖动排序")}
           className="cursor-grab p-1"
           onDragStart={(e) => e.dataTransfer.setData(mime, String(i))}
         >
@@ -58,7 +60,7 @@ export function controls<T>(
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="上移"
+          aria-label={ui("上移")}
           disabled={!i}
           onClick={() => set(move(rows, i, i - 1))}
         >
@@ -68,7 +70,7 @@ export function controls<T>(
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="下移"
+          aria-label={ui("下移")}
           disabled={i === rows.length - 1}
           onClick={() => set(move(rows, i, i + 1))}
         >
@@ -78,7 +80,7 @@ export function controls<T>(
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="移除"
+          aria-label={ui("移除")}
           className="text-destructive"
           onClick={() => set(rows.filter((_, j) => i !== j))}
         >
@@ -95,11 +97,13 @@ export function SocialEditor({
   site: Site;
   onChange: (value: Social[]) => void;
 }) {
+  const ui = useInterfaceText();
+
   const rows = socialLinks(site);
   return (
     <div className="social-editor grid w-full gap-3">
       <div className="flex items-center justify-between">
-        <strong>社交媒体</strong>
+        <strong>{ui("社交媒体")}</strong>
         <Button
           type="button"
           size="sm"
@@ -112,15 +116,16 @@ export function SocialEditor({
             ])
           }
         >
-          <DeskText>添加社交媒体</DeskText>
+          <DeskText>{ui("添加社交媒体")}</DeskText>
         </Button>
       </div>
       <small>
-        拖动手柄或使用箭头调整图标顺序。中间展示站主头像，未设置时使用 Logo
-        或首字。
+        {ui(
+          "拖动手柄或使用箭头调整图标顺序。中间展示站主头像，未设置时使用 Logo 或首字。",
+        )}
       </small>
       {rows.map((item, i) => {
-        const { drop, buttons } = controls(rows, i, onChange, "social");
+        const { drop, buttons } = controls(ui, rows, i, onChange, "social");
         const update = (value: Partial<Social>) =>
           onChange(rows.map((v, j) => (j === i ? { ...v, ...value } : v)));
         const [name, Icon] = platforms[item.platform];
@@ -137,14 +142,14 @@ export function SocialEditor({
                   checked={item.enabled}
                   onCheckedChange={(on) => update({ enabled: on })}
                 />{" "}
-                <DeskText>显示</DeskText>
+                <DeskText>{ui("显示")}</DeskText>
               </label>
               {buttons}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label>
                 <Icon className="mr-1 inline" />
-                <DeskText>平台</DeskText>
+                <DeskText>{ui("平台")}</DeskText>
                 <select
                   value={item.platform}
                   onChange={(e) => {
@@ -174,7 +179,7 @@ export function SocialEditor({
                 </select>
               </label>
               <label>
-                <DeskText>显示名称</DeskText>
+                <DeskText>{ui("显示名称")}</DeskText>
                 <input
                   required
                   maxLength={60}
@@ -185,7 +190,7 @@ export function SocialEditor({
             </div>
             <label>
               <DeskText>
-                {item.platform === "email" ? "邮箱地址" : "目标地址"}
+                {item.platform === "email" ? ui("邮箱地址") : ui("目标地址")}
               </DeskText>
               <input
                 required
@@ -199,7 +204,7 @@ export function SocialEditor({
                 placeholder={
                   item.platform === "email"
                     ? "hello@example.com"
-                    : "HTTPS 链接或 / 开头的路径"
+                    : ui("HTTPS 链接或 / 开头的路径")
                 }
                 value={item.url}
                 onChange={(e) => update({ url: e.target.value })}
@@ -222,6 +227,8 @@ export function FooterEditor({
   links: Links;
   onChange: (links: Links) => void;
 }) {
+  const ui = useInterfaceText();
+
   const groups = Array.from(new Set(links.map((v) => v.group)), (key) =>
     links.filter((v) => v.group === key),
   );
@@ -232,7 +239,7 @@ export function FooterEditor({
   return (
     <div className="footer-editor grid w-full gap-3 border-t pt-5">
       <div className="flex items-center justify-between">
-        <strong>页脚链接</strong>
+        <strong>{ui("页脚链接")}</strong>
         <Button
           type="button"
           variant="outline"
@@ -240,11 +247,13 @@ export function FooterEditor({
           disabled={full}
           onClick={() => add(links.at(-1)?.group ?? "")}
         >
-          <DeskText>添加链接</DeskText>
+          <DeskText>{ui("添加链接")}</DeskText>
         </Button>
       </div>
       <small>
-        同名分组合并为一列。拖动手柄或使用箭头排序。选择内容预览可展示对应页面的摘要或列表。
+        {ui(
+          "同名分组合并为一列。拖动手柄或使用箭头排序。选择内容预览可展示对应页面的摘要或列表。",
+        )}
       </small>
       <div className="flex flex-wrap gap-1">
         <Button
@@ -254,15 +263,15 @@ export function FooterEditor({
           disabled={full}
           onClick={() => {
             let n = groups.length + 1;
-            while (links.some((v) => v.group === "分组 " + n)) n++;
-            add("分组 " + n);
+            while (links.some((v) => v.group === ui("分组") + " " + n)) n++;
+            add(ui("分组") + " " + n);
           }}
         >
-          <DeskText>新增分组</DeskText>
+          <DeskText>{ui("新增分组")}</DeskText>
         </Button>
       </div>
       {groups.map((rows, i) => {
-        const { buttons, drop } = controls(groups, i, save, "groups");
+        const { buttons, drop } = controls(ui, groups, i, save, "groups");
         const replace = (list: Links) =>
           save(groups.map((g, k) => (k === i ? list : g)));
         return (
@@ -273,14 +282,16 @@ export function FooterEditor({
             className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-3"
           >
             <div className="flex flex-wrap items-center justify-between">
-              <strong>第 {i + 1} 列</strong>
+              <strong>
+                {ui("第")} {i + 1} {ui("列")}
+              </strong>
               {buttons}
             </div>
             <label>
-              <DeskText>分组</DeskText>
+              <DeskText>{ui("分组")}</DeskText>
               <input
                 maxLength={30}
-                placeholder="分组名称（可选）"
+                placeholder={ui("分组名称（可选）")}
                 value={rows[0].group}
                 onChange={(e) =>
                   replace(rows.map((v) => ({ ...v, group: e.target.value })))
@@ -288,11 +299,13 @@ export function FooterEditor({
               />
             </label>
             {rows.map((v, j) => {
-              const order = controls(rows, j, replace, "links-" + i);
+              const order = controls(ui, rows, j, replace, "links-" + i);
               return (
                 <div key={j} {...order.drop} className="border-t pt-2">
                   <div className="flex flex-wrap items-center justify-between">
-                    <small>链接 {j + 1}</small>
+                    <small>
+                      {ui("链接")} {j + 1}
+                    </small>
                     {order.buttons}
                   </div>
                   <LinkFields
@@ -312,7 +325,7 @@ export function FooterEditor({
               disabled={full}
               onClick={() => add(rows[0].group)}
             >
-              <DeskText>在本组添加</DeskText>
+              <DeskText>{ui("在本组添加")}</DeskText>
             </Button>
           </div>
         );
@@ -348,6 +361,8 @@ function LinkFields({
   nav?: boolean;
   bottom?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const [query, search] = useState("");
   const matches = (s: string) =>
     s.toLowerCase().includes(query.trim().toLowerCase());
@@ -366,14 +381,14 @@ function LinkFields({
       {pages.length > 8 && (
         <input
           type="search"
-          aria-label="筛选目标页面"
-          placeholder="搜索页面标题或路径"
+          aria-label={ui("筛选目标页面")}
+          placeholder={ui("搜索页面标题或路径")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
       )}
       <label>
-        <DeskText>目标页面</DeskText>
+        <DeskText>{ui("目标页面")}</DeskText>
         <select
           value={id}
           onChange={(e) => {
@@ -395,19 +410,19 @@ function LinkFields({
             });
           }}
         >
-          <option value="">自定义地址</option>
-          <optgroup label="内置页面">
+          <option value="">{ui("自定义地址")}</option>
+          <optgroup label={ui("内置页面")}>
             {builtins
               .filter(([n, url]) => url === id || matches(n + " " + url))
               .map(([n, url]) => (
                 <option key={url} value={url}>
-                  {n} · {url}
+                  {ui(n)} · {url}
                 </option>
               ))}
           </optgroup>
-          <optgroup label="自定义页面">
+          <optgroup label={ui("自定义页面")}>
             {link.page_id && !options.some((p) => p.id === id) && (
-              <option value={id}>已撤回或暂不可用</option>
+              <option value={id}>{ui("已撤回或暂不可用")}</option>
             )}
             {options.map((p) => (
               <option key={p.id} value={p.id}>
@@ -419,12 +434,12 @@ function LinkFields({
       </label>
       {!id && (
         <label>
-          <DeskText>链接地址</DeskText>
+          <DeskText>{ui("链接地址")}</DeskText>
           <input
             required
             maxLength={1000}
             pattern="(?:https://.+|/(?!/).*)"
-            placeholder="站内路径或 HTTPS 地址"
+            placeholder={ui("站内路径或 HTTPS 地址")}
             value={link.url}
             onChange={(e) => {
               manual(true);
@@ -435,15 +450,15 @@ function LinkFields({
       )}
       {nav ? (
         <label>
-          <DeskText>图标</DeskText>
+          <DeskText>{ui("图标")}</DeskText>
           <select
             value={link.icon || ""}
             onChange={(e) => change({ ...link, icon: e.target.value })}
           >
-            <option value="">自动</option>
+            <option value="">{ui("自动")}</option>
             {Object.entries(iconNames).map(([k, n]) => (
               <option key={k} value={k}>
-                {n}
+                {ui(n)}
               </option>
             ))}
           </select>
@@ -452,21 +467,21 @@ function LinkFields({
         !bottom &&
         id && (
           <label>
-            <DeskText>展示方式</DeskText>
+            <DeskText>{ui("展示方式")}</DeskText>
             <select
               value={link.preview ? "preview" : "link"}
               onChange={(e) =>
                 change({ ...link, preview: e.target.value === "preview" })
               }
             >
-              <option value="link">普通链接</option>
-              <option value="preview">内容预览</option>
+              <option value="link">{ui("普通链接")}</option>
+              <option value="preview">{ui("内容预览")}</option>
             </select>
           </label>
         )
       )}
       <label>
-        <DeskText>链接名称</DeskText>
+        <DeskText>{ui("链接名称")}</DeskText>
         <input
           required
           maxLength={60}
@@ -479,7 +494,7 @@ function LinkFields({
           checked={!link.hidden}
           onCheckedChange={(on) => change({ ...link, hidden: !on })}
         />{" "}
-        <DeskText>显示链接</DeskText>
+        <DeskText>{ui("显示链接")}</DeskText>
       </label>
     </>
   );
@@ -493,13 +508,18 @@ export function NavigationEditor({
   pages: PageSummary[];
   change: (v: Partial<Site>) => void;
 }) {
+  const ui = useInterfaceText();
+
   const groups = navigationGroups(site.navigation ?? defaultNav);
   const save = (items: Links[]) => change({ navigation: items.flat() });
   const full = groups.flat().length >= 24;
   function add(menu: boolean) {
     let n = groups.length + 1;
-    while (groups.some((g) => g[0].group === "栏目 " + n)) n++;
-    save([...groups, [{ group: menu ? "栏目 " + n : "", label: "", url: "" }]]);
+    while (groups.some((g) => g[0].group === ui("栏目") + " " + n)) n++;
+    save([
+      ...groups,
+      [{ group: menu ? ui("栏目") + " " + n : "", label: "", url: "" }],
+    ]);
   }
   return (
     <div className="navigation-editor grid w-full gap-3">
@@ -511,7 +531,7 @@ export function NavigationEditor({
           disabled={full}
           onClick={() => add(false)}
         >
-          <DeskText>新增导航</DeskText>
+          <DeskText>{ui("新增导航")}</DeskText>
         </Button>
         <Button
           type="button"
@@ -520,13 +540,15 @@ export function NavigationEditor({
           disabled={full}
           onClick={() => add(true)}
         >
-          <DeskText>新增下拉菜单</DeskText>
+          <DeskText>{ui("新增下拉菜单")}</DeskText>
         </Button>
       </div>
-      <small>拖动调整栏目和子菜单顺序。同名栏目合并为一个下拉菜单。</small>
+      <small>
+        {ui("拖动调整栏目和子菜单顺序。同名栏目合并为一个下拉菜单。")}
+      </small>
       {groups.map((rows, i) => {
         const menu = !!rows[0].group;
-        const order = controls(groups, i, save, "nav-groups");
+        const order = controls(ui, groups, i, save, "nav-groups");
         const replace = (list: Links) =>
           save(groups.map((g, k) => (i === k ? list : g)));
         return (
@@ -538,14 +560,14 @@ export function NavigationEditor({
           >
             <div className="flex items-center justify-between">
               <strong>
-                {menu ? "下拉菜单" : "导航链接"} {i + 1}
+                {menu ? ui("下拉菜单") : ui("导航链接")} {i + 1}
               </strong>
               {order.buttons}
             </div>
             {menu && (
               <>
                 <label>
-                  <DeskText>栏目名称</DeskText>
+                  <DeskText>{ui("栏目名称")}</DeskText>
                   <input
                     required
                     maxLength={30}
@@ -568,17 +590,17 @@ export function NavigationEditor({
                       replace(rows.map((l) => ({ ...l, hidden: !on })))
                     }
                   />{" "}
-                  <DeskText>显示栏目</DeskText>
+                  <DeskText>{ui("显示栏目")}</DeskText>
                 </label>
               </>
             )}
             {rows.map((link, j) => {
-              const sub = controls(rows, j, replace, "nav-" + i);
+              const sub = controls(ui, rows, j, replace, "nav-" + i);
               return (
                 <div key={j} {...sub.drop} className="grid gap-2">
                   {menu && (
                     <div className="flex items-center justify-between border-t pt-2">
-                      子菜单 {j + 1}
+                      {ui("子菜单")} {j + 1}
                       {sub.buttons}
                     </div>
                   )}
@@ -606,7 +628,7 @@ export function NavigationEditor({
                   ])
                 }
               >
-                <DeskText>添加子菜单</DeskText>
+                <DeskText>{ui("添加子菜单")}</DeskText>
               </Button>
             )}
           </div>
@@ -625,12 +647,14 @@ export function BottomEditor({
   pages: PageSummary[];
   change: (v: Partial<Site>) => void;
 }) {
+  const ui = useInterfaceText();
+
   const rows = site.bottom_links ?? [];
   const save = (bottom_links: Links) => change({ bottom_links });
   return (
     <div className="bottom-editor grid gap-3 border-t pt-4">
       <div className="flex items-center justify-between">
-        <strong>版权栏链接</strong>
+        <strong>{ui("版权栏链接")}</strong>
         <Button
           type="button"
           size="sm"
@@ -638,11 +662,11 @@ export function BottomEditor({
           disabled={rows.length >= 24}
           onClick={() => save([...rows, { group: "", label: "", url: "" }])}
         >
-          添加底部链接
+          {ui("添加底部链接")}
         </Button>
       </div>
       {rows.map((link, i) => {
-        const order = controls(rows, i, save, "bottom");
+        const order = controls(ui, rows, i, save, "bottom");
         return (
           <div
             key={i}
@@ -651,7 +675,7 @@ export function BottomEditor({
             className="grid gap-2 rounded-xl border p-3"
           >
             <div className="flex items-center justify-between">
-              链接 {i + 1}
+              {ui("链接")} {i + 1}
               {order.buttons}
             </div>
             <LinkFields

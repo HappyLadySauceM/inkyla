@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { CopyCode } from "./markdown";
@@ -34,7 +36,18 @@ import {
   NestBlockButton,
   UnnestBlockButton,
 } from "@blocknote/react";
-import { zh } from "@blocknote/core/locales";
+import {
+  zh,
+  zhTW,
+  en,
+  ja,
+  ko,
+  fr,
+  de,
+  es,
+  pt,
+  ru,
+} from "@blocknote/core/locales";
 import { BlockNoteView } from "@blocknote/shadcn";
 import { useTheme } from "next-themes";
 import { fromMarkdown } from "mdast-util-from-markdown";
@@ -76,6 +89,8 @@ function CodeLanguage({
   language: string;
   change: (id: string) => void;
 }) {
+  const ui = useInterfaceText();
+
   const [open, toggle] = useState(false);
   const [term, search] = useState("");
   const selected = languages.find((l) =>
@@ -96,7 +111,7 @@ function CodeLanguage({
         search("");
       }}
     >
-      <Popover.Trigger aria-label="代码语言">
+      <Popover.Trigger aria-label={ui("代码语言")}>
         {selected?.name || language}
         <ChevronDown />
       </Popover.Trigger>
@@ -106,7 +121,7 @@ function CodeLanguage({
           sideOffset={6}
           align="start"
           collisionPadding={10}
-          aria-label="选择代码语言"
+          aria-label={ui("选择代码语言")}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -124,8 +139,8 @@ function CodeLanguage({
           <label>
             <Search size={15} />
             <input
-              aria-label="搜索语言"
-              placeholder="搜索语言或别名"
+              aria-label={ui("搜索语言")}
+              placeholder={ui("搜索语言或别名")}
               value={term}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
@@ -158,7 +173,7 @@ function CodeLanguage({
                 {selected === l && <Check size={15} />}
               </button>
             ))}
-            {!matches.length && <p role="status">未找到匹配的语言</p>}
+            {!matches.length && <p role="status">{ui("未找到匹配的语言")}</p>}
           </div>
         </Popover.Content>
       </Popover.Portal>
@@ -246,9 +261,21 @@ function markdown(editor: BlockNoteEditor, blocks: Block[]) {
 
 // Keep source slices for unchanged blocks, including Obsidian syntax and list markers.
 // 未改动的块沿用原文，保留 Obsidian 语法及列表标记。
-function createDocument({ initial }: Props) {
+const dictionaries = {
+  "zh-CN": zh,
+  "zh-TW": zhTW,
+  en,
+  ja,
+  ko,
+  fr,
+  de,
+  es,
+  pt,
+  ru,
+};
+function createDocument({ initial }: Props, locale: keyof typeof dictionaries) {
   const editor = BlockNoteEditor.create({
-    dictionary: zh,
+    dictionary: dictionaries[locale],
     schema,
     extensions: [
       createExtension({
@@ -485,6 +512,8 @@ function mediaBlock(asset: Asset, type: UploadKind) {
   return { type, props: { name: asset.name, url: "asset:" + asset.id } };
 }
 function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
+  const ui = useInterfaceText();
+
   const editor = useBlockNoteEditor();
   const panel = useExtension(FilePanelExtension);
   const id = useExtensionState(FilePanelExtension);
@@ -540,22 +569,24 @@ function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
           type="url"
           required
           pattern="https?://.+"
-          aria-label="嵌入链接"
+          aria-label={ui("嵌入链接")}
           placeholder="https://"
           className="min-w-0 flex-1 rounded-lg border px-3 text-sm"
         />
         <Button variant="outline" type="submit">
-          嵌入链接
+          {ui("嵌入链接")}
         </Button>
       </form>
     </UploadWindow>
   );
 }
 export default function BlockEditor(props: Props) {
+  const ui = useInterfaceText();
+
   const { resolvedTheme } = useTheme();
   const [doc] = useState(() => {
     try {
-      return createDocument(props);
+      return createDocument(props, ui.locale);
     } catch {
       return null;
     }
@@ -614,7 +645,9 @@ export default function BlockEditor(props: Props) {
   if (!doc || !editor)
     return (
       <p role="alert">
-        这篇文章无法转换为块，请切换到 Markdown 源码继续编辑。原文已保留。
+        {ui(
+          "这篇文章无法转换为块，请切换到 Markdown 源码继续编辑。原文已保留。",
+        )}
       </p>
     );
   return (
@@ -646,7 +679,7 @@ export default function BlockEditor(props: Props) {
           return;
         e.preventDefault();
         e.stopPropagation();
-        insertReference(editor, match[2] || "附件", match[3], !!match[1]);
+        insertReference(editor, match[2] || ui("附件"), match[3], !!match[1]);
       }}
       onKeyDownCapture={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {

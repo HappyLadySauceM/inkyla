@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { useDeskMotion } from "@/components/desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
@@ -83,6 +85,8 @@ export function AssetPicker({
   publicImage?: boolean;
   title?: string;
 }) {
+  const ui = useInterfaceText();
+
   const motion = useDeskMotion();
   const [previewAsset, previewFile] = useState<Asset>();
   const user = useSession(),
@@ -104,17 +108,17 @@ export function AssetPicker({
     >
       <SheetContent {...motion} className="writer-sheet media-picker">
         <SheetTitle>
-          {title ?? (publicImage ? "选择封面图片" : "选择附件")}
+          {title ?? (publicImage ? ui("选择封面图片") : ui("选择附件"))}
         </SheetTitle>
         <SheetDescription>
           {publicImage
-            ? "仅显示公开图片"
-            : "点击文件插入正文，点击放大图标查看原图"}
+            ? ui("仅显示公开图片")
+            : ui("点击文件插入正文，点击放大图标查看原图")}
         </SheetDescription>
         <input
           className="rounded-lg border p-3 text-sm"
-          placeholder="搜索文件"
-          aria-label="搜索文件"
+          placeholder={ui("搜索文件")}
+          aria-label={ui("搜索文件")}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -125,9 +129,9 @@ export function AssetPicker({
           {query.error ? (
             <p role="alert">{message(query.error)}</p>
           ) : query.isPending ? (
-            <LoadingRows label="正在读取…" />
+            <LoadingRows label={ui("正在读取…")} />
           ) : !query.data.length ? (
-            <p>没有匹配的文件</p>
+            <p>{ui("没有匹配的文件")}</p>
           ) : (
             <div className="picker-grid">
               {query.data.map((a) => (
@@ -148,14 +152,14 @@ export function AssetPicker({
                     </strong>
                     <small>
                       <DeskText>
-                        {a.visibility === "public" ? "公开" : "私有"} ·{" "}
-                        {kinds[a.kind as keyof typeof kinds] || "文件"}
+                        {a.visibility === "public" ? ui("公开") : ui("私有")} ·{" "}
+                        {kinds[a.kind as keyof typeof kinds] || ui("文件")}
                       </DeskText>
                     </small>
                   </button>
                   {a.kind === "image" && (
                     <button
-                      aria-label={"预览图片 " + a.name}
+                      aria-label={ui("预览图片") + " " + a.name}
                       className="magnify"
                       onClick={() => previewFile(a)}
                     >
@@ -173,15 +177,15 @@ export function AssetPicker({
             disabled={!offset}
             onClick={() => setOffset(offset - fileBatchSize)}
           >
-            <DeskText>上一页</DeskText>
+            <DeskText>{ui("上一页")}</DeskText>
           </Button>
-          第 {1 + offset / fileBatchSize} 页
+          {ui("第")} {1 + offset / fileBatchSize} {ui("页")}
           <Button
             variant="outline"
             disabled={(query.data?.length ?? 0) < fileBatchSize}
             onClick={() => setOffset(offset + fileBatchSize)}
           >
-            <DeskText>下一页</DeskText>
+            <DeskText>{ui("下一页")}</DeskText>
           </Button>
         </div>
         {previewAsset && (
@@ -198,6 +202,8 @@ export function AssetPicker({
   );
 }
 export function Files() {
+  const ui = useInterfaceText();
+
   const motion = useDeskMotion();
   const [grid, view] = useState(true),
     [detail, inspect] = useState("");
@@ -247,7 +253,7 @@ export function Files() {
       setOffset(batchOffset + from);
       const visible = files.slice(from, from + listPageSize);
       const kept = selected.filter((id) => visible.some((a) => a.id === id));
-      if (kept.length !== selected.length) tip("仅保留当前列表页的选择");
+      if (kept.length !== selected.length) tip(ui("仅保留当前列表页的选择"));
       setSelected(kept);
     }
     view(!grid);
@@ -272,7 +278,7 @@ export function Files() {
     if (!selected.length) return;
     if (
       operation === "delete" &&
-      !(await ask("确认删除选中文件？已有引用的文件会逐项拒绝。"))
+      !(await ask(ui("确认删除选中文件？已有引用的文件会逐项拒绝。")))
     )
       return;
     await action(async () => {
@@ -290,7 +296,7 @@ export function Files() {
       );
       const failed = results.filter((r) => r.error);
       if (failed.length < results.length)
-        tip(results.length - failed.length + " 个文件处理成功");
+        tip(results.length - failed.length + (" " + ui("个文件处理成功")));
       if (failed.length)
         tip(
           failed
@@ -308,7 +314,7 @@ export function Files() {
   async function editText(asset: Asset) {
     await action(async () => {
       if (asset.size > MiB || !/\.(txt|md)$/i.test(asset.name))
-        throw new Error("仅支持不超过 1 MiB 的 UTF-8 txt/md 文件。");
+        throw new Error(ui("仅支持不超过 1 MiB 的 UTF-8 txt/md 文件。"));
       const body = await assetBytes(
         fileBytes(asset.id),
         MiB,
@@ -345,27 +351,28 @@ export function Files() {
       <div className="row">
         <h1 className="flex items-center gap-3">
           <FilesIcon className="size-6 text-primary" aria-hidden="true" />
-          媒体库
+          {ui("媒体库")}
         </h1>
         <Button variant="outline" onClick={toggleView}>
           {grid ? <List /> : <LayoutGrid />}
-          <DeskText>{grid ? "列表视图" : "网格视图"}</DeskText>
+          <DeskText>{grid ? ui("列表视图") : ui("网格视图")}</DeskText>
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        拖入文件后确认上传。单个文件最多 20 MiB，每批最多 30 个、共 100
-        MiB。重传后所有引用同步更新，不保留旧版。
+        {ui(
+          "拖入文件后确认上传。单个文件最多 20 MiB，每批最多 30 个、共 100 MiB。重传后所有引用同步更新，不保留旧版。",
+        )}
       </p>
       <Card className="lg:grid lg:grid-cols-[190px_minmax(0,1fr)]">
         <aside
-          aria-label="附件分类"
+          aria-label={ui("附件分类")}
           className="hidden border-r bg-muted/20 p-4 lg:block"
         >
           <p className="mb-4 px-3 text-xs font-medium text-muted-foreground">
-            文件类别
+            {ui("文件类别")}
           </p>
           <div className="space-y-2">
-            {[["", "所有附件"], ...Object.entries(kinds)].map(
+            {[["", ui("所有附件")], ...Object.entries(kinds)].map(
               ([value, name]) => (
                 <Button
                   key={value}
@@ -378,7 +385,7 @@ export function Files() {
                     setSelected([]);
                   }}
                 >
-                  <DeskText>{name}</DeskText>
+                  <DeskText>{ui(name)}</DeskText>
                 </Button>
               ),
             )}
@@ -394,10 +401,10 @@ export function Files() {
                 }}
               >
                 <UploadCloud />
-                <DeskText>上传文件</DeskText>
+                <DeskText>{ui("上传文件")}</DeskText>
               </Button>
               <input
-                aria-label="搜索文件"
+                aria-label={ui("搜索文件")}
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
@@ -405,10 +412,10 @@ export function Files() {
                   setSelected([]);
                 }}
                 className="min-h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                placeholder="搜索文件名"
+                placeholder={ui("搜索文件名")}
               />
               <select
-                aria-label="文件类别"
+                aria-label={ui("文件类别")}
                 className="min-h-11 rounded-md border border-input bg-background px-3 text-sm media-kind"
                 value={kind}
                 onChange={(e) => {
@@ -417,15 +424,15 @@ export function Files() {
                   setSelected([]);
                 }}
               >
-                <option value="">全部类别</option>
+                <option value="">{ui("全部类别")}</option>
                 {Object.entries(kinds).map(([v, n]) => (
                   <option key={v} value={v}>
-                    {n}
+                    {ui(n)}
                   </option>
                 ))}
               </select>
               <select
-                aria-label="文件可见性"
+                aria-label={ui("文件可见性")}
                 className="min-h-11 rounded-lg border border-input bg-background px-3 text-sm"
                 value={visibility}
                 onChange={(e) => {
@@ -434,24 +441,24 @@ export function Files() {
                   setSelected([]);
                 }}
               >
-                <option value="">全部可见性</option>
-                <option value="public">公开</option>
-                <option value="private">私有</option>
+                <option value="">{ui("全部可见性")}</option>
+                <option value="public">{ui("公开")}</option>
+                <option value="private">{ui("私有")}</option>
               </select>
             </div>
             {selected.length > 0 && (
               <BatchBar
-                label={`已选择 ${selected.length} / 30 项`}
+                label={ui("已选择 {} / 30 项", selected.length)}
                 clear={() => setSelected([])}
                 busy={busy}
               >
                 <button disabled={busy} onClick={() => void batch("public")}>
                   <Globe />
-                  批量公开
+                  {ui("批量公开")}
                 </button>
                 <button disabled={busy} onClick={() => void batch("private")}>
                   <Lock />
-                  批量转私有
+                  {ui("批量转私有")}
                 </button>
                 <button
                   className="danger"
@@ -459,16 +466,16 @@ export function Files() {
                   onClick={() => void batch("delete")}
                 >
                   <Trash2 />
-                  批量删除
+                  {ui("批量删除")}
                 </button>
               </BatchBar>
             )}
             {query.error ? (
               <p role="alert">{message(query.error)}</p>
             ) : query.isPending ? (
-              <LoadingRows label="正在读取文件…" />
+              <LoadingRows label={ui("正在读取文件…")} />
             ) : !query.data?.length ? (
-              <p>暂无文件</p>
+              <p>{ui("暂无文件")}</p>
             ) : (
               <ul
                 key={grid ? "grid" : "list"}
@@ -507,7 +514,7 @@ export function Files() {
                     <div className="media-meta flex flex-wrap items-center gap-3">
                       <input
                         type="checkbox"
-                        aria-label={"选择 " + a.name}
+                        aria-label={ui("选择") + " " + a.name}
                         disabled={
                           busy ||
                           (selected.length >= 30 && !selected.includes(a.id))
@@ -524,7 +531,7 @@ export function Files() {
                       {!grid && a.kind === "image" ? (
                         <button
                           className="media-list-preview"
-                          aria-label={"查看图片 " + a.name}
+                          aria-label={ui("查看图片") + " " + a.name}
                           onClick={() => inspect(a.id)}
                         >
                           <MediaImage
@@ -552,7 +559,7 @@ export function Files() {
                       )}
                       <button
                         className="min-w-0 break-all text-left font-semibold action-link"
-                        title="单击查看详情，双击重命名"
+                        title={ui("单击查看详情，双击重命名")}
                         onClick={(e) => {
                           clearTimeout(clickTimer.current);
                           if (!e.detail) inspect(a.id);
@@ -571,12 +578,14 @@ export function Files() {
                       </button>
                       <span className="text-xs leading-6 text-muted-foreground">
                         <DeskText>
-                          {kinds[a.kind]} · {(a.size / MiB).toFixed(2)} MiB
+                          {ui(kinds[a.kind])} · {(a.size / MiB).toFixed(2)} MiB
                         </DeskText>{" "}
                         ·{" "}
                         <Badge variant="outline">
                           <DeskText>
-                            {a.visibility === "public" ? "公开" : "私有"}
+                            {a.visibility === "public"
+                              ? ui("公开")
+                              : ui("私有")}
                           </DeskText>
                         </Badge>{" "}
                       </span>
@@ -589,7 +598,7 @@ export function Files() {
                         <header>
                           <SheetTitle
                             className="flex items-center gap-3 break-all"
-                            title="双击重命名"
+                            title={ui("双击重命名")}
                             onDoubleClick={() => setRename(a)}
                           >
                             {a.kind === "image" ? (
@@ -602,14 +611,16 @@ export function Files() {
                           <SheetDescription>
                             {a.mime} · {(a.size / MiB).toFixed(2)} MiB ·{" "}
                             <span className="stage">
-                              {a.visibility === "public" ? "公开" : "私有"}
+                              {a.visibility === "public"
+                                ? ui("公开")
+                                : ui("私有")}
                             </span>
                           </SheetDescription>
                         </header>
                         <div className="sheet-scroll media-body">
                           {a.kind === "image" && (
                             <button
-                              title="放大预览"
+                              title={ui("放大预览")}
                               onClick={() => setPreview(a)}
                             >
                               <MediaImage
@@ -628,7 +639,7 @@ export function Files() {
                               onClick={() => setPreview(a)}
                             >
                               <Eye size={16} />
-                              <DeskText>预览</DeskText>
+                              <DeskText>{ui("预览")}</DeskText>
                             </Button>
                             <a
                               href={fileBytes(a.id)}
@@ -636,7 +647,7 @@ export function Files() {
                               className="inline-flex gap-2 min-h-10 items-center rounded-lg border px-4 py-2 text-sm hover:bg-accent"
                             >
                               <Download size={16} />
-                              <DeskText>下载</DeskText>
+                              <DeskText>{ui("下载")}</DeskText>
                             </a>
                             <Button
                               variant="outline"
@@ -646,34 +657,35 @@ export function Files() {
                                     `${a.kind === "image" ? "!" : ""}[${a.name.replaceAll("[", "").replaceAll("]", "")}](asset:${a.id})`,
                                   )
                                   .then(
-                                    () => tip("已复制稳定 ID 引用"),
+                                    () => tip(ui("已复制稳定 ID 引用")),
                                     () =>
                                       tip(
-                                        "复制失败，请检查剪贴板权限。",
+                                        ui("复制失败，请检查剪贴板权限。"),
                                         "error",
                                       ),
                                   )
                               }
                             >
                               <Copy size={16} />
-                              复制引用
+                              {ui("复制引用")}
                             </Button>
                           </div>
                           <div className="grid gap-2">
                             <b>
-                              文件链接
-                              {a.visibility !== "public" && " · 仅站主可访问"}
+                              {ui("文件链接")}
+                              {a.visibility !== "public" &&
+                                " " + ui("· 仅站主可访问")}
                             </b>
                             <div className="file-address">
                               <input
                                 readOnly
-                                aria-label="文件链接"
+                                aria-label={ui("文件链接")}
                                 value={fileLink(a)}
                                 onFocus={(e) => e.target.select()}
                               />
                               <a
                                 href={fileLink(a)}
-                                aria-label="打开文件链接"
+                                aria-label={ui("打开文件链接")}
                                 target="_blank"
                                 rel="noreferrer"
                               >
@@ -686,13 +698,13 @@ export function Files() {
                                   navigator.clipboard
                                     .writeText(fileLink(a))
                                     .then(
-                                      () => tip("链接已复制"),
-                                      () => tip("无法写入剪贴板", "error"),
+                                      () => tip(ui("链接已复制")),
+                                      () => tip(ui("无法写入剪贴板"), "error"),
                                     )
                                 }
                               >
                                 <Link2 />
-                                <DeskText>复制链接</DeskText>
+                                <DeskText>{ui("复制链接")}</DeskText>
                               </Button>
                             </div>
                           </div>
@@ -700,7 +712,7 @@ export function Files() {
                         </div>
                         <footer>
                           <h3 className="font-semibold">
-                            <DeskText>管理附件</DeskText>
+                            <DeskText>{ui("管理附件")}</DeskText>
                           </h3>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <Button
@@ -709,7 +721,7 @@ export function Files() {
                               onClick={() => setRename(a)}
                             >
                               <Pencil size={16} />
-                              <DeskText>重命名</DeskText>
+                              <DeskText>{ui("重命名")}</DeskText>
                             </Button>
                             {/\.(txt|md)$/i.test(a.name) && (
                               <Button
@@ -717,7 +729,7 @@ export function Files() {
                                 disabled={busy}
                                 onClick={() => void editText(a)}
                               >
-                                <DeskText>编辑文本</DeskText>
+                                <DeskText>{ui("编辑文本")}</DeskText>
                               </Button>
                             )}
                             <Button
@@ -729,7 +741,7 @@ export function Files() {
                               }}
                             >
                               <UploadCloud size={16} />
-                              <DeskText>重传</DeskText>
+                              <DeskText>{ui("重传")}</DeskText>
                             </Button>
                             <Button
                               variant="outline"
@@ -746,21 +758,25 @@ export function Files() {
                                       expected_generation: a.generation,
                                     },
                                   });
-                                  tip("可见性保存成功");
+                                  tip(ui("可见性保存成功"));
                                 })
                               }
                             >
                               {a.visibility === "public" ? <Lock /> : <Globe />}
                               {a.visibility === "public"
-                                ? "转为私有"
-                                : "设为公开"}
+                                ? ui("转为私有")
+                                : ui("设为公开")}
                             </Button>
                             <Button
                               variant="outline"
                               className="text-destructive"
                               disabled={busy}
                               onClick={async () => {
-                                if (await ask("确认删除 " + a.name + "？"))
+                                if (
+                                  await ask(
+                                    ui("确认删除") + " " + a.name + "？",
+                                  )
+                                )
                                   void action(() =>
                                     api("/admin/files/" + a.id, {
                                       method: "DELETE",
@@ -772,7 +788,7 @@ export function Files() {
                               }}
                             >
                               <Trash2 size={16} />
-                              <DeskText>删除</DeskText>
+                              <DeskText>{ui("删除")}</DeskText>
                             </Button>
                           </div>
                         </footer>
@@ -792,9 +808,11 @@ export function Files() {
                     setSelected([]);
                   }}
                 >
-                  <DeskText>上一页</DeskText>
+                  <DeskText>{ui("上一页")}</DeskText>
                 </Button>
-                <span>第 {(batchOffset + start) / pageSize + 1} 页</span>
+                <span>
+                  {ui("第")} {(batchOffset + start) / pageSize + 1} {ui("页")}
+                </span>
                 <Button
                   variant="outline"
                   disabled={start + pageSize >= files.length}
@@ -803,7 +821,7 @@ export function Files() {
                     setSelected([]);
                   }}
                 >
-                  <DeskText>下一页</DeskText>
+                  <DeskText>{ui("下一页")}</DeskText>
                 </Button>
               </div>
             )}
@@ -821,7 +839,7 @@ export function Files() {
           }}
           onSaved={(assets) => {
             setSelected([]);
-            tip(assets.length + " 个文件保存成功");
+            tip(assets.length + (" " + ui("个文件保存成功")));
           }}
         />
       )}
@@ -839,7 +857,7 @@ export function Files() {
           initial={edit}
           onClose={() => setEdit(undefined)}
           onSaved={() => {
-            tip("文本保存成功");
+            tip(ui("文本保存成功"));
             setEdit(undefined);
             void refresh();
           }}
@@ -848,8 +866,8 @@ export function Files() {
       {rename && (
         <Modal
           open
-          title="重命名附件"
-          description="修改文件名不会改变文件链接和已有引用。"
+          title={ui("重命名附件")}
+          description={ui("修改文件名不会改变文件链接和已有引用。")}
           onClose={() => setRename(undefined)}
         >
           <form
@@ -862,13 +880,13 @@ export function Files() {
                   method: "PATCH",
                   body: { name, expected_generation: rename.generation },
                 });
-                tip("名称保存成功");
+                tip(ui("名称保存成功"));
                 setRename(undefined);
               });
             }}
           >
             <label>
-              文件名
+              {ui("文件名")}
               <input
                 name="name"
                 className="w-full border p-2"
@@ -876,7 +894,7 @@ export function Files() {
                 defaultValue={rename.name}
               />
             </label>
-            <Button disabled={busy}>保存名称</Button>
+            <Button disabled={busy}>{ui("保存名称")}</Button>
           </form>
         </Modal>
       )}
@@ -892,6 +910,8 @@ function fileLink(a: Asset) {
   );
 }
 function References({ asset }: { asset: Asset }) {
+  const ui = useInterfaceText();
+
   const query = useQuery({
     queryKey: ["file-references", asset.id],
     queryFn: ({ signal }) =>
@@ -903,8 +923,12 @@ function References({ asset }: { asset: Asset }) {
     <>
       <section className="references">
         <h3>
-          <span>引用位置</span>
-          {query.data && <small>{query.data.length} 处</small>}
+          <span>{ui("引用位置")}</span>
+          {query.data && (
+            <small>
+              {query.data.length} {ui("处")}
+            </small>
+          )}
         </h3>
         {query.error ? (
           <p role="alert">
@@ -913,11 +937,11 @@ function References({ asset }: { asset: Asset }) {
               className="action-link"
               onClick={() => void query.refetch()}
             >
-              重试
+              {ui("重试")}
             </button>
           </p>
         ) : query.isPending ? (
-          <p role="status">正在读取…</p>
+          <p role="status">{ui("正在读取…")}</p>
         ) : query.data?.length ? (
           <ul>
             {query.data.map((r) => (
@@ -929,26 +953,26 @@ function References({ asset }: { asset: Asset }) {
                   {r.kind === "page" ? (
                     <Badge variant="secondary">
                       {r.public
-                        ? "公开页面"
-                        : "页面修订 " + r.slot.split(":")[1]}
+                        ? ui("公开页面")
+                        : ui("页面修订") + " " + r.slot.split(":")[1]}
                     </Badge>
                   ) : r.slot === "appearance" ? (
-                    <Badge variant="secondary">站点外观</Badge>
+                    <Badge variant="secondary">{ui("站点外观")}</Badge>
                   ) : (
                     <>
                       <Badge variant="secondary">
                         {r.slot.startsWith("revision:")
-                          ? "修订 " + r.slot.split(":")[1]
-                          : "已发布"}
+                          ? ui("修订") + " " + r.slot.split(":")[1]
+                          : ui("已发布")}
                       </Badge>
                       <Badge variant="outline">
-                        {r.slot.endsWith(":cover") ? "封面" : "正文"}
+                        {r.slot.endsWith(":cover") ? ui("封面") : ui("正文")}
                       </Badge>
                     </>
                   )}
                   {r.public && (
                     <Badge variant="outline" className="text-primary">
-                      公开
+                      {ui("公开")}
                     </Badge>
                   )}
                 </ReferenceCard>
@@ -956,7 +980,7 @@ function References({ asset }: { asset: Asset }) {
             ))}
           </ul>
         ) : (
-          <p>暂无可读引用</p>
+          <p>{ui("暂无可读引用")}</p>
         )}
       </section>
     </>
@@ -971,6 +995,8 @@ function TextEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const ui = useInterfaceText();
+
   const [text, setText] = useState(initial.text),
     [name, setName] = useState(initial.asset.name),
     [busy, setBusy] = useState(false),
@@ -984,12 +1010,12 @@ function TextEditor({
     e.preventDefault();
     if (busy) return;
     if (new TextEncoder().encode(text).byteLength > MiB) {
-      tip("文本不能超过 1 MiB。", "error");
+      tip(ui("文本不能超过 1 MiB。"), "error");
       return;
     }
     if (
       initial.asset.visibility === "public" &&
-      !(await ask("保存将替换全部公开引用的内容，是否确认？"))
+      !(await ask(ui("保存将替换全部公开引用的内容，是否确认？")))
     )
       return;
     setBusy(true);
@@ -1018,7 +1044,8 @@ function TextEditor({
       onSaved();
     } catch (e) {
       tip(
-        message(e) + " 本地内容仍保留，可复制后重新打开服务器文件核对。",
+        message(e) +
+          (" " + ui("本地内容仍保留，可复制后重新打开服务器文件核对。")),
         "error",
       );
     } finally {
@@ -1033,15 +1060,17 @@ function TextEditor({
     <Modal
       open
       wide
-      title="编辑文本"
-      description="仅 UTF-8 txt/md；保存采用写入代次校验，不会覆盖并发修改。"
+      title={ui("编辑文本")}
+      description={ui(
+        "仅 UTF-8 txt/md；保存采用写入代次校验，不会覆盖并发修改。",
+      )}
       onClose={async () => {
-        if (!busy && (!dirty || (await ask("放弃未保存文本？")))) onClose();
+        if (!busy && (!dirty || (await ask(ui("放弃未保存文本？"))))) onClose();
       }}
     >
       <form className="space-y-3" onSubmit={submit}>
         <label className="block">
-          文件名
+          {ui("文件名")}
           <input
             required
             value={name}
@@ -1050,14 +1079,14 @@ function TextEditor({
           />
         </label>
         <label className="block">
-          文本内容
+          {ui("文本内容")}
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             className="min-h-72 w-full border p-2 font-mono"
           />
         </label>
-        <Button disabled={busy}>保存文本</Button>
+        <Button disabled={busy}>{ui("保存文本")}</Button>
       </form>
     </Modal>
   );

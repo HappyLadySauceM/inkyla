@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { mcpConnection } from "@/lib/mcp-config";
@@ -27,15 +29,19 @@ export type Config = {
   HasKey: boolean;
 };
 export function AgentSettings({ page, mark }: Mark & { page: "ai" | "mcp" }) {
+  const ui = useInterfaceText();
+
   const data = useData<Config>("/admin/ai/settings", page === "ai");
   if (page === "mcp") return <Access mark={mark} />;
   return data.data ? (
     <Models config={data.data} mark={mark} />
   ) : (
-    <p role="status">{data.error ? message(data.error) : "正在加载…"}</p>
+    <p role="status">{data.error ? message(data.error) : ui("正在加载…")}</p>
   );
 }
 function Models({ config, mark }: Mark & { config: Config }) {
+  const ui = useInterfaceText();
+
   const [draft, set] = useState<Config>(),
     [key, secret] = useState(""),
     [clear, remove] = useState(false),
@@ -64,7 +70,7 @@ function Models({ config, mark }: Mark & { config: Config }) {
         method: "POST",
         body: input(),
       });
-      tip("连接成功 · " + ms + " ms");
+      tip(ui("连接成功 ·") + " " + ms + " ms");
       void client.invalidateQueries({ queryKey: ["/admin/ai/usage"] });
     } catch (e) {
       tip(message(e), "error");
@@ -93,16 +99,17 @@ function Models({ config, mark }: Mark & { config: Config }) {
             <section className="panel">
               <h2>
                 <PlugZap />
-                <DeskText>模型服务</DeskText>
+                <DeskText>{ui("模型服务")}</DeskText>
               </h2>
               {!v.Ready && (
                 <p role="alert">
-                  模型密钥加密不可用，请检查数据目录权限或
-                  KNOWLEDGE_CORE_AI_ENCRYPTION_KEY 格式，修复后重启 API。
+                  {ui(
+                    "模型密钥加密不可用，请检查数据目录权限或 KNOWLEDGE_CORE_AI_ENCRYPTION_KEY 格式，修复后重启 API。",
+                  )}
                 </p>
               )}
               <label>
-                <DeskText>OpenAI 兼容接口</DeskText>
+                <DeskText>{ui("OpenAI 兼容接口")}</DeskText>
                 <input
                   type="url"
                   required
@@ -115,8 +122,9 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   /^http:/i.test(v.URL) ? "text-destructive" : undefined
                 }
               >
-                HTTP 会明文传输密钥和请求内容。请仅连接可信服务，建议使用
-                HTTPS。
+                {ui(
+                  "HTTP 会明文传输密钥和请求内容。请仅连接可信服务，建议使用 HTTPS。",
+                )}
               </small>
               <label>
                 <DeskText>API Key</DeskText>
@@ -125,7 +133,9 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   autoComplete="new-password"
                   disabled={clear}
                   placeholder={
-                    v.HasKey ? "已加密保存，留空保持不变" : "输入服务商密钥"
+                    v.HasKey
+                      ? ui("已加密保存，留空保持不变")
+                      : ui("输入服务商密钥")
                   }
                   value={key}
                   onChange={(e) => {
@@ -147,11 +157,11 @@ function Models({ config, mark }: Mark & { config: Config }) {
                       );
                     }}
                   />
-                  <DeskText>清除密钥并关闭 AI 功能</DeskText>
+                  <DeskText>{ui("清除密钥并关闭 AI 功能")}</DeskText>
                 </label>
               )}
               {v.URL !== config.URL && v.HasKey && (
-                <small>更换接口地址时需要重新输入密钥。</small>
+                <small>{ui("更换接口地址时需要重新输入密钥。")}</small>
               )}
               <div className="agent-row">
                 <button
@@ -159,17 +169,19 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   disabled={clear || !v.Ready}
                   onClick={probe}
                 >
-                  <DeskText>{testing ? "测试中…" : "测试连接"}</DeskText>
+                  <DeskText>
+                    {testing ? ui("测试中…") : ui("测试连接")}
+                  </DeskText>
                 </button>
               </div>
             </section>
             <section className="panel">
               <h2>
                 <Sparkles />
-                <DeskText>文章摘要</DeskText>
+                <DeskText>{ui("文章摘要")}</DeskText>
                 <span className="ml-auto">
                   <SettingSwitch
-                    aria-label="开启文章摘要"
+                    aria-label={ui("开启文章摘要")}
                     checked={v.Summary}
                     disabled={clear || !v.Ready}
                     onCheckedChange={(Summary) => update({ Summary })}
@@ -177,19 +189,19 @@ function Models({ config, mark }: Mark & { config: Config }) {
                 </span>
               </h2>
               <label>
-                <DeskText>摘要模型</DeskText>
+                <DeskText>{ui("摘要模型")}</DeskText>
                 <input
-                  placeholder="填写模型 ID"
+                  placeholder={ui("填写模型 ID")}
                   value={v.SummaryModel}
                   required={v.Summary}
                   onChange={(e) => update({ SummaryModel: e.target.value })}
                 />
               </label>
               <label>
-                <DeskText>摘要提示词</DeskText>
+                <DeskText>{ui("摘要提示词")}</DeskText>
                 <textarea
                   rows={3}
-                  placeholder="默认生成 100～200 字中文摘要"
+                  placeholder={ui("默认生成 100～200 字中文摘要")}
                   value={v.Prompt}
                   onChange={(e) => update({ Prompt: e.target.value })}
                 />
@@ -200,13 +212,13 @@ function Models({ config, mark }: Mark & { config: Config }) {
         </form>
       </div>
       <footer>
-        {v.Version !== config.Version ? "设置已变更，请重新打开" : null}
+        {v.Version !== config.Version ? ui("设置已变更，请重新打开") : null}
         <button
           className="solid"
           form="models"
           disabled={locked || v.Version !== config.Version || !draft}
         >
-          <DeskText>保存 AI 设置</DeskText>
+          <DeskText>{ui("保存 AI 设置")}</DeskText>
         </button>
       </footer>
     </>
@@ -239,6 +251,8 @@ const labels: Record<string, string> = {
 const when = (n: number) =>
   n ? new Date(n * 1000).toLocaleString() : "从未使用";
 function Access({ mark }: Mark) {
+  const ui = useInterfaceText();
+
   const info = useData<Info>("/admin/mcp/tokens");
   const { run, busy } = useAction();
   const [form, edit] = useState<Grant>(),
@@ -247,14 +261,14 @@ function Access({ mark }: Mark) {
   const data = info.data;
   if (!data)
     return (
-      <p role="status">{info.error ? message(info.error) : "正在加载…"}</p>
+      <p role="status">{info.error ? message(info.error) : ui("正在加载…")}</p>
     );
   const { url, config } = mcpConnection(window.location.origin);
   function copy(text: string) {
     void navigator.clipboard
       .writeText(text)
-      .then(() => tip("已复制"))
-      .catch(() => tip("请手动复制", "error"));
+      .then(() => tip(ui("已复制")))
+      .catch(() => tip(ui("请手动复制"), "error"));
   }
   function change(g?: Grant) {
     if (!g) previousExpiry.current = undefined;
@@ -286,52 +300,52 @@ function Access({ mark }: Mark) {
         <section className="panel">
           <h2>
             <PlugZap />
-            <DeskText>远程 MCP 服务</DeskText>
+            <DeskText>{ui("远程 MCP 服务")}</DeskText>
             <label className="ml-auto">
               <SettingSwitch
                 checked={data.enabled}
-                aria-label="远程 MCP 服务"
+                aria-label={ui("远程 MCP 服务")}
                 onCheckedChange={(Enabled) => {
                   void run(() =>
                     api("/admin/mcp", { method: "PUT", body: { Enabled } }),
                   );
                 }}
               />
-              <DeskText>{data.enabled ? "已开启" : "已关闭"}</DeskText>
+              <DeskText>{data.enabled ? ui("已开启") : ui("已关闭")}</DeskText>
             </label>
           </h2>
           <div className="agent-row">
             <code title={url}>{url}</code>
             <button
-              title="复制地址"
-              aria-label="复制地址"
+              title={ui("复制地址")}
+              aria-label={ui("复制地址")}
               onClick={() => copy(url)}
             >
               <Copy size={15} />
             </button>
           </div>
           <details>
-            <summary>Codex 接入配置</summary>
+            <summary>{ui("Codex 接入配置")}</summary>
             <pre>{config}</pre>
             <button onClick={() => copy(config)}>
-              <DeskText>复制配置</DeskText>
+              <DeskText>{ui("复制配置")}</DeskText>
             </button>
-            <p>将令牌写入客户端环境变量，重启客户端后生效。</p>
+            <p>{ui("将令牌写入客户端环境变量，重启客户端后生效。")}</p>
           </details>
         </section>
         {token && (
           <section className="panel">
             <h2>
               <KeyRound />
-              请立即保存令牌
+              {ui("请立即保存令牌")}
             </h2>
-            <p>原文仅显示一次，关闭后无法再次查看。</p>
+            <p>{ui("原文仅显示一次，关闭后无法再次查看。")}</p>
             <code>{token}</code>
             <div className="agent-row">
               <button className="solid" onClick={() => copy(token)}>
-                复制令牌
+                {ui("复制令牌")}
               </button>
-              <button onClick={() => show("")}>已保存，隐藏</button>
+              <button onClick={() => show("")}>{ui("已保存，隐藏")}</button>
             </div>
           </section>
         )}
@@ -345,14 +359,14 @@ function Access({ mark }: Mark) {
           >
             <h2>
               <ShieldCheck />
-              {form.ID ? "编辑授权" : "新建令牌"}
+              {form.ID ? ui("编辑授权") : ui("新建令牌")}
             </h2>
             <label>
-              <DeskText>令牌名称</DeskText>
+              <DeskText>{ui("令牌名称")}</DeskText>
               <input
                 required
                 maxLength={40}
-                placeholder="例如 Codex 工作站"
+                placeholder={ui("例如 Codex 工作站")}
                 value={form.Name}
                 onChange={(e) => change({ ...form, Name: e.target.value })}
               />
@@ -371,13 +385,13 @@ function Access({ mark }: Mark) {
                     });
                   }}
                 />
-                <DeskText>无期限</DeskText>
+                <DeskText>{ui("无期限")}</DeskText>
               </label>
               {form.Expires === noExpiry ? (
-                <small>不会自动到期，可随时撤销或重新生成。</small>
+                <small>{ui("不会自动到期，可随时撤销或重新生成。")}</small>
               ) : (
                 <label>
-                  <DeskText>到期时间（UTC）</DeskText>
+                  <DeskText>{ui("到期时间（UTC）")}</DeskText>
                   <input
                     type="datetime-local"
                     required
@@ -397,9 +411,9 @@ function Access({ mark }: Mark) {
             </div>
             <div className="agent-row">
               {[
-                ["只读", "read"],
-                ["内容编辑", "read,write,media,summary"],
-                ["内容管理", data.scopes.join(",")],
+                [ui("只读"), "read"],
+                [ui("内容编辑"), "read,write,media,summary"],
+                [ui("内容管理"), data.scopes.join(",")],
               ].map(([name, Scopes]) => (
                 <button
                   type="button"
@@ -429,17 +443,17 @@ function Access({ mark }: Mark) {
                         })
                       }
                     />
-                    <DeskText>{labels[k]}</DeskText>
+                    <DeskText>{ui(labels[k])}</DeskText>
                   </label>
                 );
               })}
             </div>
             <div className="agent-row">
               <button type="button" onClick={() => change()}>
-                取消
+                {ui("取消")}
               </button>
               <button className="solid" disabled={!form.Scopes}>
-                {form.ID ? "保存授权" : "生成令牌"}
+                {form.ID ? ui("保存授权") : ui("生成令牌")}
               </button>
             </div>
           </form>
@@ -447,7 +461,7 @@ function Access({ mark }: Mark) {
           <section className="panel">
             <h2>
               <KeyRound />
-              <DeskText>访问令牌</DeskText>
+              <DeskText>{ui("访问令牌")}</DeskText>
               <button
                 disabled={!!token}
                 className="solid ml-auto"
@@ -461,48 +475,52 @@ function Access({ mark }: Mark) {
                   })
                 }
               >
-                <DeskText>新建令牌</DeskText>
+                <DeskText>{ui("新建令牌")}</DeskText>
               </button>
             </h2>
-            {!data.tokens.length && <p>暂无令牌。建议为每个客户端单独授权。</p>}
+            {!data.tokens.length && (
+              <p>{ui("暂无令牌。建议为每个客户端单独授权。")}</p>
+            )}
             {data.tokens.map((g) => (
               <div className="agent-item" key={g.ID}>
                 <strong>
                   <DeskText>{g.Name}</DeskText>
                 </strong>{" "}
-                <small>密钥 ID · {g.ID}</small>
+                <small>
+                  {ui("密钥 ID ·")} {g.ID}
+                </small>
                 <p>
                   <DeskText>
                     {g.Scopes.split(",")
-                      .map((k) => labels[k])
+                      .map((k) => ui(labels[k]))
                       .join(" · ")}
                   </DeskText>
                 </p>
                 <small>
                   <DeskText>
                     {g.Expires === noExpiry
-                      ? "无期限"
-                      : "到期 " + when(g.Expires)}{" "}
-                    · 最近使用 {when(g.LastUsed)}
+                      ? ui("无期限")
+                      : ui("到期") + " " + ui(when(g.Expires))}{" "}
+                    {ui("· 最近使用")} {ui(when(g.LastUsed))}
                   </DeskText>
                 </small>
                 <div className="agent-row">
                   <button disabled={!!token} onClick={() => change(g)}>
-                    <DeskText>编辑</DeskText>
+                    <DeskText>{ui("编辑")}</DeskText>
                   </button>
                   <button
                     disabled={!!token}
                     onClick={async () => {
-                      if (await ask("重新生成后原令牌立即失效，确定继续？"))
+                      if (await ask(ui("重新生成后原令牌立即失效，确定继续？")))
                         save(g, true);
                     }}
                   >
-                    <DeskText>重新生成</DeskText>
+                    <DeskText>{ui("重新生成")}</DeskText>
                   </button>
                   <button
                     className="text-destructive"
                     onClick={async () => {
-                      if (await ask("确定撤销这个访问令牌？"))
+                      if (await ask(ui("确定撤销这个访问令牌？")))
                         void run(() =>
                           api("/admin/mcp/tokens/" + g.ID, {
                             method: "DELETE",
@@ -510,7 +528,7 @@ function Access({ mark }: Mark) {
                         );
                     }}
                   >
-                    <DeskText>撤销</DeskText>
+                    <DeskText>{ui("撤销")}</DeskText>
                   </button>
                 </div>
               </div>
@@ -534,6 +552,8 @@ export function Summary({
   current: string;
   apply: (s: string) => void;
 }) {
+  const ui = useInterfaceText();
+
   const { data } = useData<Config>("/admin/ai/settings");
   const [preview, set] = useState<{
       text: string;
@@ -569,9 +589,9 @@ export function Summary({
       preview.current !== current);
   return (
     <div className="summary-ai">
-      <small>生成时将标题和正文前 32000 字发送给模型服务。</small>
+      <small>{ui("生成时将标题和正文前 32000 字发送给模型服务。")}</small>
       {preview && <p>{preview.text}</p>}
-      {stale && <small>文章内容已变化，请重新生成。</small>}
+      {stale && <small>{ui("文章内容已变化，请重新生成。")}</small>}
       <div className="agent-row">
         <button
           type="button"
@@ -579,7 +599,7 @@ export function Summary({
           onClick={generate}
         >
           <Sparkles size={15} />
-          {busy ? "生成中…" : preview ? "重新生成" : "AI 生成摘要"}
+          {busy ? ui("生成中…") : preview ? ui("重新生成") : ui("AI 生成摘要")}
         </button>
         {(busy || preview) && (
           <button
@@ -589,7 +609,7 @@ export function Summary({
               set(undefined);
             }}
           >
-            取消
+            {ui("取消")}
           </button>
         )}
         {preview && (
@@ -602,7 +622,7 @@ export function Summary({
               set(undefined);
             }}
           >
-            应用摘要
+            {ui("应用摘要")}
           </button>
         )}
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import translationMessages from "@/lib/i18n/translation.json";
 import { useAdminLocale, AdminLanguage } from "@/lib/i18n/admin";
 import { tip } from "@/components/ui/tips";
@@ -70,7 +72,10 @@ import { authMessages } from "@/lib/i18n/auth";
 import navigation from "@/lib/i18n/navigation.json";
 import { Languages } from "lucide-react";
 const Writer = dynamic(() => import("./writer").then((m) => m.Writer), {
-  loading: () => <p role="status">正在加载编辑器…</p>,
+  loading: function Loading() {
+    const ui = useInterfaceText();
+    return <p role="status">{ui("正在加载编辑器…")}</p>;
+  },
 });
 function menu(locale: Locale) {
   const labels = navigation[locale];
@@ -118,6 +123,8 @@ function Commands({
   show: OpenPreferences;
   nav: ReturnType<typeof menu>;
 }) {
+  const ui = useInterfaceText();
+
   const [open, set] = useState(false),
     [q, search] = useState("");
   const client = useQueryClient();
@@ -142,22 +149,22 @@ function Commands({
   return (
     <>
       <button
-        aria-label="搜索文章或页面"
+        aria-label={ui("搜索文章或页面")}
         className="command"
         onClick={() => set(true)}
       >
         <Search size={16} />
-        <span>搜索文章或页面</span>
+        <span>{ui("搜索文章或页面")}</span>
         <kbd>Ctrl K</kbd>
       </button>
       <Modal
         open={open}
-        title="快速访问"
-        description="按标题搜索文章，或跳转到管理页面。"
+        title={ui("快速访问")}
+        description={ui("按标题搜索文章，或跳转到管理页面。")}
         onClose={() => set(false)}
       >
         <input
-          placeholder="搜索…"
+          placeholder={ui("搜索…")}
           className="headline"
           value={q}
           onChange={(e) => search(e.target.value)}
@@ -207,6 +214,8 @@ export function Admin({
   initialLocale: Locale;
 }) {
   const [locale, setLocale] = useState(initialLocale);
+  const ui = useInterfaceText(locale);
+
   const [syncing, sync] = useState(false);
   const labels = navigation[locale];
   const sections: Record<string, string> = {
@@ -247,13 +256,13 @@ export function Admin({
   const key = direct ? "" : section;
   const title =
     section === "calls" && id === "mcp"
-      ? "MCP 调用记录"
+      ? ui("MCP 调用记录")
       : section === "pages" && id
-        ? "编辑页面"
+        ? ui("编辑页面")
         : section === "posts" && id
           ? id === "new"
-            ? "写文章"
-            : "编辑文章"
+            ? ui("写文章")
+            : ui("编辑文章")
           : nav.find((n) => n[0] === key)?.[1];
   useEffect(() => {
     const expire = () =>
@@ -270,7 +279,7 @@ export function Admin({
       tip(message(e), "error");
     }
   }
-  const username = session.data?.username || "站主";
+  const username = session.data?.username || ui("站主");
   const publicUser = usePublicProfile(session.data?.username).data;
   const portrait = (
     <Avatar
@@ -322,8 +331,10 @@ export function Admin({
       <aside>{sidebar}</aside>
       <Sheet open={open} onOpenChange={set}>
         <SheetContent side="left" className="w-64">
-          <SheetTitle className="sr-only">后台导航</SheetTitle>
-          <SheetDescription className="sr-only">管理页面</SheetDescription>
+          <SheetTitle className="sr-only">{ui("后台导航")}</SheetTitle>
+          <SheetDescription className="sr-only">
+            {ui("管理页面")}
+          </SheetDescription>
           {sidebar}
         </SheetContent>
       </Sheet>
@@ -383,13 +394,13 @@ export function Admin({
               <AccountDrawer>
                 <button
                   type="button"
-                  aria-label={"个人中心 · " + username}
+                  aria-label={ui("个人中心 ·") + " " + username}
                   className="account-portrait"
                 >
                   {portrait}
                 </button>
               </AccountDrawer>
-              <button title="退出登录" onClick={logout}>
+              <button title={ui("退出登录")} onClick={logout}>
                 <LogOut size={17} />
               </button>
             </header>
@@ -466,6 +477,8 @@ export function Admin({
 }
 type MarkChanged = (changed: boolean) => void;
 function PreferencesPage({ page }: { page: "settings" | "ai" | "mcp" }) {
+  const ui = useInterfaceText();
+
   const guard = useGuard();
   useEffect(() => () => guard.setDirty(false), [guard]);
   const site = page === "settings";
@@ -476,19 +489,19 @@ function PreferencesPage({ page }: { page: "settings" | "ai" | "mcp" }) {
           site ? (
             <>
               <SettingsIcon />
-              站点设置
+              {ui("站点设置")}
             </>
           ) : (
             <>
               <Sparkles />
-              AI 与 MCP
+              {ui("AI 与 MCP")}
             </>
           )
         }
         description={
           site
-            ? "管理站点信息、外观、搜索展示与用户接入"
-            : "配置模型服务、站内 AI 功能与远程工具权限"
+            ? ui("管理站点信息、外观、搜索展示与用户接入")
+            : ui("配置模型服务、站内 AI 功能与远程工具权限")
         }
       >
         {!site && (
@@ -497,7 +510,7 @@ function PreferencesPage({ page }: { page: "settings" | "ai" | "mcp" }) {
             href={page === "mcp" ? "/admin/calls/mcp" : "/admin/calls"}
           >
             <DeskText>
-              {page === "mcp" ? "查看 MCP 调用记录" : "查看调用详情"}
+              {page === "mcp" ? ui("查看 MCP 调用记录") : ui("查看调用详情")}
             </DeskText>
             <ArrowUpRight size={16} />
           </Link>
@@ -507,14 +520,16 @@ function PreferencesPage({ page }: { page: "settings" | "ai" | "mcp" }) {
         <SettingsPage mark={(dirty) => guard.setDirty(dirty)} />
       ) : (
         <>
-          <nav aria-label="AI 与 MCP" className="flex flex-wrap gap-2">
+          <nav aria-label={ui("AI 与 MCP")} className="flex flex-wrap gap-2">
             {(["ai", "mcp"] as const).map((tab) => (
               <Button key={tab} asChild variant="ghost">
                 <Link
                   href={tab === "ai" ? "/admin/ai" : "/admin/ai/mcp"}
                   aria-current={page === tab ? "page" : undefined}
                 >
-                  <DeskText>{tab === "ai" ? "AI 设置" : "MCP 接入"}</DeskText>
+                  <DeskText>
+                    {tab === "ai" ? ui("AI 设置") : ui("MCP 接入")}
+                  </DeskText>
                 </Link>
               </Button>
             ))}
@@ -534,6 +549,8 @@ function PreferencesDrawer({
   close: () => void;
   restore: () => void;
 }) {
+  const ui = useInterfaceText();
+
   const version = page === "updates" || page === "license";
   const [dirty, mark] = useState(false);
   const motion = useDeskMotion();
@@ -544,7 +561,7 @@ function PreferencesDrawer({
     return () => guard.setDirty(false, "preferences");
   }, [dirty, guard, version]);
   async function dismiss() {
-    if (dirty && !(await ask("有未保存的设置，确定放弃修改吗？"))) return;
+    if (dirty && !(await ask(ui("有未保存的设置，确定放弃修改吗？")))) return;
     close();
   }
   return (
@@ -565,11 +582,13 @@ function PreferencesDrawer({
         }}
       >
         <header>
-          <SheetTitle>{version ? admin.updates.title : "全站布局"}</SheetTitle>
+          <SheetTitle>
+            {version ? admin.updates.title : ui("全站布局")}
+          </SheetTitle>
           <SheetDescription>
             {version
               ? admin.updates.description
-              : "调整首页动效、栏目、页面链接与展示顺序"}
+              : ui("调整首页动效、栏目、页面链接与展示顺序")}
           </SheetDescription>
         </header>
         {version ? (
@@ -588,8 +607,10 @@ type SettingsControls = {
   dismiss?: () => void;
 };
 function SettingsPage(props: SettingsControls) {
+  const ui = useInterfaceText();
+
   const site = useData<Site>("/admin/site");
-  if (!site.data) return site.error ? message(site.error) : "加载中…";
+  if (!site.data) return site.error ? message(site.error) : ui("加载中…");
   return <Settings {...props} site={site.data} />;
 }
 function Settings({
@@ -598,6 +619,8 @@ function Settings({
   dismiss,
   layout,
 }: SettingsControls & { site: Site }) {
+  const ui = useInterfaceText();
+
   const pages = useData<PageSummary[]>("/blog/pages", !!layout);
   const language = useAdminLocale();
   const [tab, set] = useState(
@@ -621,28 +644,28 @@ function Settings({
   }
   const groups = [
     [
-      ["title", "站点名称"],
-      ["description", "首页简介"],
-      ["announcement", "公告"],
-      ["slogan", "首页标语"],
-      ["subtitle", "副标题"],
-      ["founded_on", "建站日期"],
+      ["title", ui("站点名称")],
+      ["description", ui("首页简介")],
+      ["announcement", ui("公告")],
+      ["slogan", ui("首页标语")],
+      ["subtitle", ui("副标题")],
+      ["founded_on", ui("建站日期")],
     ],
     [
-      ["nickname", "昵称"],
-      ["bio", "简介"],
+      ["nickname", ui("昵称")],
+      ["bio", ui("简介")],
       ["github", "GitHub"],
-      ["website", "个人网站"],
+      ["website", ui("个人网站")],
     ],
     [],
     [
-      ["seo_title", "SEO 标题"],
-      ["seo_description", "SEO 描述"],
+      ["seo_title", ui("SEO 标题")],
+      ["seo_description", ui("SEO 描述")],
     ],
     [
-      ["icp_number", "ICP 备案号"],
-      ["police_number", "公安备案号"],
-      ["copyright", "版权声明"],
+      ["icp_number", ui("ICP 备案号")],
+      ["police_number", ui("公安备案号")],
+      ["copyright", ui("版权声明")],
     ],
     [],
     [],
@@ -652,23 +675,23 @@ function Settings({
   return (
     <>
       <nav
-        aria-label={layout ? "全站布局" : "站点设置"}
+        aria-label={layout ? ui("全站布局") : ui("站点设置")}
         className={layout ? "bar" : "flex flex-wrap gap-2"}
       >
         {(layout ? [6, 11, 12, 4, 5] : [0, 1, 2, 13, 3, 7, 8, 9, 10]).map(
           (i) => {
             const label = [
-              "基本信息",
-              "站主资料",
-              "外观",
-              "SEO 优化",
+              ui("基本信息"),
+              ui("站主资料"),
+              ui("外观"),
+              ui("SEO 优化"),
               layoutTabs.footer,
               layoutTabs.social,
               layoutTabs.navigation,
-              "GEO 优化",
-              "访问统计",
-              "邮件服务",
-              "登录与注册",
+              ui("GEO 优化"),
+              ui("访问统计"),
+              ui("邮件服务"),
+              ui("登录与注册"),
               layoutTabs.sidebar,
               layoutTabs.motion,
               translationMessages[language].languages,
@@ -680,7 +703,8 @@ function Settings({
                 aria-pressed={tab === i}
                 onClick={async () => {
                   if (tab === i) return;
-                  if (accessDirty && !(await ask("放弃未保存的配置？"))) return;
+                  if (accessDirty && !(await ask(ui("放弃未保存的配置？"))))
+                    return;
                   if (layout) {
                     layoutArea.current?.scrollTo(0, 0);
                     layoutArea.current
@@ -828,7 +852,9 @@ function Settings({
                   {i === 0 && (
                     <>
                       <small>
-                        建站日期留空时按最早公开文章计算，首日计 1 天（UTC）。
+                        {ui(
+                          "建站日期留空时按最早公开文章计算，首日计 1 天（UTC）。",
+                        )}
                       </small>
                       <label>
                         <SettingSwitch
@@ -836,7 +862,7 @@ function Settings({
                           checked={v.closed}
                           onCheckedChange={(on) => change({ closed: on })}
                         />{" "}
-                        <DeskText>关闭全站评论</DeskText>
+                        <DeskText>{ui("关闭全站评论")}</DeskText>
                       </label>
                       <label>
                         <SettingSwitch
@@ -845,10 +871,10 @@ function Settings({
                             change({ registration_closed: !on })
                           }
                         />{" "}
-                        <DeskText>允许用户注册</DeskText>
+                        <DeskText>{ui("允许用户注册")}</DeskText>
                       </label>
                       <Link className="action-link" href="/admin/categories">
-                        <DeskText>配置首页推荐分类 ↗</DeskText>
+                        <DeskText>{ui("配置首页推荐分类 ↗")}</DeskText>
                       </Link>
                     </>
                   )}
@@ -856,7 +882,7 @@ function Settings({
                     <ImageField
                       set={(avatar) => change({ avatar })}
                       name="avatar"
-                      title="站主头像"
+                      title={ui("站主头像")}
                       value={v.avatar}
                     />
                   )}
@@ -864,7 +890,7 @@ function Settings({
                     <>
                       <div>
                         <label htmlFor="site-brand">
-                          <DeskText>主题色</DeskText>
+                          <DeskText>{ui("主题色")}</DeskText>
                         </label>
                         <div className="brand-control">
                           <input
@@ -888,12 +914,12 @@ function Settings({
                             }
                           >
                             <RotateCcw size={14} />
-                            <DeskText>重置为默认色</DeskText>
+                            <DeskText>{ui("重置为默认色")}</DeskText>
                           </button>
                         </div>
                       </div>
                       <label>
-                        <DeskText>显示模式</DeskText>
+                        <DeskText>{ui("显示模式")}</DeskText>
                         <select
                           name="theme"
                           value={v.theme}
@@ -901,9 +927,9 @@ function Settings({
                             change({ theme: e.target.value as Site["theme"] })
                           }
                         >
-                          <option value="system">跟随系统</option>
-                          <option value="light">浅色</option>
-                          <option value="dark">深色</option>
+                          <option value="system">{ui("跟随系统")}</option>
+                          <option value="light">{ui("浅色")}</option>
+                          <option value="dark">{ui("深色")}</option>
                         </select>
                       </label>
                       <DeskMotionSetting />
@@ -917,7 +943,7 @@ function Settings({
                         set={(icon) => change({ icon })}
                         name="icon"
                         value={v.icon}
-                        title="站点图标"
+                        title={ui("站点图标")}
                       />
                       <ImageField
                         set={(home_background_asset_id) =>
@@ -925,10 +951,12 @@ function Settings({
                         }
                         name="home_background_asset_id"
                         value={v.home_background_asset_id ?? ""}
-                        title="首页背景图"
+                        title={ui("首页背景图")}
                       />
                       <small>
-                        移除图片可恢复默认山谷图。已发布的自定义首页大屏优先显示。
+                        {ui(
+                          "移除图片可恢复默认山谷图。已发布的自定义首页大屏优先显示。",
+                        )}
                       </small>
                     </>
                   )}
@@ -947,17 +975,21 @@ function Settings({
                         }
                         name="share_image_asset_id"
                         value={v.share_image_asset_id}
-                        title="分享图片"
+                        title={ui("分享图片")}
                       />
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                        分享网站链接时，支持链接预览的平台会读取这张默认配图。文章优先使用自己的封面，没有封面时使用这张图。
+                        {ui(
+                          "分享网站链接时，支持链接预览的平台会读取这张默认配图。文章优先使用自己的封面，没有封面时使用这张图。",
+                        )}
                       </p>
                     </div>
                   )}
                   {i === 4 && (
                     <>
                       <small>
-                        填写完整备案号后，页脚会显示对应的查询链接。备案号留空可隐藏，版权声明留空时自动显示年份和站点名称。
+                        {ui(
+                          "填写完整备案号后，页脚会显示对应的查询链接。备案号留空可隐藏，版权声明留空时自动显示年份和站点名称。",
+                        )}
                       </small>
                       <FooterEditor
                         pages={pages.data ?? []}
@@ -1000,7 +1032,7 @@ function Settings({
                   checked={v.home_animations ?? true}
                   onCheckedChange={(on) => change({ home_animations: on })}
                 />
-                <DeskText>首页动效</DeskText>
+                <DeskText>{ui("首页动效")}</DeskText>
               </label>
               {(v.home_animations ?? true) ? (
                 <MotionSettings
@@ -1009,7 +1041,7 @@ function Settings({
                 />
               ) : (
                 <small>
-                  关闭后仍可上下翻页，重新开启时沿用原来的动效设置。
+                  {ui("关闭后仍可上下翻页，重新开启时沿用原来的动效设置。")}
                 </small>
               )}
             </fieldset>
@@ -1038,25 +1070,25 @@ function Settings({
       >
         {draft && site.version !== v.version ? (
           <p role="alert">
-            站点设置已在其他页面更新。请保留修改内容后重新打开设置。
+            {ui("站点设置已在其他页面更新。请保留修改内容后重新打开设置。")}
           </p>
         ) : null}
         {dismiss ? (
           <button disabled={busy} onClick={dismiss}>
-            取消
+            {ui("取消")}
           </button>
         ) : (
           <Button
             variant="outline"
             disabled={busy || !draft}
             onClick={async () => {
-              if (await ask("确定放弃未保存的站点设置吗？")) {
+              if (await ask(ui("确定放弃未保存的站点设置吗？"))) {
                 update(null);
                 mark(false);
               }
             }}
           >
-            <DeskText>放弃修改</DeskText>
+            <DeskText>{ui("放弃修改")}</DeskText>
           </Button>
         )}
         <button
@@ -1064,7 +1096,7 @@ function Settings({
           form="site-settings"
           disabled={busy || v.version !== site.version}
         >
-          <DeskText>{busy ? "保存中…" : "保存设置"}</DeskText>
+          <DeskText>{busy ? ui("保存中…") : ui("保存设置")}</DeskText>
         </button>
       </footer>
     </>
@@ -1079,6 +1111,8 @@ function SitePreview({
   tab: number;
   pages: PageSummary[];
 }) {
+  const ui = useInterfaceText();
+
   const title = site.seo_title || site.title;
   const brand = {
     background: site.brand_color,
@@ -1097,7 +1131,7 @@ function SitePreview({
     return (
       <section className="panel self-start site-preview">
         <h2>
-          <DeskText>页脚预览</DeskText>
+          <DeskText>{ui("页脚预览")}</DeskText>
         </h2>
         <SiteFooter
           site={site}
@@ -1115,7 +1149,7 @@ function SitePreview({
     return (
       <section className="panel self-start site-preview">
         <h2>
-          <DeskText>顶部导航预览</DeskText>
+          <DeskText>{ui("顶部导航预览")}</DeskText>
         </h2>
         <SiteNavigation links={site.navigation ?? []} current="" preview />
       </section>
@@ -1130,7 +1164,7 @@ function SitePreview({
           hidden={site.discovery?.no_index}
         />
         <h2>
-          <DeskText>分享卡片预览</DeskText>
+          <DeskText>{ui("分享卡片预览")}</DeskText>
         </h2>
         <div className="share-card">
           {site.share_image_asset_id && (
@@ -1138,7 +1172,7 @@ function SitePreview({
               width={600}
               height={315}
               src={file(site.share_image_asset_id)}
-              alt="分享图片预览"
+              alt={ui("分享图片预览")}
             />
           )}
           <div className="grid gap-1 p-4">
@@ -1148,13 +1182,13 @@ function SitePreview({
             </p>
           </div>
         </div>
-        <small>以首页为例，实际排版和裁切由分享平台决定。</small>
+        <small>{ui("以首页为例，实际排版和裁切由分享平台决定。")}</small>
       </section>
     );
   return (
     <section className="panel self-start site-preview">
       <h2>
-        <DeskText>{tab === 2 ? "外观预览" : "展示预览"}</DeskText>
+        <DeskText>{tab === 2 ? ui("外观预览") : ui("展示预览")}</DeskText>
       </h2>
       {tab === 2 && (
         <div className="browser-preview">
@@ -1164,7 +1198,7 @@ function SitePreview({
                 src={file(site.icon)}
                 width={16}
                 height={16}
-                alt="浏览器标签页图标"
+                alt={ui("浏览器标签页图标")}
               />
             ) : (
               <CoreMark size={16} style={brand} />
@@ -1178,7 +1212,7 @@ function SitePreview({
                 width={34}
                 height={34}
                 src={file(site.logo_asset_id)}
-                alt="页头 Logo"
+                alt={ui("页头 Logo")}
               />
             ) : (
               <CoreMark style={brand} />
@@ -1192,7 +1226,7 @@ function SitePreview({
         <p>{site.subtitle || site.description}</p>
       </div>
       {tab === 2 ? (
-        <small>上方依次预览浏览器标签页、博客页头和主题色。</small>
+        <small>{ui("上方依次预览浏览器标签页、博客页头和主题色。")}</small>
       ) : (
         <div>
           <b>{site.nickname || site.title}</b>

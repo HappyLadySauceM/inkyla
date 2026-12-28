@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
@@ -72,26 +74,38 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 const MarkdownEditor = dynamic(() => import("./markdown-editor"), {
-  loading: () => <p role="status">正在加载源码编辑器…</p>,
+  loading: function Loading() {
+    const ui = useInterfaceText();
+    return <p role="status">{ui("正在加载源码编辑器…")}</p>;
+  },
 });
 const BlockEditor = dynamic(() => import("./block-editor"), {
   ssr: false,
-  loading: () => (
-    <p className="text-sm text-muted-foreground py-5">正在准备块编辑器…</p>
-  ),
+  loading: function Loading() {
+    const ui = useInterfaceText();
+    return (
+      <p className="text-sm text-muted-foreground py-5">
+        {ui("正在准备块编辑器…")}
+      </p>
+    );
+  },
 });
 const root = "/admin/articles";
 export function Writer({ id }: { id: string }) {
+  const ui = useInterfaceText();
+
   const post = useQuery({
     queryKey: ["article", id],
     enabled: id !== "new",
     queryFn: () => api<Article>(root + "/" + id),
   });
   if (id !== "new" && !post.data)
-    return post.error ? message(post.error) : "加载中…";
+    return post.error ? message(post.error) : ui("加载中…");
   return <Editor key={id} initial={post.data} />;
 }
 function Editor({ initial }: { initial?: Article }) {
+  const ui = useInterfaceText();
+
   const motion = useDeskMotion();
   const [vaultOpen, vault] = useState(false);
   useEffect(() => {
@@ -157,7 +171,7 @@ function Editor({ initial }: { initial?: Article }) {
     async (publish = false, autosave = false) => {
       if (lock.current || uploads) return;
       if (!value.title.trim()) {
-        tip("请填写文章标题", "error");
+        tip(ui("请填写文章标题"), "error");
         return;
       }
       lock.current = true;
@@ -178,7 +192,7 @@ function Editor({ initial }: { initial?: Article }) {
           try {
             sessionStorage.removeItem("note-recovery-" + (post?.id || "new"));
           } catch {
-            console.warn("浏览器草稿存储不可用");
+            console.warn("Browser draft storage unavailable");
           }
           const snapshot = { ...value, slug };
           if (!post)
@@ -200,7 +214,7 @@ function Editor({ initial }: { initial?: Article }) {
           setPost({ ...a, autosave: false, published_revision: a.revision });
         }
         notify(publish ? "已发布" : "已保存");
-        if (!autosave) tip(publish ? "发布成功" : "草稿保存成功");
+        if (!autosave) tip(publish ? ui("发布成功") : ui("草稿保存成功"));
         void client.invalidateQueries({ queryKey: ["history", a.id] });
       } catch (e) {
         notify("保存失败");
@@ -216,7 +230,7 @@ function Editor({ initial }: { initial?: Article }) {
         wait(false);
       }
     },
-    [post, value, dirty, client, uploads],
+    [post, value, dirty, client, uploads, ui],
   );
   useEffect(() => {
     if (
@@ -260,7 +274,7 @@ function Editor({ initial }: { initial?: Article }) {
           requestAnimationFrame(() => recovery(v.value));
       }
     } catch {
-      console.warn("浏览器草稿存储不可用");
+      console.warn("Browser draft storage unavailable");
     }
   }, [initial?.id, initial?.revision]);
   useEffect(() => {
@@ -273,7 +287,7 @@ function Editor({ initial }: { initial?: Article }) {
       else if (!recover && post?.id !== initial?.id)
         sessionStorage.removeItem(cache);
     } catch {
-      console.warn("浏览器草稿存储不可用");
+      console.warn("Browser draft storage unavailable");
     }
   }, [dirty, value, cache, post, initial, recover]);
   const download = async (n: Note, bundle: boolean) => {
@@ -321,12 +335,12 @@ function Editor({ initial }: { initial?: Article }) {
         ).map(([title, Icon]) => (
           <button
             key={title}
-            title={title}
+            title={ui(title)}
             aria-pressed={tab === title}
             onClick={() => choose(title)}
           >
             <Icon size={17} />
-            {title}
+            {ui(title)}
           </button>
         ))}
       </div>
@@ -359,13 +373,13 @@ function Editor({ initial }: { initial?: Article }) {
     <>
       {(
         [
-          ["标题", Heading2, "## ", ""],
-          ["加粗", Bold, "**", "**"],
-          ["斜体", Italic, "*", "*"],
-          ["链接", Link2, "[", "](https://)"],
-          ["列表", List, "- ", ""],
-          ["引用", Quote, "> ", ""],
-          ["代码", Code, "```\n", "\n```"],
+          [ui("标题"), Heading2, "## ", ""],
+          [ui("加粗"), Bold, "**", "**"],
+          [ui("斜体"), Italic, "*", "*"],
+          [ui("链接"), Link2, "[", "](https://)"],
+          [ui("列表"), List, "- ", ""],
+          [ui("引用"), Quote, "> ", ""],
+          [ui("代码"), Code, "```\n", "\n```"],
         ] as const
       ).map(([label, Icon, before, after]) => (
         <button
@@ -377,7 +391,7 @@ function Editor({ initial }: { initial?: Article }) {
           <Icon size={16} />
         </button>
       ))}
-      <button title="插入媒体" onClick={() => pick("file")}>
+      <button title={ui("插入媒体")} onClick={() => pick("file")}>
         <ImagePlus size={17} />
       </button>
     </>
@@ -391,30 +405,30 @@ function Editor({ initial }: { initial?: Article }) {
       }
     >
       <header className="note-top">
-        <Link href="/admin/posts" title="全部文章">
+        <Link href="/admin/posts" title={ui("全部文章")}>
           <ArrowLeft size={17} />
         </Link>
-        <span className="note-name">{value.title || "新文章"}</span>
-        <small role="status" aria-label="保存状态">
+        <span className="note-name">{value.title || ui("新文章")}</span>
+        <small role="status" aria-label={ui("保存状态")}>
           {busy
-            ? "处理中…"
+            ? ui("处理中…")
             : dirty && !hint
-              ? "未保存"
+              ? ui("未保存")
               : post?.autosave && (!hint || hint === "已保存")
-                ? "已自动保存"
-                : hint || "已保存"}
+                ? ui("已自动保存")
+                : ui(hint || "已保存")}
         </small>
         {hint && hint !== "已保存" && hint !== "已发布" && (
-          <button onClick={() => save()}>重试</button>
+          <button onClick={() => save()}>{ui("重试")}</button>
         )}
         <button
           onClick={() => expand(!focus)}
-          title={focus ? "退出专注" : "专注"}
+          title={focus ? ui("退出专注") : ui("专注")}
         >
           <Maximize size={16} />
         </button>
         <details className="note-menu">
-          <summary title="导入和导出">
+          <summary title={ui("导入和导出")}>
             <Ellipsis size={18} />
           </summary>
           <div
@@ -424,36 +438,36 @@ function Editor({ initial }: { initial?: Article }) {
           >
             <button
               disabled={dirty || busy}
-              title={dirty ? "请先保存当前草稿" : undefined}
+              title={dirty ? ui("请先保存当前草稿") : undefined}
               onClick={() => importing(true)}
             >
-              导入 Obsidian 笔记
+              {ui("导入 Obsidian 笔记")}
             </button>
             <button onClick={() => download(value, false)}>
-              导出 Markdown
+              {ui("导出 Markdown")}
             </button>
             <button onClick={() => download(value, true)}>
-              导出 ZIP（含附件）
+              {ui("导出 ZIP（含附件）")}
             </button>
             <button
               disabled={dirty || busy || posts.isPending}
               onClick={() => vault(true)}
             >
-              Obsidian 笔记库
+              {ui("Obsidian 笔记库")}
             </button>
             <button onClick={() => width(!wide)}>
-              {wide ? "标准宽度" : "宽幅写作"}
+              {wide ? ui("标准宽度") : ui("宽幅写作")}
             </button>
           </div>
         </details>
         <button disabled={busy} onClick={() => save()}>
-          <DeskText>保存草稿</DeskText>
+          <DeskText>{ui("保存草稿")}</DeskText>
         </button>
         <button className="solid" disabled={busy} onClick={() => save(true)}>
-          <DeskText>发布文章</DeskText>
+          <DeskText>{ui("发布文章")}</DeskText>
         </button>
         <button
-          title="切换右侧栏"
+          title={ui("切换右侧栏")}
           onClick={() =>
             matchMedia("(max-width:1000px)").matches ? sheet(true) : rail(!side)
           }
@@ -466,7 +480,7 @@ function Editor({ initial }: { initial?: Article }) {
           <div className="paper">
             {recover && (
               <div className="bar">
-                存在未保存的本地草稿
+                {ui("存在未保存的本地草稿")}
                 <button
                   onClick={() => {
                     reset((n) => n + 1);
@@ -474,7 +488,7 @@ function Editor({ initial }: { initial?: Article }) {
                     recovery(undefined);
                   }}
                 >
-                  恢复
+                  {ui("恢复")}
                 </button>
                 <button
                   onClick={() => {
@@ -482,7 +496,7 @@ function Editor({ initial }: { initial?: Article }) {
                     recovery(undefined);
                   }}
                 >
-                  忽略
+                  {ui("忽略")}
                 </button>
               </div>
             )}
@@ -509,7 +523,7 @@ function Editor({ initial }: { initial?: Article }) {
                   href={"/api/v1/admin/files/" + value.cover + "/bytes"}
                   target="_blank"
                   rel="noopener"
-                  aria-label="查看封面"
+                  aria-label={ui("查看封面")}
                   className="block cursor-zoom-in"
                 >
                   <MediaImage
@@ -518,17 +532,21 @@ function Editor({ initial }: { initial?: Article }) {
                     src={"/api/v1/admin/files/" + value.cover + "/bytes"}
                     width={1050}
                     height={270}
-                    alt="文章封面"
+                    alt={ui("文章封面")}
                     style={{ objectPosition: value.cover_position || "center" }}
                   />
                 </a>
               ) : (
-                <small className="cover-tip">拖放或粘贴图片到这里</small>
+                <small className="cover-tip">
+                  {ui("拖放或粘贴图片到这里")}
+                </small>
               )}
               <Popover.Root>
                 <Popover.Trigger className="cover-trigger" disabled={busy}>
                   {value.cover ? <Pencil size={15} /> : <ImagePlus size={16} />}
-                  <DeskText>{value.cover ? "编辑封面" : "添加封面"}</DeskText>
+                  <DeskText>
+                    {value.cover ? ui("编辑封面") : ui("添加封面")}
+                  </DeskText>
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Content
@@ -536,27 +554,27 @@ function Editor({ initial }: { initial?: Article }) {
                     align={value.cover ? "end" : "start"}
                     sideOffset={7}
                     collisionPadding={12}
-                    aria-label="封面设置"
+                    aria-label={ui("封面设置")}
                   >
                     <Popover.Close onClick={() => pick("cover")}>
                       <ImagePlus size={16} />
-                      从媒体库选择
+                      {ui("从媒体库选择")}
                     </Popover.Close>
                     <Popover.Close
                       onClick={() => openUpload({ files: [], cover: true })}
                     >
                       <Upload size={16} />
-                      上传本地图片
+                      {ui("上传本地图片")}
                     </Popover.Close>
                     {value.cover && (
                       <>
-                        <div role="group" aria-label="封面裁切位置">
-                          <span>裁切位置</span>
+                        <div role="group" aria-label={ui("封面裁切位置")}>
+                          <span>{ui("裁切位置")}</span>
                           <div>
                             {[
-                              ["top", "顶部"],
-                              ["", "居中"],
-                              ["bottom", "底部"],
+                              ["top", ui("顶部")],
+                              ["", ui("居中")],
+                              ["bottom", ui("底部")],
                             ].map(([pos, name]) => (
                               <button
                                 key={pos}
@@ -577,7 +595,7 @@ function Editor({ initial }: { initial?: Article }) {
                           }
                         >
                           <Trash2 size={16} />
-                          移除封面
+                          {ui("移除封面")}
                         </Popover.Close>
                       </>
                     )}
@@ -588,8 +606,8 @@ function Editor({ initial }: { initial?: Article }) {
             <textarea
               rows={1}
               className="note-title"
-              aria-label="文章标题"
-              placeholder="文章标题"
+              aria-label={ui("文章标题")}
+              placeholder={ui("文章标题")}
               maxLength={200}
               value={value.title}
               onChange={(e) =>
@@ -599,16 +617,16 @@ function Editor({ initial }: { initial?: Article }) {
             <Sheet>
               <SheetTrigger className="property-switch">
                 <SlidersHorizontal size={15} />
-                <DeskText>文章属性</DeskText>
+                <DeskText>{ui("文章属性")}</DeskText>
               </SheetTrigger>
               <SheetContent
                 {...motion}
                 className="preferences article-settings"
               >
                 <header>
-                  <SheetTitle>文章属性</SheetTitle>
+                  <SheetTitle>{ui("文章属性")}</SheetTitle>
                   <SheetDescription>
-                    修改会同步到当前草稿，发布后对读者生效。
+                    {ui("修改会同步到当前草稿，发布后对读者生效。")}
                   </SheetDescription>
                 </header>
                 <div className="sheet-scroll">
@@ -616,14 +634,14 @@ function Editor({ initial }: { initial?: Article }) {
                     <label>
                       <span>
                         <Folder size={15} />
-                        <DeskText>分类</DeskText>
+                        <DeskText>{ui("分类")}</DeskText>
                       </span>
                       <select
-                        aria-label="分类"
+                        aria-label={ui("分类")}
                         value={value.category}
                         onChange={(e) => change({ category: e.target.value })}
                       >
-                        <option value="">未分类</option>
+                        <option value="">{ui("未分类")}</option>
                         {terms.data
                           ?.filter((t) => t.kind === "categories")
                           .map((t) => (
@@ -636,7 +654,7 @@ function Editor({ initial }: { initial?: Article }) {
                     <div className="tag-property">
                       <span>
                         <Tags size={15} />
-                        <DeskText>标签</DeskText>
+                        <DeskText>{ui("标签")}</DeskText>
                       </span>
                       <div>
                         {value.tags.map((key) => {
@@ -655,10 +673,10 @@ function Editor({ initial }: { initial?: Article }) {
                           );
                         })}
                         <details className="note-menu">
-                          <summary>＋ 添加标签</summary>
+                          <summary>{ui("＋ 添加标签")}</summary>
                           <div>
                             <input
-                              placeholder="搜索或新建标签"
+                              placeholder={ui("搜索或新建标签")}
                               maxLength={40}
                               value={filter}
                               onChange={(e) => search(e.target.value)}
@@ -701,7 +719,8 @@ function Editor({ initial }: { initial?: Article }) {
                                     }
                                   }}
                                 >
-                                  创建「{filter}」
+                                  {ui("创建「")}
+                                  {filter}」
                                 </button>
                               )}
                           </div>
@@ -711,10 +730,10 @@ function Editor({ initial }: { initial?: Article }) {
                     <label>
                       <span>
                         <AlignLeft size={15} />
-                        <DeskText>摘要</DeskText>
+                        <DeskText>{ui("摘要")}</DeskText>
                       </span>
                       <textarea
-                        placeholder="为读者写一段简短介绍…"
+                        placeholder={ui("为读者写一段简短介绍…")}
                         rows={2}
                         maxLength={500}
                         value={value.summary}
@@ -732,32 +751,35 @@ function Editor({ initial }: { initial?: Article }) {
                     <ArticleSearch value={value} change={change} />
                     <div className="extras">
                       <label>
-                        <DeskText>永久链接</DeskText>
+                        <DeskText>{ui("永久链接")}</DeskText>
                         <input
                           value={value.slug}
-                          placeholder="自动生成"
+                          placeholder={ui("自动生成")}
                           onChange={(e) => change({ slug: e.target.value })}
                         />
                       </label>
                       <label>
-                        <DeskText>精选顺序</DeskText>
+                        <DeskText>{ui("精选顺序")}</DeskText>
                         <select
                           value={value.featured}
                           onChange={(e) =>
                             change({ featured: +e.target.value })
                           }
                         >
-                          {["不精选", "第一位", "第二位", "第三位"].map(
-                            (t, i) => (
-                              <option key={i} value={i}>
-                                {t}
-                              </option>
-                            ),
-                          )}
+                          {[
+                            ui("不精选"),
+                            ui("第一位"),
+                            ui("第二位"),
+                            ui("第三位"),
+                          ].map((t, i) => (
+                            <option key={i} value={i}>
+                              {t}
+                            </option>
+                          ))}
                         </select>
                       </label>
                       <label>
-                        <DeskText>关闭评论</DeskText>
+                        <DeskText>{ui("关闭评论")}</DeskText>
                         <SettingSwitch
                           checked={value.closed}
                           onCheckedChange={(on) => change({ closed: on })}
@@ -775,23 +797,27 @@ function Editor({ initial }: { initial?: Article }) {
                           editMeta(true);
                         }}
                       >
-                        <DeskText>编辑自定义属性</DeskText>
+                        <DeskText>{ui("编辑自定义属性")}</DeskText>
                       </button>
                     </div>
                   </div>
                 </div>
                 <footer>
-                  <SheetClose className="solid">完成</SheetClose>
+                  <SheetClose className="solid">{ui("完成")}</SheetClose>
                 </footer>
               </SheetContent>
             </Sheet>
             <div className="note-format">
-              <div className="mode-switch" role="group" aria-label="编辑模式">
+              <div
+                className="mode-switch"
+                role="group"
+                aria-label={ui("编辑模式")}
+              >
                 {(
                   [
-                    ["blocks", "块编辑", Blocks],
-                    ["edit", "Markdown 源码", FileCode2],
-                    ["preview", "阅读模式", BookOpen],
+                    ["blocks", ui("块编辑"), Blocks],
+                    ["edit", ui("Markdown 源码"), FileCode2],
+                    ["preview", ui("阅读模式"), BookOpen],
                   ] as const
                 ).map(([key, label, Icon]) => (
                   <button
@@ -804,10 +830,10 @@ function Editor({ initial }: { initial?: Article }) {
                     <Icon size={15} />
                     <DeskText>
                       {key === "edit"
-                        ? "源码"
+                        ? ui("源码")
                         : key === "preview"
-                          ? "阅读"
-                          : "块编辑"}
+                          ? ui("阅读")
+                          : ui("块编辑")}
                     </DeskText>
                   </button>
                 ))}
@@ -816,10 +842,10 @@ function Editor({ initial }: { initial?: Article }) {
                 <button
                   className="insert-asset"
                   onClick={() => pick("file")}
-                  title="插入媒体"
+                  title={ui("插入媒体")}
                 >
                   <ImagePlus size={16} />
-                  <DeskText>媒体</DeskText>
+                  <DeskText>{ui("媒体")}</DeskText>
                 </button>
               )}
               {mode === "edit" && (
@@ -870,7 +896,7 @@ function Editor({ initial }: { initial?: Article }) {
                 </div>
                 {mode === "preview" && (
                   <Markdown
-                    source={value.body || "还没有正文"}
+                    source={value.body || ui("还没有正文")}
                     posts={entries}
                   />
                 )}
@@ -882,7 +908,7 @@ function Editor({ initial }: { initial?: Article }) {
           <aside className="note-tools" style={{ width: size }}>
             <button
               className="resize-tools"
-              aria-label="调整侧栏宽度"
+              aria-label={ui("调整侧栏宽度")}
               onPointerDown={(e) =>
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
@@ -907,35 +933,35 @@ function Editor({ initial }: { initial?: Article }) {
         )}
       </div>
       <footer className="note-status">
-        Markdown {value.body.length} 字 约{" "}
-        {Math.max(1, Math.ceil(value.body.length / 450))} 分钟{" "}
+        Markdown {value.body.length} {ui("字 约")}{" "}
+        {Math.max(1, Math.ceil(value.body.length / 450))} {ui("分钟")}{" "}
         <span>
           {mode === "edit" ? (
             <>
-              第 {cursor.line} 行，第 {cursor.col} 列
+              {ui("第")} {cursor.line} {ui("行，第")} {cursor.col} {ui("列")}
             </>
           ) : mode === "blocks" ? (
-            "输入 / 插入内容 · 选中文字设置格式"
+            ui("输入 / 插入内容 · 选中文字设置格式")
           ) : (
-            "阅读模式"
+            ui("阅读模式")
           )}
         </span>
       </footer>
       {mobile && (
         <Sheet open onOpenChange={sheet}>
           <SheetContent className="p-4 pt-14 overflow-y-auto">
-            <SheetTitle className="sr-only">文章工具</SheetTitle>
+            <SheetTitle className="sr-only">{ui("文章工具")}</SheetTitle>
             <SheetDescription className="sr-only">
-              查看大纲、历史版本和资源
+              {ui("查看大纲、历史版本和资源")}
             </SheetDescription>
             {tools}
           </SheetContent>
         </Sheet>
       )}
       <Modal
-        title="自定义属性"
+        title={ui("自定义属性")}
         open={meta}
-        description="JSON 对象，保留在修订和导出的 YAML 中。"
+        description={ui("JSON 对象，保留在修订和导出的 YAML 中。")}
         onClose={() => editMeta(false)}
       >
         <textarea
@@ -959,11 +985,11 @@ function Editor({ initial }: { initial?: Article }) {
               });
               editMeta(false);
             } catch {
-              tip("请输入有效的 JSON 对象", "error");
+              tip(ui("请输入有效的 JSON 对象"), "error");
             }
           }}
         >
-          <DeskText>应用属性</DeskText>
+          <DeskText>{ui("应用属性")}</DeskText>
         </button>
       </Modal>
       {vaultOpen && <VaultDialog close={() => vault(false)} />}

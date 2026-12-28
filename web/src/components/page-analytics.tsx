@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { usePathname, useSearchParams } from "next/navigation";
 import { splitLanguage } from "@/lib/i18n/reading";
 import { useEffect } from "react";
@@ -6,6 +8,8 @@ import { useEffect } from "react";
 // Isolate the tag from private SPA routes, query strings and document history.
 // 隔离统计脚本，避免访问单页应用内的私有路由、查询参数和浏览历史。
 export function PageAnalytics({ id }: { id: string }) {
+  const ui = useInterfaceText();
+
   const path = usePathname();
   const page = useSearchParams().get("page");
   useEffect(() => {
@@ -22,7 +26,7 @@ export function PageAnalytics({ id }: { id: string }) {
       (page && /^\d{1,6}$/.test(page) ? "?page=" + page : "");
     const frame = document.createElement("iframe");
     frame.hidden = true;
-    frame.title = "访问统计";
+    frame.title = ui("访问统计");
     frame.referrerPolicy = "no-referrer";
     const config = JSON.stringify({
       page_location: url,
@@ -41,6 +45,6 @@ export function PageAnalytics({ id }: { id: string }) {
       ");</script>";
     document.body.append(frame);
     return () => frame.remove();
-  }, [id, path, page]);
+  }, [ui, id, path, page]);
   return null;
 }

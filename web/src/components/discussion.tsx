@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { useSession } from "@/lib/api/queries";
 import Link from "next/link";
 import {
@@ -24,6 +26,8 @@ export function Discussion({
   slug: string;
   closed: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const session = useSession(signedIn);
   const user = signedIn ? session.data : undefined;
   const profile = usePublicProfile(user?.username).data;
@@ -42,10 +46,10 @@ export function Discussion({
     <section className="discussion">
       <h2 className="flex items-center gap-2">
         <MessageSquare size={21} />
-        评论
+        {ui("评论")}
       </h2>
       {closed ? (
-        <p>评论已关闭</p>
+        <p>{ui("评论已关闭")}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -59,7 +63,7 @@ export function Discussion({
               });
               f.reset();
               count(0);
-              setHint("已提交，站主审核通过后公开显示。");
+              setHint(ui("已提交，站主审核通过后公开显示。"));
             } catch (err) {
               setHint(message(err));
             } finally {
@@ -74,7 +78,7 @@ export function Discussion({
                   <Link
                     className="comment-avatar"
                     href={"/u/" + user.username}
-                    aria-label="我的公开资料"
+                    aria-label={ui("我的公开资料")}
                   >
                     <Avatar
                       name={user.display_name}
@@ -88,19 +92,19 @@ export function Discussion({
               </>
             ) : (
               <input
-                placeholder="你的昵称"
-                aria-label="昵称"
+                placeholder={ui("你的昵称")}
+                aria-label={ui("昵称")}
                 name="nickname"
                 maxLength={32}
                 required
               />
             )}
-            <small>审核通过后公开显示</small>
+            <small>{ui("审核通过后公开显示")}</small>
           </div>
           <textarea
             onChange={(e) => count(e.target.value.length)}
-            placeholder="分享你的想法…"
-            aria-label="评论正文"
+            placeholder={ui("分享你的想法…")}
+            aria-label={ui("评论正文")}
             name="body"
             required
             maxLength={2000}
@@ -112,19 +116,19 @@ export function Discussion({
               disabled={pending}
             >
               <Send size={15} />
-              {pending ? "提交中…" : "提交评论"}
+              {pending ? ui("提交中…") : ui("提交评论")}
             </button>
           </div>
           <span role="status">{hint}</span>
         </form>
       )}
-      {list.isLoading && <p>正在加载评论…</p>}
+      {list.isLoading && <p>{ui("正在加载评论…")}</p>}
       {list.data && !list.data.pages.flat().length && !closed && (
         <p className="text-sm text-muted-foreground">
-          还没有留言，欢迎分享你的想法。
+          {ui("还没有留言，欢迎分享你的想法。")}
         </p>
       )}
-      {list.error && <p>评论加载失败</p>}
+      {list.error && <p>{ui("评论加载失败")}</p>}
       {list.data?.pages.flat().map((v) => (
         <article key={v.id}>
           <CommentAvatar comment={v} />
@@ -147,7 +151,7 @@ export function Discussion({
                   <Link
                     className="comment-avatar"
                     href="/"
-                    aria-label="站主主页"
+                    aria-label={ui("站主主页")}
                   >
                     <Avatar
                       size={28}
@@ -161,7 +165,7 @@ export function Discussion({
                     <b>{owner.display_name}</b>
                     <span className="owner-badge">
                       <BadgeCheck size={13} />
-                      站主
+                      {ui("站主")}
                     </span>
                     <Website url={owner.website} label={owner.website_name} />
                   </div>
@@ -173,7 +177,7 @@ export function Discussion({
         </article>
       ))}
       {list.hasNextPage && (
-        <button onClick={() => list.fetchNextPage()}>更多评论</button>
+        <button onClick={() => list.fetchNextPage()}>{ui("更多评论")}</button>
       )}
     </section>
   );

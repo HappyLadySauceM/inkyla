@@ -67,6 +67,8 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await page.goto("/en/posts/polyglot?from=link#feed");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("English text").first()).toBeVisible();
+  await expect(page.locator(".discussion h2")).toHaveText("Comments");
+  await expect(page.getByLabel("Comment text")).toBeAttached();
   await expect(page.locator(".read-actions")).toContainText("Copy link");
   await expect(page.locator(".footer-base")).toContainText("Powered by inkyla");
   await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
@@ -91,6 +93,17 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   expect(await prefs()).toEqual({ reading: "zh-CN", admin: "en" });
   await page.reload();
   await expect(page.locator(".desk-body > header select")).toHaveValue("en");
+  await expect(
+    page.getByText("Site name", { exact: true }).first(),
+  ).toBeVisible();
+  await page.goto("/admin/posts/new");
+  await expect(page.getByLabel("Post title", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save draft", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Publish article", exact: true }),
+  ).toBeVisible();
   await page.locator(".desk-body > header select").selectOption("zh-CN");
   await expect(page.locator(".desk-body > header select")).toHaveValue("zh-CN");
   await page.context().clearCookies({ name: "inkyla-reading-language" });

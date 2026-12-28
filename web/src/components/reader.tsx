@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { tip } from "@/components/ui/tips";
 import { Avatar, type Reader } from "./profile-card";
 import { ask, useData } from "./desk-data";
@@ -42,6 +44,8 @@ export function AccountDrawer({
   showAdmin?: boolean;
   children?: ReactElement;
 }) {
+  const ui = useInterfaceText();
+
   const router = useRouter();
   const [open, setOpen] = useState(!children);
   const [dirty, change] = useState(false);
@@ -50,7 +54,7 @@ export function AccountDrawer({
     <Sheet
       open={open}
       onOpenChange={async (next) => {
-        if (!next && dirty && !(await ask("放弃尚未保存的修改？"))) return;
+        if (!next && dirty && !(await ask(ui("放弃尚未保存的修改？")))) return;
         change(false);
         setOpen(next);
         if (!next && !children) router.replace("/");
@@ -59,21 +63,21 @@ export function AccountDrawer({
       {children && <SheetTrigger asChild>{children}</SheetTrigger>}
       <SheetContent className="account-drawer panel-content">
         <header className="flex flex-wrap items-center gap-2 bg-card">
-          <SheetTitle className="mr-auto">个人中心</SheetTitle>
+          <SheetTitle className="mr-auto">{ui("个人中心")}</SheetTitle>
           <SheetDescription className="sr-only">
-            管理个人资料、账号安全和登录设备
+            {ui("管理个人资料、账号安全和登录设备")}
           </SheetDescription>
           {showAdmin && (
             <Button asChild variant="ghost" size="sm">
               <SafeLink href="/admin">
                 <LayoutDashboard />
-                管理后台
+                {ui("管理后台")}
               </SafeLink>
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={logout}>
             <LogOut />
-            退出登录
+            {ui("退出登录")}
           </Button>
         </header>
         <div className="sheet-scroll">
@@ -131,6 +135,8 @@ function AccountCenter({
   dirty: boolean;
   change: (value: boolean) => void;
 }) {
+  const ui = useInterfaceText();
+
   const guard = useGuard();
   const session = useSession(),
     user = session.data;
@@ -150,9 +156,9 @@ function AccountCenter({
   }, [guard, dirty]);
   if (!user)
     return session.isPending ? (
-      <p>正在读取账号…</p>
+      <p>{ui("正在读取账号…")}</p>
     ) : (
-      <Link href="/login?next=%2Faccount">重新登录</Link>
+      <Link href="/login?next=%2Faccount">{ui("重新登录")}</Link>
     );
   async function act(fn: () => Promise<unknown>, ok: string | (() => void)) {
     if (busy) return;
@@ -168,7 +174,7 @@ function AccountCenter({
       if (needsRecheck(e)) return requireCheck(true);
       tip(
         e instanceof APIError && e.status === 401
-          ? "当前密码不正确或登录已过期。"
+          ? ui("当前密码不正确或登录已过期。")
           : message(e),
         "error",
       );
@@ -197,15 +203,15 @@ function AccountCenter({
           onClick={() => switchTab(2)}
         >
           {data?.verified
-            ? "邮箱已验证"
+            ? ui("邮箱已验证")
             : emailAddress
-              ? "邮箱待验证"
-              : "未绑定邮箱"}
+              ? ui("邮箱待验证")
+              : ui("未绑定邮箱")}
         </button>
       </header>
       <div className="grid min-w-0 gap-5 md:grid-cols-[11rem_minmax(0,1fr)]">
         <nav
-          aria-label="个人设置分类"
+          aria-label={ui("个人设置分类")}
           className="flex gap-1 overflow-x-auto self-start rounded-xl border bg-card p-1.5 md:sticky md:top-6 md:flex-col"
         >
           {tabs.map(([label, Icon], i) => (
@@ -221,7 +227,7 @@ function AccountCenter({
               }
             >
               <Icon size={16} />
-              {label}
+              {ui(label)}
             </button>
           ))}
         </nav>
@@ -232,7 +238,7 @@ function AccountCenter({
               onClose={() => requireCheck(false)}
               onVerified={() => {
                 requireCheck(false);
-                tip("身份已验证，请继续操作。");
+                tip(ui("身份已验证，请继续操作。"));
               }}
             />
           )}
@@ -268,7 +274,7 @@ function AccountCenter({
               }}
             >
               <label className="block">
-                用户名
+                {ui("用户名")}
                 <input
                   className={field}
                   name="username"
@@ -279,15 +285,15 @@ function AccountCenter({
                 />
               </label>
               <p className="text-sm text-muted-foreground">
-                用户名用于登录和个人主页地址。修改后需要重新登录。
+                {ui("用户名用于登录和个人主页地址。修改后需要重新登录。")}
               </p>
               <Button variant="outline" disabled={busy}>
-                保存用户名
+                {ui("保存用户名")}
               </Button>
             </form>
           )}
           {(tab === 2 || tab === 3) && !data && (
-            <p>{ids.error ? message(ids.error) : "正在读取登录方式…"}</p>
+            <p>{ids.error ? message(ids.error) : ui("正在读取登录方式…")}</p>
           )}
           {tab === 2 && data && (
             <>
@@ -302,13 +308,13 @@ function AccountCenter({
                         method: "POST",
                         body: { email },
                       }),
-                    "请在当前浏览器打开邮件中的验证链接。",
+                    ui("请在当前浏览器打开邮件中的验证链接。"),
                   );
                 }}
               >
-                <h2 className="font-semibold">登录邮箱</h2>
+                <h2 className="font-semibold">{ui("登录邮箱")}</h2>
                 <label className="block">
-                  邮箱地址
+                  {ui("邮箱地址")}
                   <input
                     className={field}
                     required
@@ -316,16 +322,16 @@ function AccountCenter({
                     type="email"
                     defaultValue={emailAddress}
                     readOnly={!!emailAddress || !options.data?.mail}
-                    placeholder="尚未绑定"
+                    placeholder={ui("尚未绑定")}
                   />
                 </label>
                 {data.verified ? (
-                  <p>邮箱已验证</p>
+                  <p>{ui("邮箱已验证")}</p>
                 ) : options.data?.mail ? (
-                  <Button disabled={busy}>发送验证邮件</Button>
+                  <Button disabled={busy}>{ui("发送验证邮件")}</Button>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    站点暂未启用邮件服务。无法登录时请联系站主。
+                    {ui("站点暂未启用邮件服务。无法登录时请联系站主。")}
                   </p>
                 )}
               </form>
@@ -338,7 +344,7 @@ function AccountCenter({
                     f = new FormData(form),
                     password = f.get("new_password");
                   if (password !== f.get("confirm")) {
-                    tip("两次输入的新密码不一致。", "error");
+                    tip(ui("两次输入的新密码不一致。"), "error");
                     return;
                   }
                   void act(async () => {
@@ -357,15 +363,15 @@ function AccountCenter({
                       },
                     );
                     form.reset();
-                  }, "密码已更新。");
+                  }, ui("密码已更新。"));
                 }}
               >
                 <h2 className="font-semibold">
-                  {hasPassword ? "修改密码" : "设置密码"}
+                  {hasPassword ? ui("修改密码") : ui("设置密码")}
                 </h2>
                 {hasPassword && (
                   <label className="block">
-                    当前密码
+                    {ui("当前密码")}
                     <input
                       required
                       className={field}
@@ -376,7 +382,7 @@ function AccountCenter({
                   </label>
                 )}
                 <label className="block">
-                  新密码（8–128 位）
+                  {ui("新密码（8–128 位）")}
                   <input
                     className={field}
                     required
@@ -388,7 +394,7 @@ function AccountCenter({
                   />
                 </label>
                 <label className="block">
-                  确认新密码
+                  {ui("确认新密码")}
                   <input
                     className={field}
                     required
@@ -398,16 +404,18 @@ function AccountCenter({
                   />
                 </label>
                 <Button disabled={busy}>
-                  {hasPassword ? "更新密码" : "保存密码"}
+                  {hasPassword ? ui("更新密码") : ui("保存密码")}
                 </Button>
               </form>
             </>
           )}
           {tab === 3 && data && (
             <section className={panel}>
-              <h2 className="font-semibold">第三方账号</h2>
+              <h2 className="font-semibold">{ui("第三方账号")}</h2>
               <p className="text-sm text-muted-foreground">
-                保留至少一种可用登录方式。建议设置密码并验证邮箱，方便恢复账号。
+                {ui(
+                  "保留至少一种可用登录方式。建议设置密码并验证邮箱，方便恢复账号。",
+                )}
               </p>
               {(Object.keys(providers) as Provider[]).map((k) => {
                 const bound = data.bound[k],
@@ -419,14 +427,14 @@ function AccountCenter({
                   >
                     <ProviderName id={k} />
                     <small>
-                      {bound ? "已绑定" : "未绑定"}
-                      {!enabled && " · 站点未启用"}
+                      {bound ? ui("已绑定") : ui("未绑定")}
+                      {!enabled && " " + ui("· 站点未启用")}
                     </small>
                     <Button
                       variant="outline"
                       disabled={busy || (!bound && !enabled)}
                       onClick={async () => {
-                        if (bound && !(await ask("确认解除该平台的绑定？")))
+                        if (bound && !(await ask(ui("确认解除该平台的绑定？"))))
                           return;
                         void act(
                           () =>
@@ -435,11 +443,11 @@ function AccountCenter({
                                   method: "DELETE",
                                 })
                               : authorize(k, "bind"),
-                          "绑定状态已更新。",
+                          ui("绑定状态已更新。"),
                         );
                       }}
                     >
-                      {bound ? "解绑" : "绑定"}
+                      {bound ? ui("解绑") : ui("绑定")}
                     </Button>
                   </div>
                 );
@@ -455,7 +463,7 @@ function AccountCenter({
   async function switchTab(i: number) {
     if (i === tab) return;
     if (dirty && !(i < 2 && tab < 2)) {
-      if (!(await ask("放弃尚未保存的修改？"))) return;
+      if (!(await ask(ui("放弃尚未保存的修改？")))) return;
       change(false);
     }
     select(i);

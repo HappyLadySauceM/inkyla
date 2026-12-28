@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { MediaImage } from "@/components/media-image";
 import { Globe, Copy, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -76,6 +78,8 @@ export function ProfileCard({
   profile: PublicProfile;
   preview?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const [hint, set] = useState("");
   async function share(copy: boolean) {
     try {
@@ -84,10 +88,10 @@ export function ProfileCard({
         return;
       }
       await navigator.clipboard.writeText(location.href);
-      set("主页链接已复制");
+      set(ui("主页链接已复制"));
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError"))
-        set("请复制浏览器地址栏中的链接");
+        set(ui("请复制浏览器地址栏中的链接"));
     }
   }
   const safe = (url: string) => /^https:\/\//i.test(url);
@@ -138,11 +142,11 @@ export function ProfileCard({
           <div className="flex justify-center gap-2 border-t pt-5">
             <Button variant="outline" onClick={() => share(true)}>
               <Copy />
-              复制链接
+              {ui("复制链接")}
             </Button>
             <Button onClick={() => share(false)}>
               <Share2 />
-              分享主页
+              {ui("分享主页")}
             </Button>
           </div>
         )}

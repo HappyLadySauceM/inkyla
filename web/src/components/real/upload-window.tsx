@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { tip } from "@/components/ui/tips";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,16 +36,21 @@ export function UploadWindow({
   onSaved: (assets: Asset[], files: File[]) => void;
   children?: ReactNode;
 }) {
+  const ui = useInterfaceText();
+
   const client = useQueryClient();
   const one = single || !!replacement;
   function validate(files: File[]) {
-    if (one && files.length > 1) return "只能选择一个文件，请先移除已选文件。";
+    if (one && files.length > 1)
+      return ui("只能选择一个文件，请先移除已选文件。");
     if (
       files.length > 30 ||
       files.some((f) => f.size > 20 * MiB) ||
       files.reduce((sum, f) => sum + f.size, 0) > 100 * MiB
     )
-      return "本次添加失败。每批最多 30 个，每个最多 20 MiB，合计最多 100 MiB。";
+      return ui(
+        "本次添加失败。每批最多 30 个，每个最多 20 MiB，合计最多 100 MiB。",
+      );
     if (
       kind !== "file" &&
       files.some((f) =>
@@ -54,7 +61,7 @@ export function UploadWindow({
           : !f.type.startsWith(kind + "/"),
       )
     )
-      return "请选择支持的" + labels[kind] + "文件。";
+      return ui("请选择支持的") + ui(labels[kind]) + ui("文件。");
     return "";
   }
   const [error] = useState(() => validate(initial));
@@ -119,7 +126,7 @@ export function UploadWindow({
     if (!queue?.length || busy) return;
     if (
       replacement?.visibility === "public" &&
-      !(await ask("替换公开附件将立即影响所有公开引用，是否确认？"))
+      !(await ask(ui("替换公开附件将立即影响所有公开引用，是否确认？")))
     )
       return;
     setCurrent(0);
@@ -144,7 +151,7 @@ export function UploadWindow({
         } catch (e) {
           if (e instanceof DOMException && e.name === "AbortError") {
             remaining.push(...queue.slice(index));
-            failures.push("上传已中止，可继续上传剩余文件。");
+            failures.push(ui("上传已中止，可继续上传剩余文件。"));
             break;
           }
           remaining.push(file);
@@ -167,13 +174,13 @@ export function UploadWindow({
   return (
     <Modal
       open
-      title={replacement ? "重传文件" : "上传" + labels[kind]}
+      title={replacement ? ui("重传文件") : ui("上传") + ui(labels[kind])}
       description={
         replacement
-          ? "替换 " + replacement.name + "，所有引用将同步更新。"
+          ? ui("替换") + " " + replacement.name + ui("，所有引用将同步更新。")
           : one
-            ? "请选择一个文件，最大 20 MiB。"
-            : "每批最多 30 个文件，单个最多 20 MiB，合计最多 100 MiB。"
+            ? ui("请选择一个文件，最大 20 MiB。")
+            : ui("每批最多 30 个文件，单个最多 20 MiB，合计最多 100 MiB。")
       }
       onClose={() => {
         if (!busy) onClose();
@@ -205,19 +212,19 @@ export function UploadWindow({
           <div
             tabIndex={0}
             role="group"
-            aria-label="文件拖放区"
+            aria-label={ui("文件拖放区")}
             data-dragging={dragging}
             className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-primary/35 bg-primary/5 px-4 py-8 text-center transition-colors data-[dragging=true]:border-primary data-[dragging=true]:bg-primary/15"
           >
             <UploadCloud className="mb-1 size-9 text-primary" />
             <strong>
-              {replacement ? "拖入一个替换文件" : "将文件拖到这里"}
+              {replacement ? ui("拖入一个替换文件") : ui("将文件拖到这里")}
             </strong>
             <span className="text-sm text-muted-foreground">
-              也可以复制文件后在此粘贴
+              {ui("也可以复制文件后在此粘贴")}
             </span>
             <label className="hidden cursor-pointer rounded-lg border bg-card px-4 py-2 text-sm [@media(pointer:coarse)]:block">
-              从设备选择
+              {ui("从设备选择")}
               <input
                 className="sr-only"
                 type="file"
@@ -244,7 +251,7 @@ export function UploadWindow({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={"移除 " + file.name}
+                    aria-label={ui("移除") + " " + file.name}
                     onClick={() => {
                       setQueue(queue.filter((_, j) => j !== i));
                     }}
@@ -257,34 +264,34 @@ export function UploadWindow({
           </div>
         )}
         {busy && uploadSingle ? (
-          <p role="status">正在保存头像…</p>
+          <p role="status">{ui("正在保存头像…")}</p>
         ) : busy ? (
           <div className="space-y-2">
             <p role="status" className="truncate text-sm">
-              正在上传 {current + 1}/{queue.length} · {progress}% ·{" "}
+              {ui("正在上传")} {current + 1}/{queue.length} · {progress}% ·{" "}
               {queue[current]?.name}
             </p>
             <progress
               className="h-2 w-full accent-primary"
               value={progress}
               max={100}
-              aria-label="上传字节进度"
+              aria-label={ui("上传字节进度")}
             />
             <Button variant="outline" onClick={() => active.current?.abort()}>
-              中止上传
+              {ui("中止上传")}
             </Button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <small className="mr-auto">
-              {queue.length} 个文件 ·{" "}
+              {queue.length} {ui("个文件 ·")}{" "}
               {(queue.reduce((n, f) => n + f.size, 0) / MiB).toFixed(2)} MiB
             </small>
             <Button variant="outline" onClick={onClose}>
-              取消
+              {ui("取消")}
             </Button>
             <Button disabled={!queue.length} onClick={() => void upload()}>
-              开始上传
+              {ui("开始上传")}
             </Button>
           </div>
         )}

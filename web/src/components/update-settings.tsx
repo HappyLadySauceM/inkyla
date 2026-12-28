@@ -1,3 +1,4 @@
+import { useInterfaceText } from "@/lib/i18n/controls";
 import { useAdminLocale } from "@/lib/i18n/admin";
 import messages from "@/lib/i18n/version.json";
 import { releaseNotes } from "@/lib/i18n/release";
@@ -182,6 +183,8 @@ async function readUpdates(
 }
 
 export function UpdateSettings() {
+  const ui = useInterfaceText();
+
   const locale = useAdminLocale();
   const t = messages[locale];
   const date = (s: string) => new Date(s).toLocaleString(locale);
@@ -217,7 +220,7 @@ export function UpdateSettings() {
     mutationFn: () => api<Status>(path + "/check", { method: "POST" }),
     onSuccess: (result) => {
       cache.setQueryData(queryKey, result);
-      tip(result.checking ? "已开始检查更新" : "已检查更新");
+      tip(result.checking ? ui("已开始检查更新") : ui("已检查更新"));
     },
     onError: (e) => tip(message(e), "error"),
   });
@@ -254,7 +257,8 @@ export function UpdateSettings() {
     return () => window.clearTimeout(timer);
   }, [tracked?.id, tracked?.finished, tracked?.phase]);
   if (!data && trackedId) return <UpdateProgress id={trackedId} reconnecting />;
-  if (!data) return <p role="status">{error ? message(error) : "正在加载…"}</p>;
+  if (!data)
+    return <p role="status">{error ? message(error) : ui("正在加载…")}</p>;
   if (active || success || install.isPending || !("current" in data))
     return (
       <UpdateProgress
@@ -280,7 +284,10 @@ export function UpdateSettings() {
               role="alert"
               className="mb-4 rounded-lg bg-destructive/10 p-4 text-destructive"
             >
-              {phases[recent.phase]}。请查看{t.recent}和容器日志。
+              {ui(phases[recent.phase])}
+              {ui("。请查看")}
+              {t.recent}
+              {ui("和容器日志。")}
             </p>
           )}
           <section className="panel update-summary">
@@ -292,7 +299,9 @@ export function UpdateSettings() {
               ) : (
                 <PackageCheck />
               )}
-              {checking ? descriptions.checking : descriptions[data.state]}
+              {checking
+                ? ui(descriptions.checking)
+                : ui(descriptions[data.state])}
             </h2>
             <div className="flex flex-wrap items-center gap-4">
               <div>
@@ -319,12 +328,16 @@ export function UpdateSettings() {
             </div>
             {!data.managed && available && (
               <p>
-                请通过部署工具更新。后台安装需要启用托管启动器、独立版本卷和受支持的存储配置。
+                {ui(
+                  "请通过部署工具更新。后台安装需要启用托管启动器、独立版本卷和受支持的存储配置。",
+                )}
               </p>
             )}
             <small>
               {t.channel} ·{" "}
-              {current.edition === "pro" ? "Pro 授权下载" : "GitHub Releases"}
+              {current.edition === "pro"
+                ? ui("Pro 授权下载")
+                : "GitHub Releases"}
               {data.checked_at && " · " + t.last + " " + date(data.checked_at)}
             </small>
             <details className="border-t pt-3">
@@ -332,15 +345,18 @@ export function UpdateSettings() {
                 <DeskText>{t.build}</DeskText>
               </summary>
               <div className="mt-2 text-sm text-muted-foreground">
-                {data.combined ? "单容器部署" : "独立部署"} ·{" "}
-                {current.commit === "unknown" ? "本地构建" : current.commit}
+                {data.combined ? ui("单容器部署") : ui("独立部署")} ·{" "}
+                {current.commit === "unknown" ? ui("本地构建") : current.commit}
                 {current.build_date !== "unknown" && (
-                  <p>构建时间 {date(current.build_date)}</p>
+                  <p>
+                    {ui("构建时间")} {date(current.build_date)}
+                  </p>
                 )}
                 {latest && data.verified_at && (
                   <p>
-                    清单验证于 {date(data.verified_at)} · 运行环境{" "}
-                    {latest.runtime} · 最低来源版本 {latest.min_version}
+                    {ui("清单验证于")} {date(data.verified_at)}{" "}
+                    {ui("· 运行环境")} {latest.runtime} {ui("· 最低来源版本")}{" "}
+                    {latest.min_version}
                   </p>
                 )}
               </div>
@@ -393,9 +409,10 @@ export function UpdateSettings() {
           )}
           {trackedId && !tracked && (
             <p role="status">
-              未能读取上次任务，请运行 <code>inkyla launcher --status</code>
-              （旧镜像使用 <code>knowledge-core launcher --status</code>
-              ）核对更新结果。
+              {ui("未能读取上次任务，请运行")}{" "}
+              <code>inkyla launcher --status</code>
+              {ui("（旧镜像使用")} <code>knowledge-core launcher --status</code>
+              {ui("）核对更新结果。")}
             </p>
           )}
           {data.jobs?.some((job) => job.finished) && (
@@ -411,14 +428,18 @@ export function UpdateSettings() {
                       <DeskText>
                         {job.from === job.version ? "Free " : ""}
                         {job.from} → {job.from === job.version ? "Pro " : ""}
-                        {job.version} · {phases[job.phase]}
+                        {job.version} · {ui(phases[job.phase])}
                       </DeskText>
                     </p>
                     <small>
                       {date(job.started)}
                       {job.failed_at &&
-                        ` · 失败阶段 ${phases[job.failed_at]}，请检查容器日志`}
-                      {job.backup && ` · 备份目录 ${job.backup}`}
+                        " " +
+                          ui(
+                            "· 失败阶段 {}，请检查容器日志",
+                            ui(phases[job.failed_at]),
+                          )}
+                      {job.backup && " " + ui("· 备份目录 {}", job.backup)}
                     </small>
                   </div>
                 ))}
@@ -454,23 +475,25 @@ export function UpdateSettings() {
       </footer>
       {canInstall && (
         <Modal
-          title="确认系统更新"
-          description={`将从 ${current.version} 更新至 ${latest.version}`}
+          title={ui("确认系统更新")}
+          description={ui("将从 {} 更新至 {}", current.version, latest.version)}
           open={confirming === latest.manifest_sha256}
           onClose={() => setConfirming(null)}
         >
           <div className="flex gap-3 rounded-lg bg-amber-500/10 p-4 text-sm leading-6 text-amber-900 dark:text-amber-200">
             <CircleAlert className="mt-0.5 shrink-0" size={19} />
             <div>
-              <strong>更新期间站点将暂停访问</strong>
+              <strong>{ui("更新期间站点将暂停访问")}</strong>
               <p>
-                请先确认数据库和媒体文件已有可用备份。系统将重启前后端服务。请单独保管加密密钥。数据库迁移后若验证失败，可能需要人工恢复。
+                {ui(
+                  "请先确认数据库和媒体文件已有可用备份。系统将重启前后端服务。请单独保管加密密钥。数据库迁移后若验证失败，可能需要人工恢复。",
+                )}
               </p>
             </div>
           </div>
           <div className="flex justify-end gap-3">
             <Button variant="outline" onClick={() => setConfirming(null)}>
-              取消
+              {ui("取消")}
             </Button>
             <Button
               disabled={checking || !!error}
@@ -482,7 +505,7 @@ export function UpdateSettings() {
                 });
               }}
             >
-              确认更新
+              {ui("确认更新")}
             </Button>
           </div>
         </Modal>
@@ -502,6 +525,8 @@ function UpdateProgress({
   reconnecting: boolean;
   delayed?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const recovery = job?.phase === "recovery";
   const done = job?.phase === "success";
   const swap = job && job.from === job.version;
@@ -535,16 +560,16 @@ function UpdateProgress({
           </div>
           <h2 className="text-xl font-semibold">
             {recovery
-              ? "更新暂停，需要人工恢复"
+              ? ui("更新暂停，需要人工恢复")
               : done
                 ? swap
-                  ? "已升级到 Pro"
-                  : "系统更新成功"
+                  ? ui("已升级到 Pro")
+                  : ui("系统更新成功")
                 : reconnecting
-                  ? "正在重新连接系统"
+                  ? ui("正在重新连接系统")
                   : job
-                    ? "系统正在更新，请稍候"
-                    : "正在提交更新，请稍候"}
+                    ? ui("系统正在更新，请稍候")
+                    : ui("正在提交更新，请稍候")}
           </h2>
           {job && (
             <div className="flex items-center gap-3 font-medium">
@@ -557,21 +582,23 @@ function UpdateProgress({
           )}
           <p className="text-muted-foreground">
             {recovery
-              ? "请保留备份，检查容器日志并按恢复说明处理。"
+              ? ui("请保留备份，检查容器日志并按恢复说明处理。")
               : done
-                ? "服务已恢复，即将刷新页面。"
+                ? ui("服务已恢复，即将刷新页面。")
                 : reconnecting
                   ? delayed
-                    ? "暂时无法确认更新结果，仍在尝试重连。请勿重复安装。"
-                    : "系统可能正在备份或重启，恢复连接后将自动显示进度。请勿重复安装。"
+                    ? ui("暂时无法确认更新结果，仍在尝试重连。请勿重复安装。")
+                    : ui(
+                        "系统可能正在备份或重启，恢复连接后将自动显示进度。请勿重复安装。",
+                      )
                   : job && isLivePhase(job.phase) && job.phase !== "recovery"
-                    ? progressText[job.phase]
-                    : "请勿重复提交。"}
+                    ? ui(progressText[job.phase])
+                    : ui("请勿重复提交。")}
           </p>
         </div>
         {index >= 0 && (
           <ol
-            aria-label="更新进度"
+            aria-label={ui("更新进度")}
             className="grid gap-1 rounded-xl border bg-card p-3"
           >
             {flow.map((step, i) => {
@@ -587,7 +614,7 @@ function UpdateProgress({
                     <CircleCheck
                       size={20}
                       className="shrink-0 text-emerald-700 dark:text-emerald-400"
-                      aria-label="已完成"
+                      aria-label={ui("已完成")}
                     />
                   ) : current ? (
                     <LoaderCircle
@@ -604,11 +631,13 @@ function UpdateProgress({
                     </span>
                   )}
                   <div className="min-w-0 grow">
-                    {step === "authorization" ? "验证站点授权" : phases[step]}
+                    {step === "authorization"
+                      ? ui("验证站点授权")
+                      : ui(phases[step])}
                     {current && step === "preparing" && download && (
                       <div className="mt-2 space-y-1.5">
                         <progress
-                          aria-label="安装包下载进度"
+                          aria-label={ui("安装包下载进度")}
                           className="block h-1.5 w-full overflow-hidden rounded-full accent-amber-600"
                           value={download.received}
                           max={download.size}
@@ -630,15 +659,16 @@ function UpdateProgress({
         )}
         {id && !done && (
           <div className="text-center text-xs leading-6 text-muted-foreground">
-            任务 {id}
+            {ui("任务")} {id}
             {reconnecting || recovery ? (
               <p>
-                可在容器中运行 <code>inkyla launcher --status</code>
-                （旧镜像使用 <code>knowledge-core launcher --status</code>
-                ）查看结果。
+                {ui("可在容器中运行")} <code>inkyla launcher --status</code>
+                {ui("（旧镜像使用")}{" "}
+                <code>knowledge-core launcher --status</code>
+                {ui("）查看结果。")}
               </p>
             ) : (
-              <p>关闭面板不会中断更新。</p>
+              <p>{ui("关闭面板不会中断更新。")}</p>
             )}
           </div>
         )}
