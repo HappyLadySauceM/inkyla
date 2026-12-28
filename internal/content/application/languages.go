@@ -41,6 +41,7 @@ type TranslationChange struct {
 	Revision, Version, SourceRevision int64
 }
 type TranslationView struct {
+	Manual bool
 	TranslationKey
 	TranslationText
 	Revision, PublishedRevision, Version, SourceRevision int64
@@ -53,6 +54,9 @@ type LocalizedReader interface {
 	LocalizedPages(context.Context, string, string) ([]PageView, error)
 }
 type TranslationRepository interface {
+	Publication(context.Context, string, TranslationKey) (Publication, error)
+	Pending(context.Context, string, int64) ([]Publication, error)
+	Acknowledge(context.Context, Publication) error
 	Languages(context.Context) (Languages, error)
 	SaveLanguages(context.Context, Languages) error
 	SourceLocale(context.Context, string, string) (string, error)
@@ -191,7 +195,45 @@ func withdrawTranslations(ctx context.Context, tx Transaction, o PageOwner, kind
 // ChangeTranslation saves a revision or moves the public pointer in the same transaction as its media and audit.
 // ChangeTranslation 在同一事务中保存修订或切换公开指针，并同步媒体引用和审计。
 func (s *Service) ChangeTranslation(ctx context.Context, o PageOwner, c TranslationChange) (v TranslationView, err error) {
+	return s.changeTranslation(ctx, o, c, 0)
+}
+
+// PublishTranslation commits a complete imported revision and its public pointer atomically.
+// PublishTranslation 原子保存完整外部译稿并切换公开指针。
+func (s *Service) PublishTranslation(ctx context.Context, o PageOwner, c TranslationChange, generation int64) (TranslationView, error) {
+	if generation <= 0 {
+		return TranslationView{}, ErrInvalid
+	}
+	c.Action = "save"
+	return s.changeTranslation(ctx, o, c, generation)
+}
+func (s *Service) changeTranslation(ctx context.Context, o PageOwner, c TranslationChange, generation int64) (v TranslationView, err error) {
 	err = s.withPageOwner(ctx, o, func(tx Transaction) error {
+		var e error
+		v, e = s.translationStep(ctx, tx, o, c, generation == 0)
+		if e != nil {
+			return e
+		}
+		if generation > 0 {
+			p, e := tx.Articles.Publication(ctx, o.Org, c.TranslationKey)
+			if e != nil {
+				return e
+			}
+			if p.Generation != generation {
+				return ErrConflict
+			}
+		}
+		if generation == 0 {
+			return e
+		}
+		c.Action, c.Revision, c.Version = "publish", v.Revision, v.Version
+		v, e = s.translationStep(ctx, tx, o, c, false)
+		return e
+	})
+	return
+}
+func (s *Service) translationStep(ctx context.Context, tx Transaction, o PageOwner, c TranslationChange, manual bool) (v TranslationView, err error) {
+	err = func() error {
 		k := c.TranslationKey
 		current, page, e := translationSource(ctx, tx, o, k)
 		if e != nil {
@@ -215,6 +257,7 @@ func (s *Service) ChangeTranslation(ctx context.Context, o PageOwner, c Translat
 				return ErrConflict
 			}
 			if c.Action == "save" {
+				v.Manual = manual
 				v.TranslationText = c.TranslationText
 				v.SourceRevision, v.SourceFormat = current, page.Format
 				slot = "revision:" + strconv.FormatInt(v.Revision, 10)
@@ -257,6 +300,6 @@ func (s *Service) ChangeTranslation(ctx context.Context, o PageOwner, c Translat
 			return e
 		}
 		return tx.Audit.Record(ctx, AuditRecord{o.Org, o.Actor, "content.translation." + c.Action + "." + k.Locale, k.ID})
-	})
+	}()
 	return
 }

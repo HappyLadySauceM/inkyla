@@ -100,7 +100,7 @@ func (s *Store) SavePage(ctx context.Context, st domain.PageState, version int64
 	if st.PublishedRevision == 0 {
 		return s.stopTranslations(ctx, "page", st.ID, false)
 	}
-	return nil
+	return s.recordPublication(ctx, st.OrganizationID, "page", st.ID, st.Version)
 }
 func (s *Store) DeletePage(ctx context.Context, st domain.PageState) error {
 	res := s.db.From(ctx, "content_pages").Where("id=? AND organization_id=? AND version=?", st.ID, st.OrganizationID, st.Version).Remove()

@@ -65,6 +65,9 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	}
 	admin := engine.Group("/api/v1/admin", middleware.NoStore(), middleware.IdentityAuth(s.MCP.Auth), middleware.SiteOwner(owners), middleware.SameOriginCSRF(origin))
 	for _, extension := range s.Extensions {
+		if extension.Public != nil {
+			extension.Public(engine.Group("/api/v1/blog", middleware.NoStore(), middleware.SameOriginCSRF(origin), limiter.RateLimit("public-extension", 60, time.Minute, nil)))
+		}
 		if extension.Admin != nil {
 			extension.Admin(admin.Group(""))
 		}

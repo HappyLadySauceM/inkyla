@@ -14,6 +14,7 @@ type ExtensionV1 struct {
 	ExtendPage   content.PageExtension
 	PageHelp     func() string
 	AllowFeature func(string) bool
+	Public       func(*gin.RouterGroup)
 	Admin        func(*gin.RouterGroup)
 	Tools        func(ToolRegistry)
 	Run          func(context.Context)

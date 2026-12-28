@@ -80,7 +80,7 @@ func (s *Store) Translation(ctx context.Context, k application.TranslationKey, r
 	if e := s.db.From(ctx, "content_translation_revisions").Where(translationIdentity+" AND revision=?", k.Kind, k.ID, k.Locale, revision).One(&r); e != nil {
 		return v, translate(e)
 	}
-	v = application.TranslationView{TranslationKey: k, TranslationText: application.TranslationText{Title: r.Title, Summary: r.Summary, Body: r.Body, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription}, SourceRevision: r.SourceRevision, SourceFormat: r.SourceFormat, Revision: r.Revision, PublishedRevision: state.PublishedRevision, Version: state.Version, FirstPublishedAt: state.FirstPublishedAt}
+	v = application.TranslationView{TranslationKey: k, Manual: r.Manual, TranslationText: application.TranslationText{Title: r.Title, Summary: r.Summary, Body: r.Body, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription}, SourceRevision: r.SourceRevision, SourceFormat: r.SourceFormat, Revision: r.Revision, PublishedRevision: state.PublishedRevision, Version: state.Version, FirstPublishedAt: state.FirstPublishedAt}
 	return v, nil
 }
 func (s *Store) PublishedTranslations(ctx context.Context, kind, id string) ([]string, error) {
@@ -103,13 +103,16 @@ func (s *Store) SaveTranslation(ctx context.Context, v application.TranslationVi
 	if !draft {
 		return s.invalidate(ctx)
 	}
-	rev := translationRevisionRow{v.Kind, v.ID, v.Locale, v.Revision, v.SourceRevision, v.SourceFormat, v.Title, v.Summary, v.Body, v.SEOTitle, v.SEODescription, actor, true, time.Now().UTC()}
+	rev := translationRevisionRow{v.Kind, v.ID, v.Locale, v.Revision, v.SourceRevision, v.SourceFormat, v.Title, v.Summary, v.Body, v.SEOTitle, v.SEODescription, actor, v.Manual, time.Now().UTC()}
 	return checked(s.db.From(ctx, "content_translation_revisions").Insert(&rev))
 }
 
 // stopTranslations also advances unpublished versions to fence pending requests across a source withdrawal.
 // stopTranslations 同步推进未发布稿的版本号，防止旧发布请求跨越原文撤回生效。
 func (s *Store) stopTranslations(ctx context.Context, kind, id string, remove bool) error {
+	if err := s.db.From(ctx, "content_publications").Where("kind=? AND resource_id=?", kind, id).Remove().Err; err != nil {
+		return err
+	}
 	q := s.db.From(ctx, "content_translations").Where("kind=? AND resource_id=?", kind, id)
 	if remove {
 		return q.Remove().Err

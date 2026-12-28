@@ -86,6 +86,11 @@ func TestLocalizedPublicVersions(t *testing.T) {
 			cmd.Body = "secret draft"
 			draft, e := s.Revise(ctx, cmd)
 			must(e)
+			source, e := s.ReadTranslationSource(ctx, o, key)
+			must(e)
+			if source.Body != "original" || !source.Target.Manual || source.Revision != 1 || !source.Pending {
+				t.Fatal(source)
+			}
 			c.Body = "private revision"
 			change("save")
 			detail("translated", "en")
@@ -113,6 +118,27 @@ func TestLocalizedPublicVersions(t *testing.T) {
 			list("", true, false, 0)
 			if _, e = s.ChangeTranslation(ctx, o, c); !errors.Is(e, content.ErrConflict) {
 				t.Fatal("stale republish", e)
+			}
+			must(s.AcknowledgePublication(ctx, o, source.Publication))
+			pending, e := s.PendingPublications(ctx, o, 0)
+			must(e)
+			if len(pending) != 1 || pending[0].Generation == source.Generation {
+				t.Fatal(pending)
+			}
+			k := content.TranslationKey{Kind: "article", ID: a.ID, Locale: "ja"}
+			imported := content.TranslationChange{TranslationKey: k, SourceRevision: 2, TranslationText: content.TranslationText{Title: "記事", Body: "公開"}}
+			if _, e = s.PublishTranslation(ctx, o, imported, source.Generation); !errors.Is(e, content.ErrConflict) {
+				t.Fatal(e)
+			}
+			empty, e := s.Translation(ctx, o, k, 0)
+			must(e)
+			if empty.Version != 0 {
+				t.Fatal("partial draft", empty)
+			}
+			result, e := s.PublishTranslation(ctx, o, imported, pending[0].Generation)
+			must(e)
+			if result.Manual || result.PublishedRevision != 1 || result.Version != 2 {
+				t.Fatal(result)
 			}
 			l.Version++
 			l.Missing = "separate"

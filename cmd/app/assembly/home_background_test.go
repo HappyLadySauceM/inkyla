@@ -31,7 +31,7 @@ func TestHomeBackgroundUpgradeAndReferences(t *testing.T) {
 			exec("ALTER TABLE content_site DROP COLUMN home_background_asset_id")
 			exec("INSERT INTO content_site(id,title,description,version,home_animations) VALUES(1,'Existing','Old site',12,false)")
 			if backend == "sqlite" {
-				exec("ALTER TABLE users DROP COLUMN reading_locale; ALTER TABLE users DROP COLUMN admin_locale; DROP TABLE content_translation_revisions; DROP TABLE content_translations; DROP TABLE content_languages; ALTER TABLE content_articles DROP COLUMN source_locale; ALTER TABLE content_pages DROP COLUMN source_locale; DELETE FROM schema_migrations WHERE name IN ('051_home_background.sql','052_languages.sql','053_language_preferences.sql')")
+				exec("ALTER TABLE users DROP COLUMN reading_locale; ALTER TABLE users DROP COLUMN admin_locale; DROP TABLE agent_jobs; DROP TABLE content_publications; DROP TABLE content_translation_revisions; DROP TABLE content_translations; DROP TABLE content_languages; ALTER TABLE content_articles DROP COLUMN source_locale; ALTER TABLE content_pages DROP COLUMN source_locale; DELETE FROM schema_migrations WHERE name IN ('051_home_background.sql','052_languages.sql','053_language_preferences.sql','054_publications.sql','055_jobs.sql')")
 				pool := f.db.Pool()
 				if err := migrations.Apply(f.ctx, pool); err != nil {
 					t.Fatal(err)

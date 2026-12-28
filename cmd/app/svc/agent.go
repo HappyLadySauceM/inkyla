@@ -15,6 +15,7 @@ import (
 
 // Only trusted modules compiled into this package register factories during init.
 // 只有编译到本包中的可信模块可以在初始化阶段注册工厂。
+var instanceExtensions []func(*ServiceContext) agent.ExtensionV1
 var extensionFactories []func(config.DatabaseConfig, []byte) agent.ExtensionV1
 
 func localAIKey(path string) (string, error) {

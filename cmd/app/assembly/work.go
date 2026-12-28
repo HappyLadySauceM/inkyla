@@ -78,14 +78,17 @@ func NewContentWork(db *database.DB) *ContentWork { return &ContentWork{db} }
 
 func (w *ContentWork) Within(ctx context.Context, fn func(content.Transaction) error) error {
 	return w.db.Atomic(ctx, func(tx *database.DB) error {
-		memberships := membershipReader{organizationPorts(tx)}
-		return fn(content.Transaction{
-			Media:       mediaReferences{mediaPorts(tx, memberships)},
-			Audit:       contentAudit{audit.NewStore(tx)},
-			Articles:    contentinfra.NewStore(tx),
-			Memberships: memberships,
-		})
+		return fn(contentPorts(tx))
 	})
+}
+func contentPorts(tx *database.DB) content.Transaction {
+	memberships := membershipReader{organizationPorts(tx)}
+	return content.Transaction{
+		Media:       mediaReferences{mediaPorts(tx, memberships)},
+		Audit:       contentAudit{audit.NewStore(tx)},
+		Articles:    contentinfra.NewStore(tx),
+		Memberships: memberships,
+	}
 }
 
 type contentAudit struct{ store *audit.Store }
