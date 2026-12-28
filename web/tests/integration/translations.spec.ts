@@ -67,6 +67,8 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await page.goto("/en/posts/polyglot?from=link#feed");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("English text").first()).toBeVisible();
+  await expect(page.locator(".read-actions")).toContainText("Copy link");
+  await expect(page.locator(".footer-base")).toContainText("Powered by inkyla");
   await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
     "href",
     /\/en\/posts\/polyglot$/,

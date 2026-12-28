@@ -43,11 +43,13 @@ type Props = {
   params: Promise<{ path?: string[] }>;
   searchParams: Promise<{ q?: string; page?: string }>;
 };
+import blog from "@/lib/i18n/blog.json";
 import navigation from "@/lib/i18n/navigation.json";
 function publicLabels(locale?: Locale): Record<string, string> {
   const n = navigation[locale ?? "zh-CN"];
   return {
     ...n,
+    ...blog[locale ?? "zh-CN"],
     categories: n.category,
     tags: n.tag,
     archives: n.archive,
@@ -91,25 +93,28 @@ async function loadPage(part: string, slug: string | undefined) {
 const pageSize = 8;
 
 function Pagination({
+  locale,
   page,
   total,
   href,
 }: {
+  locale?: Locale;
   page: number;
   total: number;
   href: (n: number) => string;
 }) {
+  const t = blog[locale ?? "zh-CN"];
   if (total < 2) return null;
   const first = Math.max(1, Math.min(page - 2, total - 4));
   return (
-    <nav className="pagination" aria-label="文章分页">
+    <nav className="pagination" aria-label={t.pagination}>
       {page > 1 && (
         <>
           <Link
             prefetch={false}
             className="previous"
             href={href(page - 1)}
-            aria-label="上一页"
+            aria-label={t.prev}
             rel="prev"
           >
             <ChevronLeft />
@@ -118,7 +123,7 @@ function Pagination({
             prefetch={false}
             className="jump"
             href={href(1)}
-            aria-label="第一页"
+            aria-label={t.first}
           >
             <ChevronsLeft />
           </Link>
@@ -143,7 +148,7 @@ function Pagination({
             prefetch={false}
             className="jump"
             href={href(total)}
-            aria-label="最后一页"
+            aria-label={t.last}
           >
             <ChevronsRight />
           </Link>
@@ -151,7 +156,7 @@ function Pagination({
             prefetch={false}
             className="next"
             href={href(page + 1)}
-            aria-label="下一页"
+            aria-label={t.next}
             rel="next"
           >
             <ChevronRight />
@@ -314,7 +319,7 @@ export default async function Blog({ params, searchParams }: Props) {
       cardsNeeded && requestedPage === 1 ? cardsFor(1) : null,
       loadPage(part, slug),
     ]);
-  const site = publishedSite(config, directory);
+  const site = publishedSite(config, directory, locale);
 
   const shared = !part || ["categories", "tags", "archives"].includes(part);
   const friends =
@@ -366,7 +371,7 @@ export default async function Blog({ params, searchParams }: Props) {
                 )?.color || undefined,
             }}
           >
-            {name("categories", a.category) || "随笔"}
+            {name("categories", a.category) || labels.note}
           </b>{" "}
           {a.tags?.slice(0, 2).map((t) => (
             <span key={t}># {name("tags", t)}</span>
@@ -472,7 +477,7 @@ export default async function Blog({ params, searchParams }: Props) {
               href={localPath(locale, "/")}
               scroll={false}
             >
-              最新文章
+              {labels.latest}
             </Link>
             {categories.map((t) => (
               <Link
@@ -557,17 +562,22 @@ export default async function Blog({ params, searchParams }: Props) {
             {!rows.length && (
               <div className="empty">
                 {q ? (
-                  "没有找到相关文章"
+                  labels.none
                 ) : (
                   <div className="journal-start">
                     <span aria-hidden="true">✳</span>
-                    <h2>还没有发布文章</h2>
-                    <p>文章发布后会出现在这里。</p>
+                    <h2>{labels.unpublished}</h2>
+                    <p>{labels.explanation}</p>
                   </div>
                 )}
               </div>
             )}
-            <Pagination page={page} total={total} href={pager} />
+            <Pagination
+              locale={locale}
+              page={page}
+              total={total}
+              href={pager}
+            />
           </>
         )}
       </div>
@@ -652,20 +662,20 @@ export default async function Blog({ params, searchParams }: Props) {
               {all[index + 1] && (
                 <Link prefetch={false} href={href(all[index + 1])}>
                   <Cover a={all[index + 1]} />
-                  上一篇 · {all[index + 1].title}
+                  {labels.older} · {all[index + 1].title}
                 </Link>
               )}
               {index > 0 && (
                 <Link prefetch={false} href={href(all[index - 1])}>
                   <Cover a={all[index - 1]} />
-                  下一篇 · {all[index - 1].title}
+                  {labels.newer} · {all[index - 1].title}
                 </Link>
               )}
             </nav>
             {a.category &&
               all.some((v) => v.id !== a.id && v.category === a.category) && (
                 <section className="also">
-                  <h3>相关阅读</h3>
+                  <h3>{labels.related}</h3>
                   <div>
                     {all
                       .filter((v) => v.id !== a.id && v.category === a.category)

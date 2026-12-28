@@ -34,7 +34,7 @@ export default async function HomeLayout({
     cookies(),
     deploymentMotion(process.env.KNOWLEDGE_CORE_HOME_MOTION),
   ]);
-  const site = publishedSite(config, directory);
+  const site = publishedSite(config, directory, locale);
   async function publishedHero(slug: string) {
     try {
       return await publicPage(slug, locale);

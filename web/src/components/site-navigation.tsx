@@ -1,4 +1,5 @@
 "use client";
+import blog from "@/lib/i18n/blog.json";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { splitLanguage, localPath } from "@/lib/i18n/reading";
@@ -115,7 +116,7 @@ export function SiteNavigation({
   current?: string;
   preview?: boolean;
 }) {
-  const { path: pathname } = splitLanguage(usePathname());
+  const { path: pathname, locale } = splitLanguage(usePathname());
   const current =
     override ??
     (pathname.startsWith("/categories/")
@@ -194,7 +195,7 @@ export function SiteNavigation({
     <nav
       ref={nav}
       className="site-menu"
-      aria-label="主导航"
+      aria-label={blog[locale ?? "zh-CN"].nav}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) set("");
       }}

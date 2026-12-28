@@ -1,10 +1,11 @@
 import { it, expect } from "vitest";
 import { locales } from "./locale";
+import blog from "./blog.json";
 import translations from "./translation.json";
 import version from "./version.json";
 
-it("译文编辑器和发行说明覆盖所有语言及修订号占位符", () => {
-  for (const dictionary of [translations, version]) {
+it("阅读页、译文编辑器和发行说明覆盖所有语言及修订号占位符", () => {
+  for (const dictionary of [translations, version, blog]) {
     expect(Object.keys(dictionary)).toEqual(locales);
     for (const locale of locales) {
       const messages: Record<string, string> = dictionary[locale];
