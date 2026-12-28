@@ -1,4 +1,5 @@
 "use client";
+import { AdminLanguage } from "@/lib/i18n/admin";
 import { tip } from "@/components/ui/tips";
 import { CoreMark } from "./brand";
 import { SettingSwitch } from "./ui/setting-switch";
@@ -325,138 +326,140 @@ export function Admin({
           {sidebar}
         </SheetContent>
       </Sheet>
-      <OpenLicense.Provider value={openLicense}>
-        <div className="desk-body">
-          <header>
-            <button
-              aria-label={labels.sidebar}
-              onClick={() =>
-                matchMedia("(max-width:760px)").matches
-                  ? set(true)
-                  : fold(!folded)
-              }
-            >
-              <PanelLeft size={18} />
-            </button>
-            <DeskTitle title={title ?? labels.blogAdmin} />
-            <span className="grow" />
-            <Commands show={show} nav={nav} />
-            <Link href="/" target="_blank" title={labels.viewBlog}>
-              <ArrowUpRight size={18} />
-            </Link>
-            <label className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2">
-              <Languages size={18} aria-hidden />
-              <select
-                aria-label={authMessages[locale].language}
-                className="absolute inset-0 size-full cursor-pointer opacity-0"
-                value={locale}
-                disabled={syncing}
-                onChange={async (event) => {
-                  const code = event.currentTarget.value;
-                  if (!isLocale(code)) return;
-                  sync(true);
-                  try {
-                    await api("/users/me/languages", {
-                      method: "PUT",
-                      body: { scope: "admin", locale: code },
-                    });
-                    setLocale(code);
-                    router.refresh();
-                  } catch {
-                    tip(labels.preferenceError, "error");
-                  } finally {
-                    sync(false);
-                  }
-                }}
-              >
-                {locales.map((code) => (
-                  <option lang={code} value={code} key={code}>
-                    {localeNames[code]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ThemeToggle />
-            <AccountDrawer>
+      <AdminLanguage.Provider value={locale}>
+        <OpenLicense.Provider value={openLicense}>
+          <div className="desk-body">
+            <header>
               <button
-                type="button"
-                aria-label={"个人中心 · " + username}
-                className="account-portrait"
-              >
-                {portrait}
-              </button>
-            </AccountDrawer>
-            <button title="退出登录" onClick={logout}>
-              <LogOut size={17} />
-            </button>
-          </header>
-          <main
-            className="panel-content"
-            data-distribution={admin.distribution}
-            data-writer={section === "posts" && id ? "" : undefined}
-          >
-            {section === "settings" || section === "ai" ? (
-              <PreferencesPage
-                page={
-                  section === "settings"
-                    ? "settings"
-                    : id === "mcp"
-                      ? "mcp"
-                      : "ai"
+                aria-label={labels.sidebar}
+                onClick={() =>
+                  matchMedia("(max-width:760px)").matches
+                    ? set(true)
+                    : fold(!folded)
                 }
-              />
-            ) : section === "security" ? (
-              <SecurityAdmin />
-            ) : section === "calls" ? (
-              <CallDetails mcpOnly={id === "mcp"} />
-            ) : section === "pages" ? (
-              <PageAdmin id={id} layout={show} />
-            ) : section === "users" ? (
-              <ReaderAdmin />
-            ) : section === "links" ? (
-              <FriendAdmin />
-            ) : section === "media" ? (
-              <Files />
-            ) : section === "posts" ? (
-              id ? (
-                <Writer id={id} />
+              >
+                <PanelLeft size={18} />
+              </button>
+              <DeskTitle title={title ?? labels.blogAdmin} />
+              <span className="grow" />
+              <Commands show={show} nav={nav} />
+              <Link href="/" target="_blank" title={labels.viewBlog}>
+                <ArrowUpRight size={18} />
+              </Link>
+              <label className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2">
+                <Languages size={18} aria-hidden />
+                <select
+                  aria-label={authMessages[locale].language}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                  value={locale}
+                  disabled={syncing}
+                  onChange={async (event) => {
+                    const code = event.currentTarget.value;
+                    if (!isLocale(code)) return;
+                    sync(true);
+                    try {
+                      await api("/users/me/languages", {
+                        method: "PUT",
+                        body: { scope: "admin", locale: code },
+                      });
+                      setLocale(code);
+                      router.refresh();
+                    } catch {
+                      tip(labels.preferenceError, "error");
+                    } finally {
+                      sync(false);
+                    }
+                  }}
+                >
+                  {locales.map((code) => (
+                    <option lang={code} value={code} key={code}>
+                      {localeNames[code]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ThemeToggle />
+              <AccountDrawer>
+                <button
+                  type="button"
+                  aria-label={"个人中心 · " + username}
+                  className="account-portrait"
+                >
+                  {portrait}
+                </button>
+              </AccountDrawer>
+              <button title="退出登录" onClick={logout}>
+                <LogOut size={17} />
+              </button>
+            </header>
+            <main
+              className="panel-content"
+              data-distribution={admin.distribution}
+              data-writer={section === "posts" && id ? "" : undefined}
+            >
+              {section === "settings" || section === "ai" ? (
+                <PreferencesPage
+                  page={
+                    section === "settings"
+                      ? "settings"
+                      : id === "mcp"
+                        ? "mcp"
+                        : "ai"
+                  }
+                />
+              ) : section === "security" ? (
+                <SecurityAdmin />
+              ) : section === "calls" ? (
+                <CallDetails mcpOnly={id === "mcp"} />
+              ) : section === "pages" ? (
+                <PageAdmin id={id} layout={show} />
+              ) : section === "users" ? (
+                <ReaderAdmin />
+              ) : section === "links" ? (
+                <FriendAdmin />
+              ) : section === "media" ? (
+                <Files />
+              ) : section === "posts" ? (
+                id ? (
+                  <Writer id={id} />
+                ) : (
+                  <Articles />
+                )
+              ) : section === "comments" ? (
+                <Comments />
+              ) : section === "tags" || section === "categories" ? (
+                <Terms kind={section} />
               ) : (
-                <Articles />
-              )
-            ) : section === "comments" ? (
-              <Comments />
-            ) : section === "tags" || section === "categories" ? (
-              <Terms kind={section} />
-            ) : (
-              <Overview />
+                <Overview />
+              )}
+            </main>
+            {drawer && (
+              <PreferencesDrawer
+                page={drawer}
+                close={close}
+                restore={() => {
+                  const target = opener.current;
+                  if (target?.isConnected && target !== document.body)
+                    target.focus();
+                  else
+                    document
+                      .querySelector<HTMLButtonElement>(
+                        ".desk-body > header button",
+                      )
+                      ?.focus();
+                }}
+              />
             )}
-          </main>
-          {drawer && (
-            <PreferencesDrawer
-              page={drawer}
-              close={close}
-              restore={() => {
-                const target = opener.current;
-                if (target?.isConnected && target !== document.body)
-                  target.focus();
-                else
-                  document
-                    .querySelector<HTMLButtonElement>(
-                      ".desk-body > header button",
-                    )
-                    ?.focus();
-              }}
-            />
-          )}
-          {licenseOpen && (
-            <PreferencesDrawer
-              page="license"
-              close={() => setLicenseOpen(false)}
-              restore={() => licenseTrigger.current?.focus()}
-            />
-          )}
-        </div>
-      </OpenLicense.Provider>
+            {licenseOpen && (
+              <PreferencesDrawer
+                page="license"
+                close={() => setLicenseOpen(false)}
+                restore={() => licenseTrigger.current?.focus()}
+              />
+            )}
+          </div>
+        </OpenLicense.Provider>
+      </AdminLanguage.Provider>
     </div>
   );
 }

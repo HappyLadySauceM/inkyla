@@ -1,3 +1,6 @@
+import { useAdminLocale } from "@/lib/i18n/admin";
+import messages from "@/lib/i18n/version.json";
+import { releaseNotes } from "@/lib/i18n/release";
 import { DeskText } from "./desk-heading";
 import { tip } from "@/components/ui/tips";
 import { useEffect, useState } from "react";
@@ -88,7 +91,6 @@ type Status = {
 };
 const path = "/admin/updates";
 const queryKey = [path];
-const date = (s: string) => new Date(s).toLocaleString("zh-CN");
 
 type Snapshot = Status | { jobs: Job[] };
 
@@ -180,6 +182,9 @@ async function readUpdates(
 }
 
 export function UpdateSettings() {
+  const locale = useAdminLocale();
+  const t = messages[locale];
+  const date = (s: string) => new Date(s).toLocaleString(locale);
   const cache = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [trackedId, setPending] = useState(() =>
@@ -261,6 +266,7 @@ export function UpdateSettings() {
     );
   const checking = check.isPending || data.checking;
   const { current, latest } = data;
+  const notes = releaseNotes(latest?.notes ?? "", locale);
   const offline = ["disabled", "missing_key"].includes(data.state);
   const available = data.state === "available";
   const canInstall = data.managed && available && !!latest;
@@ -274,7 +280,7 @@ export function UpdateSettings() {
               role="alert"
               className="mb-4 rounded-lg bg-destructive/10 p-4 text-destructive"
             >
-              {phases[recent.phase]}。请查看最近升级记录和容器日志。
+              {phases[recent.phase]}。请查看{t.recent}和容器日志。
             </p>
           )}
           <section className="panel update-summary">
@@ -291,7 +297,7 @@ export function UpdateSettings() {
             <div className="flex flex-wrap items-center gap-4">
               <div>
                 <small>
-                  当前版本 · {current.edition === "pro" ? "Pro" : "Free"}
+                  {t.current} · {current.edition === "pro" ? "Pro" : "Free"}
                 </small>
                 <strong className="text-2xl">
                   <DeskText>{current.version}</DeskText>
@@ -303,7 +309,7 @@ export function UpdateSettings() {
                   <>
                     <ArrowRight className="text-muted-foreground" size={20} />
                     <div className="text-primary">
-                      <small>最新稳定版</small>
+                      <small>{t.stable}</small>
                       <strong className="text-2xl">
                         <DeskText>{latest.version}</DeskText>
                       </strong>
@@ -317,13 +323,13 @@ export function UpdateSettings() {
               </p>
             )}
             <small>
-              稳定通道 ·{" "}
+              {t.channel} ·{" "}
               {current.edition === "pro" ? "Pro 授权下载" : "GitHub Releases"}
-              {data.checked_at && " · 上次检查 " + date(data.checked_at)}
+              {data.checked_at && " · " + t.last + " " + date(data.checked_at)}
             </small>
             <details className="border-t pt-3">
               <summary className="w-fit text-sm">
-                <DeskText>部署与构建信息</DeskText>
+                <DeskText>{t.build}</DeskText>
               </summary>
               <div className="mt-2 text-sm text-muted-foreground">
                 {data.combined ? "单容器部署" : "独立部署"} ·{" "}
@@ -343,41 +349,44 @@ export function UpdateSettings() {
           {latest && data.verified_at && (
             <section className="panel">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2>版本说明 · {latest.version}</h2>
+                <h2>
+                  {t.notes} · {latest.version}
+                </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">
                   <ShieldCheck size={14} />
-                  签名已验证
+                  {t.verified}
                 </span>
               </div>
               <small>
-                {!available &&
-                  data.state !== "current" &&
-                  "上次验证通过的版本 · "}
-                发布于 {date(latest.published_at)}
+                {!available && data.state !== "current" && t.prior + " · "}
+                {t.published} {date(latest.published_at)}
               </small>
               {latest.notes && (
                 <div className="update-notes">
-                  <Markdown
-                    skipHtml
-                    disallowedElements={["img", "input"]}
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      a: ({ href, children }) =>
-                        href ? (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {children}
-                          </a>
-                        ) : (
-                          <>{children}</>
-                        ),
-                    }}
-                  >
-                    {latest.notes}
-                  </Markdown>
+                  {notes.fallback && <p role="status">{t.fallback}</p>}
+                  <div lang={notes.fallback ? "zh-CN" : locale}>
+                    <Markdown
+                      skipHtml
+                      disallowedElements={["img", "input"]}
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        a: ({ href, children }) =>
+                          href ? (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {children}
+                            </a>
+                          ) : (
+                            <>{children}</>
+                          ),
+                      }}
+                    >
+                      {notes.text}
+                    </Markdown>
+                  </div>
                 </div>
               )}
             </section>
@@ -392,7 +401,7 @@ export function UpdateSettings() {
           {data.jobs?.some((job) => job.finished) && (
             <section className="panel">
               <h2>
-                <DeskText>最近升级记录</DeskText>
+                <DeskText>{t.recent}</DeskText>
               </h2>
               {data.jobs
                 .filter((job) => job.finished)
@@ -421,7 +430,7 @@ export function UpdateSettings() {
         {error ? (
           <span role="alert">{message(error)}</span>
         ) : (
-          !offline && <small>每天自动检查，手动检查间隔 1 分钟</small>
+          !offline && <small>{t.daily}</small>
         )}
         <div className="ml-auto flex gap-3">
           <Button
@@ -430,7 +439,7 @@ export function UpdateSettings() {
             onClick={() => check.mutate()}
           >
             <RefreshCw className={checking ? "motion-safe:animate-spin" : ""} />
-            <DeskText>{checking ? "检查中…" : "检查更新"}</DeskText>
+            <DeskText>{checking ? t.checking : t.check}</DeskText>
           </Button>
           {canInstall && (
             <Button
@@ -438,7 +447,7 @@ export function UpdateSettings() {
               onClick={() => setConfirming(latest.manifest_sha256)}
             >
               <Download />
-              <DeskText>一键更新</DeskText>
+              <DeskText>{t.install}</DeskText>
             </Button>
           )}
         </div>
