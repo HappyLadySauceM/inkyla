@@ -15,6 +15,7 @@ const (
 )
 
 type EmailCommand struct {
+	Locale                 string
 	Template               TemplateID
 	Recipient              string
 	Variables              map[string]string

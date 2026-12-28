@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -16,6 +18,8 @@ const AccountDrawer = dynamic(
 );
 
 export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
+  const ui = useInterfaceText();
+
   const { data: user, isPending, isFetched } = useSession(signedIn);
   const pathname = usePathname();
   const profile = usePublicProfile(signedIn ? user?.username : undefined).data;
@@ -38,7 +42,7 @@ export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
             }
           }}
         >
-          登录
+          {ui("登录")}
         </Link>
       </Button>
     );
@@ -48,7 +52,7 @@ export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
         className="account-portrait"
         variant="ghost"
         size="icon"
-        aria-label={"个人中心 · " + user.display_name}
+        aria-label={ui("个人中心 ·") + " " + user.display_name}
       >
         <Avatar src={profile?.avatar} name={user.display_name} size={32} />
       </Button>

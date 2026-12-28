@@ -1,3 +1,5 @@
+"use client";
+import { useCommonText } from "@/lib/i18n/common";
 import type { ReactNode } from "react";
 import type { PageInput } from "@/lib/api/types";
 import { heroSlug } from "@/lib/home-hero";
@@ -28,12 +30,14 @@ function nativeFormat(page: PageInput) {
 }
 
 export function usePagePreview(page: PageInput): PagePreviewData {
+  const ui = useCommonText();
   return nativeFormat(page)
     ? { display: page }
-    : { notice: "已保留原页面数据，请使用官方发行版预览。" };
+    : { notice: ui("已保留原页面数据，请使用官方发行版预览。") };
 }
 
 export function usePageEditor(page: PageInput): PageEditorOptions {
+  const ui = useCommonText();
   const canStandalone = page.slug === heroSlug;
   const locked =
     !nativeFormat(page) || (!canStandalone && page.layout !== "site");
@@ -43,6 +47,10 @@ export function usePageEditor(page: PageInput): PageEditorOptions {
     canStandalone,
     locked,
     publishReady: !locked,
-    renderEditor: () => <small>已保留原页面数据 · {page.format}</small>,
+    renderEditor: () => (
+      <small>
+        {ui("已保留原页面数据")} · {page.format}
+      </small>
+    ),
   };
 }

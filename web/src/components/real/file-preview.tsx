@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import dynamic from "next/dynamic";
 import { imageBytes, MediaImage } from "../media-image";
 import { useRef, useEffect, useState } from "react";
@@ -15,7 +17,10 @@ import { Button } from "../ui/button";
 import { Markdown } from "../markdown";
 const PdfReader = dynamic(() => import("./pdf-reader"), {
   ssr: false,
-  loading: () => <p role="status">正在加载 PDF…</p>,
+  loading: function Loading() {
+    const ui = useInterfaceText();
+    return <p role="status">{ui("正在加载 PDF…")}</p>;
+  },
 });
 export const fileBytes = (id: string) =>
   "/api/v1/admin/files/" + encodeURIComponent(id) + "/bytes";
@@ -30,6 +35,8 @@ export function FilePreview({
   navigate?: (a: Asset) => void;
   onClose: () => void;
 }) {
+  const ui = useInterfaceText();
+
   const [content, setContent] = useState<{
       file: Blob;
       text?: string;
@@ -57,7 +64,7 @@ export function FilePreview({
     const lease = previewLease();
     async function load() {
       if (asset.size > 20 * 1024 * 1024)
-        throw new Error("文件超过 20 MiB 预览限额，请下载查看。");
+        throw new Error(ui("文件超过 20 MiB 预览限额，请下载查看。"));
       const file = await assetBytes(source, 20 * 1024 * 1024, lease.signal);
       const value: {
         file: Blob;
@@ -67,7 +74,7 @@ export function FilePreview({
       } = { file, signal: lease.signal };
       if (["txt", "md"].includes(extension)) {
         if (file.size > 1024 * 1024)
-          throw new Error("文本超过 1 MiB 预览限额。");
+          throw new Error(ui("文本超过 1 MiB 预览限额。"));
         value.text = new TextDecoder("utf-8", { fatal: true }).decode(
           await file.arrayBuffer(),
         );
@@ -107,12 +114,20 @@ export function FilePreview({
       if (!lease.signal.aborted) setContent(value);
     }
     void load().catch((e) => {
-      if (!lease.signal.aborted) setError(e.message);
+      if (!lease.signal.aborted) setError(ui(e.message));
     });
     return () => {
       lease.abort();
     };
-  }, [asset.id, asset.generation, asset.size, asset.kind, extension, source]);
+  }, [
+    asset.id,
+    asset.generation,
+    asset.size,
+    asset.kind,
+    extension,
+    source,
+    ui,
+  ]);
   const chosen = content?.office?.sheets?.[sheet];
   return (
     <Modal
@@ -120,7 +135,7 @@ export function FilePreview({
       wide
       title={asset.name}
       onClose={onClose}
-      description="只读安全预览；附件 ID 始终引用最新内容。"
+      description={ui("只读安全预览；附件 ID 始终引用最新内容。")}
     >
       <div className="space-y-4">
         {error ? (
@@ -142,14 +157,14 @@ export function FilePreview({
                       )
                     }
                   >
-                    上一张
+                    {ui("上一张")}
                   </Button>
                   <Button
                     onClick={() =>
                       navigate?.(images[(index + 1) % images.length])
                     }
                   >
-                    下一张
+                    {ui("下一张")}
                   </Button>
                 </>
               )}
@@ -164,18 +179,18 @@ export function FilePreview({
                   else expand(!full);
                 }}
               >
-                {full ? "退出全屏" : "全屏"}
+                {full ? ui("退出全屏") : ui("全屏")}
               </Button>
               <Button
                 disabled={zoom <= 0.5}
                 onClick={() => setZoom(zoom - 0.25)}
               >
-                缩小
+                {ui("缩小")}
               </Button>
               <Button disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)}>
-                放大
+                {ui("放大")}
               </Button>
-              <Button onClick={() => setZoom(1)}>适应窗口</Button>
+              <Button onClick={() => setZoom(1)}>{ui("适应窗口")}</Button>
             </div>
             <div
               className={
@@ -205,7 +220,7 @@ export function FilePreview({
                 className="mx-auto"
                 src={source}
                 original={zoom > 1}
-                onError={() => setError("图片无法加载，请下载查看。")}
+                onError={() => setError(ui("图片无法加载，请下载查看。"))}
                 alt={asset.name}
                 width={1200}
                 height={800}
@@ -218,7 +233,7 @@ export function FilePreview({
             </div>
           </div>
         ) : !content ? (
-          <p role="status">正在读取文件…</p>
+          <p role="status">{ui("正在读取文件…")}</p>
         ) : extension === "pdf" ? (
           <PdfReader file={content.file} signal={content.signal} />
         ) : content.text !== undefined ? (
@@ -237,7 +252,7 @@ export function FilePreview({
         ) : chosen ? (
           <>
             <label>
-              工作表
+              {ui("工作表")}
               <select
                 value={sheet}
                 onChange={(e) => {
@@ -273,25 +288,27 @@ export function FilePreview({
               </table>
             </div>
             <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              上一页
+              {ui("上一页")}
             </Button>
-            <span>第 {page} 页</span>
+            <span>
+              {ui("第")} {page} {ui("页")}
+            </span>
             <Button
               disabled={page * 100 >= chosen.rows.length}
               onClick={() => setPage(page + 1)}
             >
-              下一页
+              {ui("下一页")}
             </Button>
           </>
         ) : (
-          <p>此格式不执行或解包，请下载查看。</p>
+          <p>{ui("此格式不执行或解包，请下载查看。")}</p>
         )}
         <a
           href={fileBytes(asset.id)}
           download={asset.name}
           className="action-link"
         >
-          下载文件
+          {ui("下载文件")}
         </a>
       </div>
     </Modal>

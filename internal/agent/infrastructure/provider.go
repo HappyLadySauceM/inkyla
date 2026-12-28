@@ -166,6 +166,16 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 		if len(v.Choices) == 0 {
 			return nil
 		}
+		// Truncated non-streaming output must never become a complete saved result.
+		// 非流式输出被截断时，不能把残缺的内容当作完整结果保存。
+		if !stream {
+			switch v.Choices[0].FinishReason {
+			case "length":
+				return app.ErrProviderOutputLimit
+			case "content_filter":
+				return app.ErrProviderResponse
+			}
+		}
 		text := v.Choices[0].Delta.Content
 		if text == "" {
 			text = v.Choices[0].Message.Content

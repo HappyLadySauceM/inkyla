@@ -130,7 +130,7 @@ func TestSQLiteDefaultWorkflow(t *testing.T) {
 	if err := service.Identity.ResendVerification(ctx, "new@example.com"); !errors.Is(err, identity.ErrUnavailable) {
 		t.Fatal("disabled mail accepted verification resend", err)
 	}
-	if err := service.Identity.RequestPasswordReset(ctx, in.Email); !errors.Is(err, identity.ErrUnavailable) {
+	if err := service.Identity.RequestPasswordReset(ctx, identity.RequestPasswordResetCommand{Email: in.Email}); !errors.Is(err, identity.ErrUnavailable) {
 		t.Fatal("disabled mail accepted password reset", err)
 	}
 	for _, table := range []string{"action_tokens", "organization_invitations", "email_outbox"} {

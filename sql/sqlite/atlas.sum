@@ -1,4 +1,4 @@
-h1:/w0QSR9VmmZpfQvgz98xK9pTWG2S2k3IhY+vOrjI6iI=
+h1:h2G56O51uRrpc4nhUpDAz4sGE5aaxjeclLSO69uebKw=
 001_foundation.sql h1:/jgCh4zPoO/mfT1fm4HBbWXCi6F96wjUNhGr1ujw1uk=
 002_content.sql h1:m0hN3awBbZIhTdMDpwAHpjUxHHBQ6Jud82t4k3odlp4=
 003_primary_identity.sql h1:KzDlr3XHEC4AmPxc0IunwVXxqTAnUVsQOMxcTovvxF0=
@@ -50,3 +50,8 @@ h1:/w0QSR9VmmZpfQvgz98xK9pTWG2S2k3IhY+vOrjI6iI=
 049_home_animations.sql h1:txuoYV65OcNkqvUADrZiXENCMlTKPo9W6aDX1M3nohU=
 050_home_motion.sql h1:5qnBZg4xs7Woi0/NUbYxSJcDqB089YVmq+6kwAyLL4E=
 051_home_background.sql h1:KutRaXgIYwV38q3x1MgLZlHN6CHDSHtRzAes8EV3V8M=
+052_languages.sql h1:y1XDQta+z8Z1xxgbeMuBrPHMX52ReX9ll5GqLoo2seM=
+053_language_preferences.sql h1:SSG7FAgnqh1e0sUNhYtU8ZdqiiSBm/CUZmgEvLMeOJQ=
+054_publications.sql h1:JE+BBua3rBPRjKmiavf05hNKXTxXeEcy67rEebBDtFk=
+055_jobs.sql h1:p8hxTUp1Ht5aE+/Bklhalnv4YaPjWt5MAxTWdgEFG40=
+056_labels.sql h1:BLIxlSTyjdm2FPzaBwgnQHOBaCp5VsbXdM1lpnN56hA=

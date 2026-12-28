@@ -55,7 +55,7 @@ func Register(engine *gin.Engine, service *identity.Service, limiter *middleware
 				return
 			}
 			if m.Verify {
-				if e = service.VerifyAddress(c.Request.Context(), "", in.Email, in.Username, in.Password); e != nil {
+				if e = service.VerifyAddress(c.Request.Context(), identity.VerifyAddressCommand{Email: in.Email, Username: in.Username, Password: in.Password, Locale: in.Locale}); e != nil {
 					fail(c, e)
 					return
 				}
@@ -110,7 +110,7 @@ func Register(engine *gin.Engine, service *identity.Service, limiter *middleware
 				return
 			}
 		}
-		if err := service.RequestPasswordReset(c.Request.Context(), in.Email); err != nil {
+		if err := service.RequestPasswordReset(c.Request.Context(), identity.RequestPasswordResetCommand{Email: in.Email, Locale: in.Locale}); err != nil {
 			fail(c, err)
 			return
 		}
@@ -350,7 +350,7 @@ func fail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, identity.ErrInvalidCredentials), errors.Is(err, identity.ErrInvalidToken):
 		common.Fail(c, common.NewUnauthorized("credentials are invalid or expired", err))
-	case errors.Is(err, identity.ErrInvalidEmail), errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrCommonPassword), errors.Is(err, identity.ErrInvalidDisplayName), errors.Is(err, identity.ErrInvalidUsername):
+	case errors.Is(err, identity.ErrLanguage), errors.Is(err, identity.ErrInvalidEmail), errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrCommonPassword), errors.Is(err, identity.ErrInvalidDisplayName), errors.Is(err, identity.ErrInvalidUsername):
 		common.Fail(c, common.NewBadRequest(err.Error(), err))
 	case errors.Is(err, identity.ErrReauthenticationRequired):
 		common.Fail(c, common.NewForbidden("recent authentication is required", err))

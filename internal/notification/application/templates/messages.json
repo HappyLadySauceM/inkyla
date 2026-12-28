@@ -1,0 +1,142 @@
+{
+  "zh-CN": {
+    "email-verification": {
+      "subject": "验证邮箱",
+      "body": "请验证你的 inkyla 邮箱\n{{.action_url}}\n链接有效期为 {{.ttl}}。\n"
+    },
+    "password-reset": {
+      "subject": "重置密码",
+      "body": "请通过以下链接重置 inkyla 密码\n{{.action_url}}\n链接有效期为 {{.ttl}}。\n"
+    },
+    "security-alert": {
+      "subject": "inkyla 安全提醒",
+      "body": "你的账号或站点发生了安全事件。请登录个人中心或安全管理页面核对记录。若非本人操作，请及时修改密码并检查登录设备。\n{{.action_url}}\n"
+    }
+  },
+  "zh-TW": {
+    "email-verification": {
+      "subject": "驗證電子郵件",
+      "body": "請驗證你的 inkyla 電子郵件\n{{.action_url}}\n連結有效期限為 {{.ttl}}。\n"
+    },
+    "password-reset": {
+      "subject": "重設密碼",
+      "body": "請使用以下連結重設 inkyla 密碼\n{{.action_url}}\n連結有效期限為 {{.ttl}}。\n"
+    },
+    "security-alert": {
+      "subject": "inkyla 安全提醒",
+      "body": "你的帳號或網站發生安全事件。請登入個人中心或安全管理頁面查看紀錄。若非本人操作，請立即變更密碼並檢查登入裝置。\n{{.action_url}}\n"
+    }
+  },
+  "en": {
+    "email-verification": {
+      "subject": "Verify your email address",
+      "body": "Verify your inkyla email address\n{{.action_url}}\nThis link expires in {{.ttl}}.\n"
+    },
+    "password-reset": {
+      "subject": "Reset your password",
+      "body": "Reset your inkyla password\n{{.action_url}}\nThis link expires in {{.ttl}}.\n"
+    },
+    "security-alert": {
+      "subject": "inkyla security alert",
+      "body": "A security event occurred on your account or site. Check your account or site security log. If this wasn’t you, change your password and review your signed-in devices.\n{{.action_url}}\n"
+    }
+  },
+  "ja": {
+    "email-verification": {
+      "subject": "メールアドレスの確認",
+      "body": "inkyla のメールアドレスを確認してください\n{{.action_url}}\nリンクの有効期間は {{.ttl}} です。\n"
+    },
+    "password-reset": {
+      "subject": "パスワードの再設定",
+      "body": "次のリンクから inkyla のパスワードを再設定してください\n{{.action_url}}\nリンクの有効期間は {{.ttl}} です。\n"
+    },
+    "security-alert": {
+      "subject": "inkyla セキュリティ通知",
+      "body": "アカウントまたはサイトでセキュリティイベントが発生しました。アカウントまたはセキュリティ設定で履歴を確認してください。心当たりがない場合は、パスワードを変更してログイン中の端末を確認してください。\n{{.action_url}}\n"
+    }
+  },
+  "ko": {
+    "email-verification": {
+      "subject": "이메일 주소 확인",
+      "body": "inkyla 이메일 주소를 확인하세요\n{{.action_url}}\n링크는 {{.ttl}} 동안 유효합니다.\n"
+    },
+    "password-reset": {
+      "subject": "비밀번호 재설정",
+      "body": "아래 링크에서 inkyla 비밀번호를 재설정하세요\n{{.action_url}}\n링크는 {{.ttl}} 동안 유효합니다.\n"
+    },
+    "security-alert": {
+      "subject": "inkyla 보안 알림",
+      "body": "계정이나 사이트에서 보안 이벤트가 발생했습니다. 계정 또는 보안 관리 페이지에서 기록을 확인하세요. 본인이 아니라면 비밀번호를 변경하고 로그인한 기기를 확인하세요.\n{{.action_url}}\n"
+    }
+  },
+  "fr": {
+    "email-verification": {
+      "subject": "Vérifiez votre adresse e-mail",
+      "body": "Vérifiez votre adresse e-mail inkyla\n{{.action_url}}\nCe lien expire dans {{.ttl}}.\n"
+    },
+    "password-reset": {
+      "subject": "Réinitialisez votre mot de passe",
+      "body": "Réinitialisez votre mot de passe inkyla\n{{.action_url}}\nCe lien expire dans {{.ttl}}.\n"
+    },
+    "security-alert": {
+      "subject": "Alerte de sécurité inkyla",
+      "body": "Un événement de sécurité a été détecté sur votre compte ou votre site. Consultez le journal de sécurité. Si vous n’êtes pas à l’origine de cette activité, changez votre mot de passe et vérifiez les appareils connectés.\n{{.action_url}}\n"
+    }
+  },
+  "de": {
+    "email-verification": {
+      "subject": "E-Mail-Adresse bestätigen",
+      "body": "Bestätige deine E-Mail-Adresse bei inkyla\n{{.action_url}}\nDieser Link ist {{.ttl}} gültig.\n"
+    },
+    "password-reset": {
+      "subject": "Passwort zurücksetzen",
+      "body": "Setze dein Passwort bei inkyla zurück\n{{.action_url}}\nDieser Link ist {{.ttl}} gültig.\n"
+    },
+    "security-alert": {
+      "subject": "Sicherheitsmeldung von inkyla",
+      "body": "Für dein Konto oder deine Website wurde ein Sicherheitsereignis erfasst. Prüfe das Sicherheitsprotokoll. Falls du das nicht warst, ändere dein Passwort und überprüfe deine angemeldeten Geräte.\n{{.action_url}}\n"
+    }
+  },
+  "es": {
+    "email-verification": {
+      "subject": "Verifica tu correo electrónico",
+      "body": "Verifica tu correo electrónico de inkyla\n{{.action_url}}\nEste enlace caduca en {{.ttl}}.\n"
+    },
+    "password-reset": {
+      "subject": "Restablece tu contraseña",
+      "body": "Restablece tu contraseña de inkyla\n{{.action_url}}\nEste enlace caduca en {{.ttl}}.\n"
+    },
+    "security-alert": {
+      "subject": "Alerta de seguridad de inkyla",
+      "body": "Se ha registrado un evento de seguridad en tu cuenta o sitio. Revisa el historial de seguridad. Si no has sido tú, cambia la contraseña y comprueba los dispositivos conectados.\n{{.action_url}}\n"
+    }
+  },
+  "pt": {
+    "email-verification": {
+      "subject": "Verifique seu e-mail",
+      "body": "Verifique seu endereço de e-mail no inkyla\n{{.action_url}}\nEste link expira em {{.ttl}}.\n"
+    },
+    "password-reset": {
+      "subject": "Redefina sua senha",
+      "body": "Redefina sua senha do inkyla\n{{.action_url}}\nEste link expira em {{.ttl}}.\n"
+    },
+    "security-alert": {
+      "subject": "Alerta de segurança do inkyla",
+      "body": "Houve um evento de segurança em sua conta ou site. Confira o histórico de segurança. Se não foi você, altere a senha e confira os dispositivos conectados.\n{{.action_url}}\n"
+    }
+  },
+  "ru": {
+    "email-verification": {
+      "subject": "Подтвердите адрес почты",
+      "body": "Подтвердите адрес почты в inkyla\n{{.action_url}}\nСсылка действует {{.ttl}}.\n"
+    },
+    "password-reset": {
+      "subject": "Сброс пароля",
+      "body": "Сбросьте пароль inkyla по ссылке ниже\n{{.action_url}}\nСсылка действует {{.ttl}}.\n"
+    },
+    "security-alert": {
+      "subject": "Уведомление о безопасности inkyla",
+      "body": "В вашем аккаунте или на сайте произошло событие безопасности. Проверьте журнал безопасности. Если это были не вы, смените пароль и проверьте устройства, на которых выполнен вход.\n{{.action_url}}\n"
+    }
+  }
+}

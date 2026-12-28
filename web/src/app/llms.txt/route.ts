@@ -1,5 +1,5 @@
-import { catalog, origin, pages, publicSite } from "@/lib/api/public";
-import { indexEntries } from "@/lib/discovery";
+import { origin, publicSite } from "@/lib/api/public";
+import { localizedIndex } from "@/lib/i18n/index-entries";
 export const dynamic = "force-dynamic";
 function plain(s: string) {
   return s.replace(/[\r\n]+/g, " ").replace(/[[\]<>\\]/g, "");
@@ -9,8 +9,7 @@ export async function GET() {
     d = site.discovery;
   if (!d?.llms_enabled || d.block_ai || d.no_index)
     return new Response(null, { status: 404 });
-  const [list, articles] = await Promise.all([pages(), catalog()]);
-  const links = indexEntries(site, list, articles).map(
+  const links = (await localizedIndex(site)).map(
     ({ path, title }) => "- [" + plain(title) + "](" + origin() + path + ")",
   );
   return new Response(

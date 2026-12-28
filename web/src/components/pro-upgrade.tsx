@@ -1,4 +1,5 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,8 @@ type Status = {
 const endpoint = "/admin/updates/pro";
 
 export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
+  const ui = useInterfaceText();
+
   const cache = useQueryClient();
   const { data, error, refetch } = useQuery({
     queryKey: [endpoint],
@@ -47,7 +50,7 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
       onTrack();
     } catch (e) {
       setProblem(
-        e instanceof APIError && e.status === 409 ? e.message : message(e),
+        e instanceof APIError && e.status === 409 ? e.message : message(e, ui),
       );
       await refetch();
       setReplace(false);
@@ -59,17 +62,17 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
   if (error)
     return (
       <div className="space-y-2">
-        <p role="alert">{message(error)}</p>
+        <p role="alert">{message(error, ui)}</p>
         <Button variant="outline" onClick={() => void refetch()}>
-          重新检查
+          {ui("重新检查")}
         </Button>
       </div>
     );
-  if (!data) return <p role="status">正在检查站点授权…</p>;
+  if (!data) return <p role="status">{ui("正在检查站点授权…")}</p>;
   if (data.busy)
     return (
       <Button variant="outline" onClick={onTrack}>
-        查看升级进度 <ArrowRight />
+        {ui("查看升级进度")} <ArrowRight />
       </Button>
     );
   if (!data.configured || !data.supported || !data.managed)
@@ -77,11 +80,15 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>
           {!data.configured
-            ? "当前 Free 站点尚未配置可信授权服务。请联系部署管理员配置后再激活。"
-            : "此部署暂不能一键升级。请检查托管启动器、发行公钥和 Linux amd64 组合版环境。"}
+            ? ui(
+                "当前 Free 站点尚未配置可信授权服务。请联系部署管理员配置后再激活。",
+              )
+            : ui(
+                "此部署暂不能一键升级。请检查托管启动器、发行公钥和 Linux amd64 组合版环境。",
+              )}
         </p>
         <Button variant="outline" onClick={() => void refetch()}>
-          重新检查
+          {ui("重新检查")}
         </Button>
       </div>
     );
@@ -100,14 +107,14 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
       </p>
       {retry ? (
         <p className="text-sm text-muted-foreground">
-          当前站点已保存授权绑定。可直接重试升级，无需再次输入激活码。
+          {ui("当前站点已保存授权绑定。可直接重试升级，无需再次输入激活码。")}
         </p>
       ) : (
         <label className="block space-y-2 text-sm">
           <span>
             {replace
-              ? "输入新激活码，仅失效绑定可更换"
-              : "输入购买后获得的站点激活码"}
+              ? ui("输入新激活码，仅失效绑定可更换")
+              : ui("输入购买后获得的站点激活码")}
           </span>
           <input
             type="password"
@@ -141,7 +148,11 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
             <ShieldCheck aria-hidden />
           )}
           <DeskText>
-            {busy ? "正在验证授权…" : retry ? "继续升级 Pro" : "激活并升级 Pro"}
+            {busy
+              ? ui("正在验证授权…")
+              : retry
+                ? ui("继续升级 Pro")
+                : ui("激活并升级 Pro")}
           </DeskText>
         </Button>
         {data.bound && (
@@ -155,19 +166,23 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
               setReplace(!replace);
             }}
           >
-            {replace ? "使用现有绑定" : "更换失效授权"}
+            {replace ? ui("使用现有绑定") : ui("更换失效授权")}
           </Button>
         )}
       </div>
       <Modal
-        title="确认升级到 Pro"
-        description={`保留当前版本 ${data.version}、文章与站点设置。`}
+        title={ui("确认升级到 Pro")}
+        description={ui("保留当前版本 {}、文章与站点设置。", data.version)}
         open={confirm}
         onClose={() => setConfirm(false)}
       >
         <p className="text-sm leading-6">
-          {retry ? "将使用已保存的站点绑定。" : "激活码将绑定到当前站点。"}
-          系统会验证安装包签名并重启服务，期间站点将短暂停止访问。请先备份数据库、媒体和加密密钥。
+          {retry
+            ? ui("将使用已保存的站点绑定。")
+            : ui("激活码将绑定到当前站点。")}
+          {ui(
+            "系统会验证安装包签名并重启服务，期间站点将短暂停止访问。请先备份数据库、媒体和加密密钥。",
+          )}
         </p>
         <div className="flex justify-end gap-2">
           <Button
@@ -175,7 +190,7 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
             variant="outline"
             onClick={() => setConfirm(false)}
           >
-            取消
+            {ui("取消")}
           </Button>
           <Button
             className="solid"
@@ -183,7 +198,7 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
             disabled={busy}
             onClick={() => void submit()}
           >
-            确认升级
+            {ui("确认升级")}
           </Button>
         </div>
       </Modal>

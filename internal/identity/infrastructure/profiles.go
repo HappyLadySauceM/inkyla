@@ -125,3 +125,23 @@ func (s *Store) Authors(ctx context.Context, ids []string) (map[string]app.Comme
 	}
 	return out, err
 }
+
+func (s *Store) Languages(ctx context.Context, id string) (app.LanguagePreferences, error) {
+	var r struct{ ReadingLocale, AdminLocale string }
+	err := s.db.From(ctx, "users").Columns("reading_locale,admin_locale").Where("id=? AND status='active'", id).One(&r)
+	return app.LanguagePreferences{Reading: r.ReadingLocale, Admin: r.AdminLocale}, err
+}
+func (s *Store) SetLanguage(ctx context.Context, id, scope, locale string) error {
+	update := map[string]any{"reading_locale": locale}
+	if scope == "admin" {
+		update = map[string]any{"admin_locale": locale}
+	}
+	r := s.db.From(ctx, "users").Where("id=? AND status='active'", id).Set(update)
+	if r.Err != nil {
+		return r.Err
+	}
+	if r.Affected != 1 {
+		return domain.ErrNotFound
+	}
+	return nil
+}

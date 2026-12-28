@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { tip } from "@/components/ui/tips";
 import { useState } from "react";
 import { SafeLink as Link } from "./providers";
@@ -29,9 +31,11 @@ function Privacy({
   value: Visibility;
   onChange: (v: Visibility) => void;
 }) {
+  const ui = useInterfaceText();
+
   return (
     <select
-      aria-label={label + "可见范围"}
+      aria-label={label + ui("可见范围")}
       className="rounded-lg border bg-background p-2 text-sm"
       value={value}
       onChange={(e) => onChange(e.target.value as Visibility)}
@@ -78,6 +82,8 @@ export function ProfileEditor({
   social: boolean;
   mark: (v: boolean) => void;
 }) {
+  const ui = useInterfaceText();
+
   const [nickname, rename] = useState(name);
   const client = useQueryClient();
   const query = useData<Reader>("/users/me/profile");
@@ -88,7 +94,7 @@ export function ProfileEditor({
   const r = query.data,
     info = draft?.info ?? r?.info;
   if (!r || !info)
-    return <p>{query.error ? message(query.error) : "读取资料…"}</p>;
+    return <p>{query.error ? message(query.error, ui) : ui("读取资料…")}</p>;
   const patch = (changes: Partial<typeof info>) => {
     mark(true);
     set({
@@ -120,33 +126,37 @@ export function ProfileEditor({
     });
     await refreshProfile();
     set((old) => (old ? { ...old, version: old.version + 1 } : old));
-    tip("头像已更新");
+    tip(ui("头像已更新"));
   }
   return (
     <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">{social ? "社交资料" : "个人资料"}</h2>
+        <h2 className="font-semibold">
+          {social ? ui("社交资料") : ui("个人资料")}
+        </h2>
         <Link href={"/u/" + r.username} className="text-sm text-primary">
-          查看我的主页 ↗
+          {ui("查看我的主页 ↗")}
         </Link>
       </div>
       <div hidden={social}>
         <div className="flex flex-wrap items-center gap-3">
           <Avatar name={name} src={r.avatar} size={60} />
           <Button variant="outline" onClick={() => open(true)}>
-            更换头像
+            {ui("更换头像")}
           </Button>
           {r.avatar && (
             <Button
               variant="ghost"
-              onClick={() => avatar("").catch((e) => tip(message(e), "error"))}
+              onClick={() =>
+                avatar("").catch((e) => tip(message(e, ui), "error"))
+              }
             >
-              移除头像
+              {ui("移除头像")}
             </Button>
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          头像、昵称和用户名会公开显示。其他资料默认仅自己可见。
+          {ui("头像、昵称和用户名会公开显示。其他资料默认仅自己可见。")}
         </p>
       </div>
       {upload && (
@@ -177,9 +187,9 @@ export function ProfileEditor({
             await refreshProfile();
             set(undefined);
             mark(false);
-            tip("个人资料已保存");
+            tip(ui("个人资料已保存"));
           } catch (e) {
-            tip(message(e), "error");
+            tip(message(e, ui), "error");
           } finally {
             wait(false);
           }
@@ -187,7 +197,7 @@ export function ProfileEditor({
       >
         <div hidden={social} className="space-y-4">
           <label className="block">
-            评论昵称
+            {ui("评论昵称")}
             <input
               value={nickname}
               onChange={(e) => {
@@ -200,9 +210,9 @@ export function ProfileEditor({
             />
           </label>
           <div className="flex items-center justify-between">
-            <label htmlFor="bio">个人简介</label>
+            <label htmlFor="bio">{ui("个人简介")}</label>
             <Privacy
-              label="简介"
+              label={ui("简介")}
               value={info.bio_visibility}
               onChange={(bio_visibility) => patch({ bio_visibility })}
             />
@@ -216,24 +226,24 @@ export function ProfileEditor({
             onChange={(e) => patch({ bio: e.target.value })}
           />
           <div className="flex items-center justify-between">
-            <b>个人网站</b>
+            <b>{ui("个人网站")}</b>
             <Privacy
-              label="网站"
+              label={ui("网站")}
               value={info.website_visibility}
               onChange={(website_visibility) => patch({ website_visibility })}
             />
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <input
-              aria-label="网站名称"
+              aria-label={ui("网站名称")}
               className={field}
-              placeholder="网站名称"
+              placeholder={ui("网站名称")}
               maxLength={60}
               value={info.website_name}
               onChange={(e) => patch({ website_name: e.target.value })}
             />
             <input
-              aria-label="网站地址"
+              aria-label={ui("网站地址")}
               type="url"
               pattern="https://.+"
               placeholder="https://"
@@ -246,7 +256,7 @@ export function ProfileEditor({
         </div>
         <div hidden={!social} className="space-y-4">
           <div className="flex items-center justify-between">
-            <b>社交媒体</b>
+            <b>{ui("社交媒体")}</b>
             <Button
               type="button"
               variant="outline"
@@ -266,7 +276,7 @@ export function ProfileEditor({
               }
             >
               <Plus />
-              添加链接
+              {ui("添加链接")}
             </Button>
           </div>
           {info.links.map((l, i) => (
@@ -276,7 +286,7 @@ export function ProfileEditor({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="平台"
+                  aria-label={ui("平台")}
                   className="rounded-lg border bg-background p-2 text-sm"
                   value={l.platform}
                   onChange={(e) => {
@@ -286,12 +296,12 @@ export function ProfileEditor({
                 >
                   {Object.entries(platforms).map(([k, [label]]) => (
                     <option value={k} key={k}>
-                      {label}
+                      {ui(label)}
                     </option>
                   ))}
                 </select>
                 <Privacy
-                  label={"链接" + (i + 1)}
+                  label={ui("链接") + (i + 1)}
                   value={l.visibility}
                   onChange={(visibility) => change(i, { visibility })}
                 />
@@ -302,7 +312,7 @@ export function ProfileEditor({
                       size="icon"
                       type="button"
                       variant="ghost"
-                      aria-label={["上移", "下移", "移除"][n]}
+                      aria-label={[ui("上移"), ui("下移"), ui("移除")][n]}
                       disabled={
                         n === 0
                           ? i === 0
@@ -327,7 +337,7 @@ export function ProfileEditor({
                 className={field}
                 required
                 maxLength={60}
-                aria-label="链接名称"
+                aria-label={ui("链接名称")}
                 value={l.label}
                 onChange={(e) => change(i, { label: e.target.value })}
               />
@@ -335,10 +345,12 @@ export function ProfileEditor({
                 className={field}
                 required
                 maxLength={2048}
-                aria-label="链接地址"
+                aria-label={ui("链接地址")}
                 type={l.platform === "email" ? "email" : "url"}
                 pattern={l.platform === "email" ? undefined : "https://.+"}
-                placeholder={l.platform === "email" ? "联系邮箱" : "https://"}
+                placeholder={
+                  l.platform === "email" ? ui("联系邮箱") : "https://"
+                }
                 value={l.url}
                 onChange={(e) => change(i, { url: e.target.value })}
               />
@@ -346,19 +358,19 @@ export function ProfileEditor({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={busy}>保存个人资料</Button>
+          <Button disabled={busy}>{ui("保存个人资料")}</Button>
         </div>
       </form>
       <div className="flex items-center justify-between border-t pt-4">
-        <b>主页预览</b>
+        <b>{ui("主页预览")}</b>
         <select
-          aria-label="预览身份"
+          aria-label={ui("预览身份")}
           className="rounded-lg border bg-background p-2 text-sm"
           value={member ? "member" : "guest"}
           onChange={(e) => preview(e.target.value === "member")}
         >
-          <option value="guest">游客视角</option>
-          <option value="member">登录用户视角</option>
+          <option value="guest">{ui("游客视角")}</option>
+          <option value="member">{ui("登录用户视角")}</option>
         </select>
       </div>
       <ProfileCard
@@ -377,6 +389,8 @@ export function ProfileEditor({
 }
 
 export function Devices() {
+  const ui = useInterfaceText();
+
   const query = useData<
     {
       id: string;
@@ -389,18 +403,18 @@ export function Devices() {
   >("/users/me/sessions");
   return (
     <section className="space-y-3 rounded-2xl border bg-card p-6">
-      <h2 className="font-semibold">登录设备</h2>
+      <h2 className="font-semibold">{ui("登录设备")}</h2>
       {query.data?.map((s) => (
         <div
           key={s.id}
           className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"
         >
           <span>
-            {s.current ? "当前设备" : "其他设备"} · {s.device} {s.ip}
+            {s.current ? ui("当前设备") : ui("其他设备")} · {s.device} {s.ip}
             <br />
-            登录于 {new Date(s.auth_time * 1000).toLocaleString()}
+            {ui("登录于")} {new Date(s.auth_time * 1000).toLocaleString()}
             <br />
-            最近活跃 {new Date(s.last_seen_at * 1000).toLocaleString()}
+            {ui("最近活跃")} {new Date(s.last_seen_at * 1000).toLocaleString()}
           </span>
           {!s.current && (
             <Button
@@ -410,11 +424,11 @@ export function Devices() {
                   await api("/users/me/sessions/" + s.id, { method: "DELETE" });
                   await query.refetch();
                 } catch (e) {
-                  tip(message(e), "error");
+                  tip(message(e, ui), "error");
                 }
               }}
             >
-              注销设备
+              {ui("注销设备")}
             </Button>
           )}
         </div>
@@ -428,16 +442,16 @@ export function Devices() {
                 if (!s.current)
                   await api("/users/me/sessions/" + s.id, { method: "DELETE" });
             } catch (e) {
-              tip(message(e), "error");
+              tip(message(e, ui), "error");
             } finally {
               await query.refetch();
             }
           }}
         >
-          退出其他设备
+          {ui("退出其他设备")}
         </Button>
       )}
-      {query.error && <p role="alert">{message(query.error)}</p>}
+      {query.error && <p role="alert">{message(query.error, ui)}</p>}
     </section>
   );
 }

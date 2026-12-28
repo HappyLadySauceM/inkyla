@@ -1,4 +1,5 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
 
 import { createContext, useContext } from "react";
 import {
@@ -15,6 +16,11 @@ import { FeatureGuide, type GuidedFeature } from "@site/feature-guide";
 import { DeskText } from "./desk-heading";
 
 const features = {
+  "ai.translate": {
+    title: "AI 翻译",
+    detail: "使用站主配置的模型翻译内容。手动编辑、发布和订阅永久免费。",
+    icon: Sparkles,
+  },
   "ai.chat": {
     title: "AI 智能问答",
     detail: "让读者围绕公开文章提问，查看回答和原文出处。",
@@ -44,6 +50,8 @@ type Feature = GuidedFeature;
 export const OpenLicense = createContext<() => void>(() => {});
 
 export function FeatureBadge({ enabled }: { enabled: boolean }) {
+  const ui = useInterfaceText();
+
   return (
     <span className="feature-badge" data-unlocked={enabled}>
       {enabled ? (
@@ -51,7 +59,7 @@ export function FeatureBadge({ enabled }: { enabled: boolean }) {
       ) : (
         <LockKeyhole size={13} aria-hidden />
       )}
-      <DeskText>{enabled ? "已授权解锁" : "Pro"}</DeskText>
+      <DeskText>{enabled ? ui("已授权解锁") : "Pro"}</DeskText>
     </span>
   );
 }
@@ -67,6 +75,8 @@ function FeatureRow({
   compact?: boolean;
   shortcut?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const { title, detail, icon: Icon } = features[feature];
   const open = useContext(OpenLicense);
   const label = (
@@ -74,11 +84,11 @@ function FeatureRow({
       <Icon className="feature-icon" size={17} aria-hidden />
       <span className="feature-copy">
         <strong>
-          <DeskText>{title}</DeskText>
+          <DeskText>{ui(title)}</DeskText>
         </strong>
         {!compact && (
           <span>
-            <DeskText>{detail}</DeskText>
+            <DeskText>{ui(detail)}</DeskText>
           </span>
         )}
       </span>
@@ -92,11 +102,11 @@ function FeatureRow({
   };
   if (enabled)
     return (
-      <FeatureGuide feature={feature} title={title}>
+      <FeatureGuide feature={feature} title={ui(title)}>
         <button
           type="button"
           {...props}
-          aria-label={title + "，已授权解锁，查看使用说明"}
+          aria-label={title + ui("，已授权解锁，查看使用说明")}
         >
           {label}
           <ChevronRight className="feature-next" aria-hidden size={15} />
@@ -107,7 +117,7 @@ function FeatureRow({
     <button
       type="button"
       {...props}
-      aria-label={title + "，Pro 未解锁，查看许可证与权益"}
+      aria-label={title + ui("，Pro 未解锁，查看许可证与权益")}
       aria-haspopup="dialog"
       onClick={open}
     >
@@ -137,8 +147,10 @@ export function FeatureHint({
 }
 
 export function FeatureList({ granted = [] }: { granted?: string[] }) {
+  const ui = useInterfaceText();
+
   return (
-    <div className="feature-list" role="group" aria-label="Pro 功能">
+    <div className="feature-list" role="group" aria-label={ui("Pro 功能")}>
       {(Object.keys(features) as Feature[]).map((feature) => (
         <FeatureRow
           key={feature}

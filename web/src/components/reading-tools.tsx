@@ -1,24 +1,31 @@
 "use client";
+import nav from "@/lib/i18n/navigation.json";
+import blog from "@/lib/i18n/blog.json";
 import { observeCover } from "@/motion/resources";
 import { useState, useEffect, useRef } from "react";
 import { Search, ArrowUpRight, ListTree } from "lucide-react";
 import { Modal } from "./ui/modal";
 import Link, { useLinkStatus } from "next/link";
 export function Opening() {
+  const t = blog[splitLanguage(usePathname()).locale ?? "zh-CN"];
   const { pending } = useLinkStatus();
   return pending ? (
     <span
       className="absolute inset-0 grid place-items-center bg-black/40 text-white text-sm z-10"
       role="status"
     >
-      正在打开文章…
+      {t.opening}
     </span>
   ) : null;
 }
 import Image from "next/image";
 import { MediaImage } from "@/components/media-image";
 import type { Article } from "@/lib/api/types";
+import { usePathname } from "next/navigation";
+import { localPath, splitLanguage } from "@/lib/i18n/reading";
 export function QuickSearch() {
+  const { locale } = splitLanguage(usePathname());
+  const t = blog[locale ?? "zh-CN"];
   const [open, set] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -32,24 +39,27 @@ export function QuickSearch() {
   }, []);
   return (
     <>
-      <button aria-label="搜索文章" onClick={() => set(true)}>
+      <button
+        aria-label={nav[locale ?? "zh-CN"].searchPosts}
+        onClick={() => set(true)}
+      >
         <Search size={20} />
       </button>
       <Modal
-        title="搜索文章"
-        description="按标题、正文或标签查找 · Ctrl K"
+        title={nav[locale ?? "zh-CN"].searchPosts}
+        description={t.hint}
         open={open}
         onClose={() => set(false)}
       >
-        <form className="lookup" action="/search">
+        <form className="lookup" action={localPath(locale, "/search")}>
           <input
-            aria-label="搜索文章"
+            aria-label={nav[locale ?? "zh-CN"].searchPosts}
             name="q"
             maxLength={60}
-            placeholder="输入关键词…"
+            placeholder={t.keywords}
             required
           />
-          <button>搜索</button>
+          <button>{nav[locale ?? "zh-CN"].search}</button>
         </form>
       </Modal>
     </>
@@ -97,6 +107,8 @@ export function Spotlight({
 }: {
   posts: Pick<Article, "title" | "cover" | "cover_position" | "slug">[];
 }) {
+  const { locale } = splitLanguage(usePathname());
+  const t = blog[locale ?? "zh-CN"];
   const [idx, show] = useState(0),
     [paused, pause] = useState(false);
   useEffect(() => {
@@ -110,7 +122,7 @@ export function Spotlight({
     return () => clearInterval(timer);
   }, [paused, posts.length]);
   const a = posts[idx] || posts[0];
-  if (!a) return <div className="features blank">期待第一篇文章</div>;
+  if (!a) return <div className="features blank">{t.waiting}</div>;
   return (
     <section
       className="features"
@@ -119,7 +131,11 @@ export function Spotlight({
       onFocus={() => pause(true)}
       onBlur={() => pause(false)}
     >
-      <Link prefetch={false} href={"/posts/" + a.slug} key={a.slug}>
+      <Link
+        prefetch={false}
+        href={localPath(locale, "/posts/" + a.slug)}
+        key={a.slug}
+      >
         <Opening />
         {a.cover && (
           <CoverImage
@@ -130,7 +146,7 @@ export function Spotlight({
           />
         )}
         <div>
-          <span>✦ 精选文章</span>
+          <span>✦ {t.featured}</span>
           <h2>
             {a.title}
             <ArrowUpRight />
@@ -142,7 +158,7 @@ export function Spotlight({
           {posts.map((p, i) => (
             <button
               key={p.slug}
-              aria-label={"精选 · " + p.title}
+              aria-label={t.pick + " · " + p.title}
               aria-pressed={idx === i}
               onClick={() => show(i)}
             />
@@ -157,7 +173,8 @@ export function ReadingTools({
 }: {
   links: { id: string; text: string; level: number }[];
 }) {
-  const [copied, copy] = useState("复制链接"),
+  const t = blog[splitLanguage(usePathname()).locale ?? "zh-CN"];
+  const [copied, copy] = useState<"copy" | "copied" | "failed">("copy"),
     [toc, menu] = useState(false);
   const [active, set] = useState(""),
     [src, zoom] = useState(""),
@@ -202,19 +219,19 @@ export function ReadingTools({
   return (
     <>
       <div className="read-actions">
-        {!!links.length && <button onClick={() => menu(true)}>目录</button>}
+        {!!links.length && <button onClick={() => menu(true)}>{t.toc}</button>}
         <button
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(location.href);
-              copy("已复制");
+              copy("copied");
             } catch {
-              copy("复制失败");
+              copy("failed");
             }
-            setTimeout(() => copy("复制链接"), 1800);
+            setTimeout(() => copy("copy"), 1800);
           }}
         >
-          {copied}
+          {t[copied]}
         </button>
         <button
           onClick={() =>
@@ -226,13 +243,13 @@ export function ReadingTools({
             })
           }
         >
-          ↑ 顶部
+          ↑ {t.top}
         </button>
       </div>
       <Modal
         open={toc}
-        title="文章目录"
-        description="点击标题跳转"
+        title={t.contents}
+        description={t.jump}
         onClose={() => menu(false)}
       >
         {links.map((h) => (
@@ -246,7 +263,7 @@ export function ReadingTools({
         <aside>
           <h3>
             <ListTree size={18} />
-            文章目录
+            {t.contents}
           </h3>
           {links.map((h, i) => (
             <a
@@ -262,8 +279,8 @@ export function ReadingTools({
       )}
       <Modal
         open={!!src}
-        title="查看图片"
-        description="按 Esc 退出"
+        title={t.view}
+        description={t.close}
         wide
         onClose={() => zoom("")}
       >
@@ -273,7 +290,7 @@ export function ReadingTools({
             width={1400}
             height={840}
             src={src}
-            alt="放大图片"
+            alt={t.enlarged}
             className="max-h-[65vh] object-contain"
           />
         )}

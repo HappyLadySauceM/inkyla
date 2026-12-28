@@ -16,16 +16,24 @@ const read = cache(async <T>(path: string): Promise<T> => {
   if (!response.ok) throw new PublicAPIError(response.status);
   return ((await response.json()) as { data: T }).data;
 });
-export const publicSite = () => read<Site>("/site");
-export const publicArticle = (slug: string) =>
-  read<Article>("/articles/" + encodeURIComponent(slug));
+import type { Languages } from "../i18n/reading";
+import type { Locale } from "../i18n/locale";
+export const languages = () => read<Languages>("/languages");
+const language = (locale?: Locale) => (locale ? "?locale=" + locale : "");
+export const publicSite = (locale?: Locale) =>
+  read<Site>("/site" + language(locale));
+export const publicArticle = (slug: string, locale?: Locale) =>
+  read<Article>("/articles/" + encodeURIComponent(slug) + language(locale));
 import type { Term } from "./types";
-export const terms = () => read<Term[]>("/terms");
+export const terms = (locale?: Locale) =>
+  read<Term[]>("/terms" + language(locale));
 export const articleCards = (
   offset: number,
   limit: number,
   category = "",
   tag = "",
+  locale?: Locale,
+  feed = false,
 ) =>
   read<Article[]>(
     "/articles?" +
@@ -34,25 +42,30 @@ export const articleCards = (
         limit: String(limit),
         category,
         tag,
+        ...(locale ? { locale } : {}),
+        ...(feed ? { feed: "1" } : {}),
         compact: "1",
       }),
   );
-export const catalog = cache(async (search = "", directory = false) => {
-  const all: Article[] = [];
-  for (;;) {
-    const rows = await read<Article[]>(
-      "/articles?" +
-        new URLSearchParams({
-          q: search,
-          limit: "100",
-          offset: String(all.length),
-          ...(directory ? { directory: "1" } : { compact: "1" }),
-        }),
-    );
-    all.push(...rows);
-    if (rows.length < (directory ? 1000 : 100)) return all;
-  }
-});
+export const catalog = cache(
+  async (search = "", directory = false, locale?: Locale) => {
+    const all: Article[] = [];
+    for (;;) {
+      const rows = await read<Article[]>(
+        "/articles?" +
+          new URLSearchParams({
+            q: search,
+            ...(locale ? { locale } : {}),
+            limit: "100",
+            offset: String(all.length),
+            ...(directory ? { directory: "1" } : { compact: "1" }),
+          }),
+      );
+      all.push(...rows);
+      if (rows.length < (directory ? 1000 : 100)) return all;
+    }
+  },
+);
 export const origin = () =>
   new URL(process.env.KNOWLEDGE_CORE_WEB_ORIGIN || "https://localhost:3000")
     .origin;
@@ -65,13 +78,13 @@ export async function friendLinks() {
     throw error;
   }
 }
-export async function pages() {
+export async function pages(locale?: Locale) {
   try {
-    return await read<PageSummary[]>("/pages");
+    return await read<PageSummary[]>("/pages" + language(locale));
   } catch (error) {
     if (error instanceof PublicAPIError && error.status === 404) return [];
     throw error;
   }
 }
-export const publicPage = (slug: string) =>
-  read<PageData>("/pages/" + encodeURIComponent(slug));
+export const publicPage = (slug: string, locale?: Locale) =>
+  read<PageData>("/pages/" + encodeURIComponent(slug) + language(locale));

@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
+
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { useState } from "react";
@@ -18,14 +20,16 @@ function FriendFields({
   item?: Friend;
   admin?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   return (
     <>
       <label>
-        {admin ? <DeskText>站点名称</DeskText> : "站点名称"}
+        {admin ? <DeskText>{ui("站点名称")}</DeskText> : ui("站点名称")}
         <input name="name" maxLength={60} defaultValue={item?.name} required />
       </label>
       <label>
-        {admin ? <DeskText>站点地址</DeskText> : "站点地址"}
+        {admin ? <DeskText>{ui("站点地址")}</DeskText> : ui("站点地址")}
         <input
           name="url"
           type="url"
@@ -37,7 +41,11 @@ function FriendFields({
         />
       </label>
       <label>
-        {admin ? <DeskText>头像地址（选填）</DeskText> : "头像地址（选填）"}
+        {admin ? (
+          <DeskText>{ui("头像地址（选填）")}</DeskText>
+        ) : (
+          ui("头像地址（选填）")
+        )}
         <input
           name="avatar"
           type="url"
@@ -48,7 +56,11 @@ function FriendFields({
         />
       </label>
       <label>
-        {admin ? <DeskText>站点简介（选填）</DeskText> : "站点简介（选填）"}
+        {admin ? (
+          <DeskText>{ui("站点简介（选填）")}</DeskText>
+        ) : (
+          ui("站点简介（选填）")
+        )}
         <textarea
           className="w-full"
           name="description"
@@ -59,16 +71,16 @@ function FriendFields({
       {admin && (
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <DeskText>分组</DeskText>
+            <DeskText>{ui("分组")}</DeskText>
             <input
               name="category"
-              placeholder="未分组"
+              placeholder={ui("未分组")}
               maxLength={30}
               defaultValue={item?.category}
             />
           </label>
           <label>
-            <DeskText>优先级（高值优先）</DeskText>
+            <DeskText>{ui("优先级（高值优先）")}</DeskText>
             <input
               type="number"
               min={0}
@@ -114,22 +126,24 @@ export function FriendPage({
   origin: string;
   embedded?: boolean;
 }) {
+  const ui = useInterfaceText();
+
   const [open, show] = useState(false),
     [busy, wait] = useState(false),
     [error, set] = useState(""),
     [notice, notify] = useState("");
   const groups = new Map<string, Friend[]>();
   for (const friend of friends) {
-    const key = friend.category || "朋友们";
+    const key = friend.category || ui("朋友们");
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(friend);
   }
   const icon = site.avatar || site.logo_asset_id;
   const identity = [
-    "站点名称 " + site.title,
-    "站点地址 " + origin,
-    icon && "头像地址 " + new URL(file(icon), origin).href,
-    site.description && "站点简介 " + site.description,
+    ui("站点名称") + " " + site.title,
+    ui("站点地址") + " " + origin,
+    icon && ui("头像地址") + " " + new URL(file(icon), origin).href,
+    site.description && ui("站点简介") + " " + site.description,
   ]
     .filter(Boolean)
     .join("\n");
@@ -138,9 +152,9 @@ export function FriendPage({
       <div className="flex flex-wrap items-center justify-between gap-5">
         {!embedded && (
           <div>
-            <h1 className="text-3xl font-bold">友链</h1>
+            <h1 className="text-3xl font-bold">{ui("友链")}</h1>
             <p className="mt-2 text-muted-foreground">
-              欢迎来串门，也欢迎把你的网站介绍给我。
+              {ui("欢迎来串门，也欢迎把你的网站介绍给我。")}
             </p>
           </div>
         )}
@@ -150,14 +164,14 @@ export function FriendPage({
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(identity);
-                notify("本站信息已复制");
+                notify(ui("本站信息已复制"));
               } catch {
                 notify(identity);
               }
             }}
           >
             <Copy />
-            复制本站信息
+            {ui("复制本站信息")}
           </Button>
           <Button
             onClick={() => {
@@ -167,7 +181,7 @@ export function FriendPage({
             }}
           >
             <Plus />
-            申请友链
+            {ui("申请友链")}
           </Button>
         </div>
       </div>
@@ -181,7 +195,7 @@ export function FriendPage({
       )}
       {!friends.length && (
         <p className="my-16 text-center text-muted-foreground">
-          还没有公开的友链，欢迎提交第一份申请。
+          {ui("还没有公开的友链，欢迎提交第一份申请。")}
         </p>
       )}
       {Array.from(groups, ([name, items]) => (
@@ -209,8 +223,8 @@ export function FriendPage({
         </section>
       ))}
       <Modal
-        title="申请友链"
-        description="请填写 HTTPS 地址。审核通过后，以下资料将公开展示。"
+        title={ui("申请友链")}
+        description={ui("请填写 HTTPS 地址。审核通过后，以下资料将公开展示。")}
         open={open}
         onClose={() => {
           if (!busy) show(false);
@@ -228,12 +242,12 @@ export function FriendPage({
                 body: Object.fromEntries(new FormData(e.currentTarget)),
               });
               show(false);
-              notify("申请已提交，等待站主审核。");
+              notify(ui("申请已提交，等待站主审核。"));
             } catch (err) {
               set(
                 err instanceof APIError && err.status === 409
-                  ? "此地址已提交，请勿重复申请。"
-                  : message(err),
+                  ? ui("此地址已提交，请勿重复申请。")
+                  : message(err, ui),
               );
             } finally {
               wait(false);
@@ -242,7 +256,7 @@ export function FriendPage({
         >
           <FriendFields />
           {error && <p role="alert">{error}</p>}
-          <Button disabled={busy}>提交申请</Button>
+          <Button disabled={busy}>{ui("提交申请")}</Button>
         </form>
       </Modal>
     </section>
@@ -256,6 +270,8 @@ const states = {
   paused: "已暂停",
 };
 export function FriendAdmin() {
+  const ui = useInterfaceText();
+
   const motion = useDeskMotion();
   const query = useData<Friend[]>("/admin/links");
   const { busy, run } = useAction();
@@ -267,59 +283,59 @@ export function FriendAdmin() {
   const list = rows.filter(
     (v) =>
       (!status || status === v.status) &&
-      (!category || category === (v.category || "未分组")) &&
+      (!category || category === (v.category || ui("未分组"))) &&
       (v.name + " " + v.url).toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
     <>
       <div className="row">
-        <h1>友链管理</h1>
+        <h1>{ui("友链管理")}</h1>
         <Button onClick={() => edit(null)}>
           <Plus />
-          <DeskText>新增友链</DeskText>
+          <DeskText>{ui("新增友链")}</DeskText>
         </Button>
       </div>
       <div className="bar">
         <input
-          placeholder="搜索站点名称或地址"
+          placeholder={ui("搜索站点名称或地址")}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
         <select
-          aria-label="审核状态"
+          aria-label={ui("审核状态")}
           value={status}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="">全部状态</option>
+          <option value="">{ui("全部状态")}</option>
           {Object.entries(states).map(([key, label]) => (
             <option key={key} value={key}>
-              {label} · {rows.filter((v) => v.status === key).length}
+              {ui(label)} · {rows.filter((v) => v.status === key).length}
             </option>
           ))}
         </select>
         <select
-          aria-label="友链分组"
+          aria-label={ui("友链分组")}
           value={category}
           onChange={(e) => group(e.target.value)}
         >
-          <option value="">全部分组</option>
+          <option value="">{ui("全部分组")}</option>
           {Array.from(
-            new Set(rows.map((v) => v.category || "未分组")),
+            new Set(rows.map((v) => v.category || ui("未分组"))),
             (name) => (
               <option key={name}>{name}</option>
             ),
           )}
         </select>
         <a href="/links" target="_blank" rel="noopener noreferrer">
-          <DeskText>查看友链页 ↗</DeskText>
+          <DeskText>{ui("查看友链页 ↗")}</DeskText>
         </a>
       </div>
       {query.error ? (
-        message(query.error)
+        message(query.error, ui)
       ) : query.isLoading ? (
-        <LoadingRows label="正在读取友链…" />
+        <LoadingRows label={ui("正在读取友链…")} />
       ) : !list.length ? (
-        <p className="empty">暂无符合条件的友链</p>
+        <p className="empty">{ui("暂无符合条件的友链")}</p>
       ) : (
         <div className="panel divide-y">
           {list.map((item) => {
@@ -356,8 +372,9 @@ export function FriendAdmin() {
                   )}
                   <small>
                     <DeskText>
-                      {states[item.status]} · {item.category || "未分组"} ·
-                      优先级 {item.priority} · {item.created_at.slice(0, 10)}
+                      {ui(states[item.status])} ·{" "}
+                      {item.category || ui("未分组")} {ui("· 优先级")}{" "}
+                      {item.priority} · {item.created_at.slice(0, 10)}
                     </DeskText>
                   </small>
                 </div>
@@ -368,12 +385,12 @@ export function FriendAdmin() {
                       variant="outline"
                       onClick={() => change("paused")}
                     >
-                      <DeskText>暂停</DeskText>
+                      <DeskText>{ui("暂停")}</DeskText>
                     </Button>
                   ) : (
                     <Button disabled={busy} onClick={() => change("approved")}>
                       <DeskText>
-                        {item.status === "paused" ? "恢复" : "通过"}
+                        {item.status === "paused" ? ui("恢复") : ui("通过")}
                       </DeskText>
                     </Button>
                   )}
@@ -383,7 +400,7 @@ export function FriendAdmin() {
                       variant="outline"
                       onClick={() => change("rejected")}
                     >
-                      <DeskText>拒绝</DeskText>
+                      <DeskText>{ui("拒绝")}</DeskText>
                     </Button>
                   )}
                   <Button
@@ -391,14 +408,14 @@ export function FriendAdmin() {
                     disabled={busy}
                     onClick={() => edit(item)}
                   >
-                    <DeskText>编辑</DeskText>
+                    <DeskText>{ui("编辑")}</DeskText>
                   </Button>
                   <Button
                     variant="ghost"
                     className="text-destructive"
                     disabled={busy}
                     onClick={async () => {
-                      if (await ask("永久删除友链「" + item.name + "」？"))
+                      if (await ask(ui("永久删除友链「") + item.name + "」？"))
                         run(() =>
                           api(path, {
                             method: "DELETE",
@@ -407,7 +424,7 @@ export function FriendAdmin() {
                         );
                     }}
                   >
-                    <DeskText>删除</DeskText>
+                    <DeskText>{ui("删除")}</DeskText>
                   </Button>
                 </div>
               </div>
@@ -417,9 +434,11 @@ export function FriendAdmin() {
       )}
       <Modal
         open={editing !== undefined}
-        title={editing ? "编辑友链" : "新增友链"}
+        title={editing ? ui("编辑友链") : ui("新增友链")}
         description={
-          editing ? "保存资料不会改变审核状态。" : "站主添加的友链会直接公开。"
+          editing
+            ? ui("保存资料不会改变审核状态。")
+            : ui("站主添加的友链会直接公开。")
         }
         onClose={() => {
           if (!busy) edit(undefined);
@@ -446,7 +465,7 @@ export function FriendAdmin() {
         >
           <FriendFields admin item={editing ?? undefined} />
           <Button disabled={busy}>
-            <DeskText>{editing ? "保存修改" : "添加并公开"}</DeskText>
+            <DeskText>{editing ? ui("保存修改") : ui("添加并公开")}</DeskText>
           </Button>
         </form>
       </Modal>

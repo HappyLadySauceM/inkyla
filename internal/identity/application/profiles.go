@@ -40,6 +40,8 @@ type CommentAuthor struct {
 	HasAvatar                      bool
 }
 type ProfileRepository interface {
+	Languages(context.Context, string) (LanguagePreferences, error)
+	SetLanguage(context.Context, string, string, string) error
 	ListReaders(context.Context, string, string, bool, int) (Readers, error)
 	Reader(context.Context, string, string, bool) (Reader, error)
 	SaveProfile(context.Context, Reader) error

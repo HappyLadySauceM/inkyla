@@ -92,6 +92,8 @@ func TestProviderResponseDiagnostics(t *testing.T) {
 		{"bad json", "application/json", "fixture-secret", app.ErrProviderResponse},
 		{"empty", "application/json", `{"choices":[]}`, app.ErrProviderEmpty},
 		{"output limit", "application/json", `{"choices":[{"message":{"content":"` + strings.Repeat("x", 1025) + `"}}]}`, app.ErrProviderOutputLimit},
+		{"truncated", "application/json", `{"choices":[{"finish_reason":"length","message":{"content":"partial"}}]}`, app.ErrProviderOutputLimit},
+		{"filtered", "application/json", `{"choices":[{"finish_reason":"content_filter","message":{"content":"partial"}}]}`, app.ErrProviderResponse},
 		{"write", "application/json", `{"choices":[{"message":{"content":"text"}}]}`, app.ErrAnswerWrite},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

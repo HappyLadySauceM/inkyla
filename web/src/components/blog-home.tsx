@@ -1,3 +1,5 @@
+import nav from "@/lib/i18n/navigation.json";
+import blog from "@/lib/i18n/blog.json";
 import {
   Star,
   Link2,
@@ -40,7 +42,10 @@ import { CoverImage, Spotlight } from "./reading-tools";
 export const file = (id: string) =>
   "/api/v1/files/" + encodeURIComponent(id) + "/bytes";
 export const date = (a: Article) => a.published_at?.slice(0, 10) || "";
-export const href = (a: Article) => "/posts/" + encodeURIComponent(a.slug);
+import type { Locale } from "@/lib/i18n/locale";
+import { localPath } from "@/lib/i18n/reading";
+export const href = (a: Article) =>
+  localPath(a.requested_locale, "/posts/" + encodeURIComponent(a.slug));
 export function Cover({ a, hero = false }: { a: Article; hero?: boolean }) {
   return (
     <div className={hero ? "cover hero-photo" : "cover"}>
@@ -54,8 +59,8 @@ export function Cover({ a, hero = false }: { a: Article; hero?: boolean }) {
     </div>
   );
 }
-type Info = { site: Site; all: Article[]; names: Term[] };
-export function Mosaic({ site, all, names }: Info) {
+type Info = { locale?: Locale; site: Site; all: Article[]; names: Term[] };
+export function Mosaic({ site, all, names, locale }: Info) {
   const tiles = names
     .filter(
       (x) =>
@@ -113,7 +118,7 @@ export function Mosaic({ site, all, names }: Info) {
                 <Link
                   prefetch={false}
                   key={t.slug}
-                  href={"/categories/" + t.slug}
+                  href={localPath(locale, "/categories/" + t.slug)}
                   style={{ backgroundColor: t.color || "var(--primary)" }}
                 >
                   {t.name}
@@ -165,12 +170,16 @@ function destination(url: string) {
 function Profile({
   site,
   w,
+  locale,
   counts,
 }: {
   site: Site;
   w: SidebarItem;
+  locale?: Locale;
   counts: number[];
 }) {
+  const words = blog[locale ?? "zh-CN"],
+    n = nav[locale ?? "zh-CN"];
   const data = w.custom ? w : site;
   const author = data.nickname || site.title;
   const color = w.color || "#548cff";
@@ -192,8 +201,8 @@ function Profile({
   const stats = ["archives", "categories", "tags"].map(
     (k, i) =>
       show(k) && (
-        <Link key={k} prefetch={false} href={"/" + k}>
-          {["文章", "分类", "标签"][i]}
+        <Link key={k} prefetch={false} href={localPath(locale, "/" + k)}>
+          {[words.articles, n.category, n.tag][i]}
           <b>{counts[i]}</b>
         </Link>
       ),
@@ -225,14 +234,14 @@ function Profile({
             </a>
           )}
           {website && (
-            <a href={website} aria-label="个人主页">
+            <a href={website} aria-label={words.website}>
               <Globe />
             </a>
           )}
           {show("button") && (
-            <a href={destination(w.url || "/rss.xml")}>
+            <a href={destination(w.url || localPath(locale, "/rss.xml"))}>
               <Rss size={15} />
-              {w.button || "订阅 RSS"}
+              {w.button || words.subscribe}
             </a>
           )}
         </div>
@@ -254,7 +263,10 @@ export function Rail({
   all,
   names,
   preview,
+  locale,
 }: { preview?: { page: string; mobile: boolean } } & Info) {
+  const language = locale ?? "zh-CN",
+    labels = blog[language];
   const counts = new Map<string, number>();
   for (const a of all)
     for (const tag of a.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
@@ -269,7 +281,7 @@ export function Rail({
           (t) => !w.tags?.length || w.tags.includes(t.slug),
         );
         if (w.sort === "name")
-          list.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+          list.sort((a, b) => a.name.localeCompare(b.name, language));
         if (w.sort === "count")
           list.sort((a, b) => counts.get(b.slug)! - counts.get(a.slug)!);
         return list.length ? (
@@ -278,7 +290,7 @@ export function Rail({
               <Link
                 prefetch={false}
                 key={t.slug}
-                href={"/tags/" + t.slug}
+                href={localPath(locale, "/tags/" + t.slug)}
                 style={{
                   color: show("color") ? colorFor(t.slug, t.color) : undefined,
                 }}
@@ -327,10 +339,15 @@ export function Rail({
                   prefetch={false}
                   className="row"
                   key={m}
-                  href={"/archives#" + v.anchor}
+                  href={localPath(locale, "/archives#" + v.anchor)}
                 >
                   {m}
-                  {show("count") && <span>{v.n} 篇</span>}
+                  {show("count") && (
+                    <span>
+                      {v.n.toLocaleString(language)}
+                      {language.startsWith("zh") ? " 篇" : ""}
+                    </span>
+                  )}
                 </Link>
               ))
           : null;
@@ -354,31 +371,44 @@ export function Rail({
               <div>
                 <dt>
                   <FileText />
-                  文章总数
+                  {labels.total}
                 </dt>
-                <dd>{all.length.toLocaleString("zh-CN")}</dd>
+                <dd>{all.length.toLocaleString(language)}</dd>
               </div>
             )}
             {show("days") && (
               <div>
                 <dt>
                   <Clock3 />
-                  建站天数
+                  {labels.days}
                 </dt>
-                <dd title={since}>{days.toLocaleString("zh-CN")} 天</dd>
+                <dd title={since}>
+                  {days.toLocaleString(language)}
+                  {language.startsWith("zh") ? " 天" : ""}
+                </dd>
               </div>
             )}
             {show("words") && (
               <div>
                 <dt>
                   <Type />
-                  全站字数
+                  {labels.words}
                 </dt>
-                <dd title={words.toLocaleString("zh-CN") + " 字"}>
+                <dd
+                  title={
+                    words.toLocaleString(language) +
+                    (language.startsWith("zh") ? " 字" : "")
+                  }
+                >
                   {all.some((a) => a.word_count == null)
                     ? "—"
                     : words >= 1000
-                      ? (words / 1000).toFixed(1) + "k"
+                      ? language.startsWith("zh")
+                        ? (words / 1000).toFixed(1) + "k"
+                        : new Intl.NumberFormat(language, {
+                            notation: "compact",
+                            maximumFractionDigits: 1,
+                          }).format(words)
                       : words}
                 </dd>
               </div>
@@ -433,13 +463,14 @@ export function Rail({
     const card =
       w.type === "profile" ? (
         <Profile
+          locale={locale}
           w={w}
           site={site}
           counts={[all.length, categories, tags.length]}
         />
       ) : (
         <section
-          aria-label={w.type === "stats" ? w.title || "站点统计" : undefined}
+          aria-label={w.type === "stats" ? w.title || labels.stats : undefined}
         >
           <Heading w={w} />
           {body}

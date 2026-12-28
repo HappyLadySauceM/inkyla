@@ -1,3 +1,4 @@
+import { useInterfaceText } from "@/lib/i18n/reader-controls";
 import { DeskText } from "@/components/desk-heading";
 import { useState } from "react";
 import { CoreMark } from "./brand";
@@ -22,6 +23,8 @@ export function ImageField({
   value: string;
   title: string;
 }) {
+  const ui = useInterfaceText();
+
   const [open, toggle] = useState(false);
   return (
     <div className="asset-field">
@@ -30,7 +33,12 @@ export function ImageField({
         {id ? (
           <MediaImage alt={title} src={file(id)} width={48} height={48} />
         ) : name === "home_background_asset_id" ? (
-          <MediaImage alt="默认山谷图" src="/hero-valley.webp" width={48} height={48} />
+          <MediaImage
+            alt={ui("默认山谷图")}
+            src="/hero-valley.webp"
+            width={48}
+            height={48}
+          />
         ) : name === "logo_asset_id" || name === "icon" ? (
           <CoreMark />
         ) : (
@@ -49,39 +57,42 @@ export function ImageField({
               target="_blank"
               rel="noreferrer"
             >
-              <DeskText>查看原图</DeskText>
+              <DeskText>{ui("查看原图")}</DeskText>
             </a>
             <button
               type="button"
               className="text-destructive"
-              aria-label={"移除" + title}
+              aria-label={ui("移除") + title}
               onClick={() => set("")}
             >
-              <DeskText>移除</DeskText>
+              <DeskText>{ui("移除")}</DeskText>
             </button>
           </div>
         ) : (
           <small className="block">
             {name === "logo_asset_id" || name === "icon"
-              ? "默认图标"
+              ? ui("默认图标")
               : name === "home_background_asset_id"
-                ? "默认山谷图"
-                : "未设置"}
+                ? ui("默认山谷图")
+                : ui("未设置")}
           </small>
         )}
       </div>
       <button
         type="button"
         className="asset-select"
-        aria-label={(id ? "更换" : "选择") + title}
+        aria-label={(id ? ui("更换") : ui("选择")) + title}
         onClick={() => toggle(true)}
       >
-        <DeskText>{id ? "更换" : "选择"}图片</DeskText>
+        <DeskText>
+          {id ? ui("更换") : ui("选择")}
+          {ui("图片")}
+        </DeskText>
       </button>
       {open && (
         <AssetPicker
           publicImage
-          title={"选择" + title}
+          title={ui("选择") + title}
           onClose={() => toggle(false)}
           onPick={(a) => {
             set(a.id);

@@ -16,9 +16,18 @@ func (s *Store) Terms(ctx context.Context) ([]application.Term, error) {
 }
 func (s *Store) SaveTerm(ctx context.Context, v application.Term, action application.TermAction) error {
 	return s.db.Atomic(ctx, func(tx *database.DB) error {
+		store := NewStore(tx)
+		locale, err := store.lockLanguage(ctx)
+		if err != nil {
+			return err
+		}
+		refresh := func() error { return store.refreshTerm(ctx, "", v.Kind, v.Slug, locale) }
 		q := tx.From(ctx, "content_terms")
 		if action == application.CreateTerm {
-			return translate(q.Insert((*termRow)(&v)).Err)
+			if e := translate(q.Insert((*termRow)(&v)).Err); e != nil {
+				return e
+			}
+			return refresh()
 		}
 		q = q.Where("kind=? AND slug=?", v.Kind, v.Slug)
 		var result database.Change
@@ -49,7 +58,7 @@ func (s *Store) SaveTerm(ctx context.Context, v application.Term, action applica
 		if result.Affected == 0 {
 			return application.ErrNotFound
 		}
-		return nil
+		return refresh()
 	})
 }
 func (s *Store) Comments(ctx context.Context, slug string, offset int) ([]application.Comment, error) {

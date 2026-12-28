@@ -14,6 +14,7 @@ type PageFields struct {
 }
 
 type PageResponse struct {
+	LanguageInfo
 	PageFields
 	ID                string    `json:"id"`
 	Revision          int64     `json:"revision"`

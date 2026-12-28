@@ -195,6 +195,10 @@ definitions:
     properties:
       autosave:
         type: boolean
+      available_locales:
+        items:
+          type: string
+        type: array
       body:
         type: string
       category:
@@ -223,6 +227,10 @@ definitions:
         type: string
       published_revision:
         type: integer
+      requested_locale:
+        type: string
+      resolved_locale:
+        type: string
       revision:
         type: integer
       seo_description:
@@ -230,6 +238,8 @@ definitions:
       seo_title:
         type: string
       slug:
+        type: string
+      source_locale:
         type: string
       summary:
         type: string
@@ -505,6 +515,8 @@ definitions:
         items:
           $ref: '#/definitions/v1.ChatMessage'
         type: array
+      Locale:
+        type: string
       Question:
         type: string
       Slug:
@@ -662,6 +674,19 @@ definitions:
       email:
         maxLength: 254
         type: string
+      locale:
+        enum:
+        - zh-CN
+        - zh-TW
+        - en
+        - ja
+        - ko
+        - fr
+        - de
+        - es
+        - pt
+        - ru
+        type: string
     required:
     - email
     type: object
@@ -706,9 +731,13 @@ definitions:
     properties:
       group:
         type: string
+      group_id:
+        type: string
       hidden:
         type: boolean
       icon:
+        type: string
+      id:
         type: string
       label:
         type: string
@@ -842,6 +871,36 @@ definitions:
         type: integer
       Name:
         type: string
+    type: object
+  v1.LanguagePreferenceRequest:
+    properties:
+      locale:
+        type: string
+      scope:
+        type: string
+    required:
+    - locale
+    - scope
+    type: object
+  v1.LanguagePreferences:
+    properties:
+      admin:
+        type: string
+      reading:
+        type: string
+    type: object
+  v1.Languages:
+    properties:
+      enabled:
+        items:
+          type: string
+        type: array
+      missing:
+        type: string
+      primary:
+        type: string
+      version:
+        type: integer
     type: object
   v1.LoginRequest:
     properties:
@@ -1113,6 +1172,10 @@ definitions:
     type: object
   v1.PageResponse:
     properties:
+      available_locales:
+        items:
+          type: string
+        type: array
       created_at:
         type: string
       format:
@@ -1125,6 +1188,10 @@ definitions:
         type: boolean
       published_revision:
         type: integer
+      requested_locale:
+        type: string
+      resolved_locale:
+        type: string
       revision:
         type: integer
       seo_description:
@@ -1134,6 +1201,8 @@ definitions:
       slug:
         type: string
       source:
+        type: string
+      source_locale:
         type: string
       title:
         type: string
@@ -1289,6 +1358,19 @@ definitions:
   v1.ReaderRegistrationRequest:
     properties:
       email:
+        type: string
+      locale:
+        enum:
+        - zh-CN
+        - zh-TW
+        - en
+        - ja
+        - ko
+        - fr
+        - de
+        - es
+        - pt
+        - ru
         type: string
       password:
         type: string
@@ -1581,6 +1663,8 @@ definitions:
     type: object
   v1.SidebarLink:
     properties:
+      id:
+        type: string
       label:
         type: string
       url:
@@ -1753,6 +1837,8 @@ definitions:
     properties:
       enabled:
         type: boolean
+      id:
+        type: string
       label:
         type: string
       platform:
@@ -1763,6 +1849,8 @@ definitions:
   v1.SummaryRequest:
     properties:
       Body:
+        type: string
+      Locale:
         type: string
       Title:
         type: string
@@ -1810,6 +1898,67 @@ definitions:
       TimeMS:
         type: integer
       Tokens:
+        type: integer
+    type: object
+  v1.TranslationLabel:
+    properties:
+      id:
+        type: string
+      kind:
+        type: string
+      revision:
+        type: integer
+      source_locale:
+        type: string
+      title:
+        type: string
+    type: object
+  v1.TranslationRequest:
+    properties:
+      action:
+        type: string
+      body:
+        type: string
+      expected_revision:
+        type: integer
+      expected_version:
+        type: integer
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      source_revision:
+        type: integer
+      summary:
+        type: string
+      title:
+        type: string
+    type: object
+  v1.TranslationResponse:
+    properties:
+      body:
+        type: string
+      first_published_at:
+        type: string
+      published_revision:
+        type: integer
+      revision:
+        type: integer
+      seo_description:
+        type: string
+      seo_title:
+        type: string
+      source_format:
+        type: string
+      source_locale:
+        type: string
+      source_revision:
+        type: integer
+      summary:
+        type: string
+      title:
+        type: string
+      version:
         type: integer
     type: object
   v1.UpdateJobResponse:
@@ -3269,6 +3418,48 @@ paths:
       summary: 批量删除或切换可见性（最多 30 项）
       tags:
       - media
+  /api/v1/admin/languages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.Languages'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取站点语言
+      tags:
+      - content
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 语言和预期版本
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.Languages'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.Languages'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 更改站点语言
+      tags:
+      - content
   /api/v1/admin/links:
     get:
       parameters:
@@ -4438,6 +4629,102 @@ paths:
       security:
       - SessionCookie: []
       summary: 创建分类或标签
+      tags:
+      - content
+  /api/v1/admin/translation-labels:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.TranslationLabel'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取已公开的站点文案与分类标签
+      tags:
+      - content
+  /api/v1/admin/translations/{kind}/{id}/{locale}:
+    get:
+      parameters:
+      - description: article、page、site、navigation、categories 或 tags
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: 原文 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 目标语言
+        in: path
+        name: locale
+        required: true
+        type: string
+      - description: 历史修订
+        in: query
+        name: revision
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.TranslationResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取译文修订
+      tags:
+      - content
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: article、page、site、navigation、categories 或 tags
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: 原文 ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 目标语言
+        in: path
+        name: locale
+        required: true
+        type: string
+      - description: 操作和预期版本
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.TranslationRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.TranslationResponse'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存、发布或撤回译文
       tags:
       - content
   /api/v1/admin/updates:
@@ -5638,6 +5925,21 @@ paths:
       summary: 提交待审评论
       tags:
       - content
+  /api/v1/blog/languages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.Languages'
+              type: object
+      summary: 公开站点语言
+      tags:
+      - content
   /api/v1/blog/links:
     get:
       responses:
@@ -5734,6 +6036,11 @@ paths:
       - content
   /api/v1/blog/site:
     get:
+      parameters:
+      - description: 阅读语言
+        in: query
+        name: locale
+        type: string
       produces:
       - application/json
       responses:
@@ -5763,6 +6070,11 @@ paths:
       - content
   /api/v1/blog/terms:
     get:
+      parameters:
+      - description: 阅读语言
+        in: query
+        name: locale
+        type: string
       responses:
         "200":
           description: OK
@@ -6178,6 +6490,48 @@ paths:
       security:
       - SessionCookie: []
       summary: 通过已绑定平台验证身份
+      tags:
+      - identity
+  /api/v1/users/me/languages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.LanguagePreferences'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看本人阅读与后台语言
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 场景和语言，空语言恢复自动选择
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.LanguagePreferenceRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.LanguagePreferences'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存单个场景的语言偏好
       tags:
       - identity
   /api/v1/users/me/password:

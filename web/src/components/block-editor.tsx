@@ -1,10 +1,18 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { CopyCode } from "./markdown";
 import { blockColors, emptyParagraphs } from "@/lib/headings";
 import { defaultUrlTransform } from "react-markdown";
-import { useState, useImperativeHandle, type Ref } from "react";
+import {
+  useState,
+  useLayoutEffect,
+  useRef,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import hljs from "highlight.js/lib/common";
 import { common, createLowlight } from "lowlight";
 import { createHighlightPlugin } from "prosemirror-highlight";
@@ -34,7 +42,18 @@ import {
   NestBlockButton,
   UnnestBlockButton,
 } from "@blocknote/react";
-import { zh } from "@blocknote/core/locales";
+import {
+  zh,
+  zhTW,
+  en,
+  ja,
+  ko,
+  fr,
+  de,
+  es,
+  pt,
+  ru,
+} from "@blocknote/core/locales";
 import { BlockNoteView } from "@blocknote/shadcn";
 import { useTheme } from "next-themes";
 import { fromMarkdown } from "mdast-util-from-markdown";
@@ -76,6 +95,8 @@ function CodeLanguage({
   language: string;
   change: (id: string) => void;
 }) {
+  const ui = useInterfaceText();
+
   const [open, toggle] = useState(false);
   const [term, search] = useState("");
   const selected = languages.find((l) =>
@@ -96,7 +117,7 @@ function CodeLanguage({
         search("");
       }}
     >
-      <Popover.Trigger aria-label="代码语言">
+      <Popover.Trigger aria-label={ui("代码语言")}>
         {selected?.name || language}
         <ChevronDown />
       </Popover.Trigger>
@@ -106,7 +127,7 @@ function CodeLanguage({
           sideOffset={6}
           align="start"
           collisionPadding={10}
-          aria-label="选择代码语言"
+          aria-label={ui("选择代码语言")}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -124,8 +145,8 @@ function CodeLanguage({
           <label>
             <Search size={15} />
             <input
-              aria-label="搜索语言"
-              placeholder="搜索语言或别名"
+              aria-label={ui("搜索语言")}
+              placeholder={ui("搜索语言或别名")}
               value={term}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
@@ -158,7 +179,7 @@ function CodeLanguage({
                 {selected === l && <Check size={15} />}
               </button>
             ))}
-            {!matches.length && <p role="status">未找到匹配的语言</p>}
+            {!matches.length && <p role="status">{ui("未找到匹配的语言")}</p>}
           </div>
         </Popover.Content>
       </Popover.Portal>
@@ -246,9 +267,21 @@ function markdown(editor: BlockNoteEditor, blocks: Block[]) {
 
 // Keep source slices for unchanged blocks, including Obsidian syntax and list markers.
 // 未改动的块沿用原文，保留 Obsidian 语法及列表标记。
-function createDocument({ initial }: Props) {
+const dictionaries = {
+  "zh-CN": zh,
+  "zh-TW": zhTW,
+  en,
+  ja,
+  ko,
+  fr,
+  de,
+  es,
+  pt,
+  ru,
+};
+function createDocument({ initial }: Props, locale: keyof typeof dictionaries) {
   const editor = BlockNoteEditor.create({
-    dictionary: zh,
+    dictionary: { ...dictionaries[locale] },
     schema,
     extensions: [
       createExtension({
@@ -436,7 +469,19 @@ function createDocument({ initial }: Props) {
     return body + suffix;
   }
   serialize();
-  return { editor, serialize, offsets: () => offsets };
+  return {
+    editor,
+    serialize,
+    offsets: () => offsets,
+    changeLanguage(next: keyof typeof dictionaries) {
+      if (next === locale) return false;
+      locale = next;
+      // Keep the per-document dictionary live without replacing ProseMirror state.
+      // 只更新当前文档的词典，保留选区、撤销栈和原始 Markdown 片段。
+      Object.assign(editor.dictionary, dictionaries[next]);
+      return true;
+    },
+  };
 }
 // Only expose formatting that survives Markdown persistence.
 // 浮动工具栏只提供 Markdown 可保存的格式。
@@ -485,6 +530,8 @@ function mediaBlock(asset: Asset, type: UploadKind) {
   return { type, props: { name: asset.name, url: "asset:" + asset.id } };
 }
 function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
+  const ui = useInterfaceText();
+
   const editor = useBlockNoteEditor();
   const panel = useExtension(FilePanelExtension);
   const id = useExtensionState(FilePanelExtension);
@@ -540,27 +587,41 @@ function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
           type="url"
           required
           pattern="https?://.+"
-          aria-label="嵌入链接"
+          aria-label={ui("嵌入链接")}
           placeholder="https://"
           className="min-w-0 flex-1 rounded-lg border px-3 text-sm"
         />
         <Button variant="outline" type="submit">
-          嵌入链接
+          {ui("嵌入链接")}
         </Button>
       </form>
     </UploadWindow>
   );
 }
 export default function BlockEditor(props: Props) {
+  const ui = useInterfaceText();
+
   const { resolvedTheme } = useTheme();
   const [doc] = useState(() => {
     try {
-      return createDocument(props);
+      return createDocument(props, ui.locale);
     } catch {
       return null;
     }
   });
   const editor = doc?.editor;
+  const resume = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (!doc?.changeLanguage(ui.locale)) return;
+    if (
+      resume.current &&
+      (document.activeElement === document.body ||
+        document.activeElement?.matches("[data-admin-language]"))
+    ) {
+      resume.current();
+    }
+    resume.current = null;
+  }, [doc, ui.locale]);
   useImperativeHandle(
     props.editorRef,
     () => ({
@@ -614,12 +675,48 @@ export default function BlockEditor(props: Props) {
   if (!doc || !editor)
     return (
       <p role="alert">
-        这篇文章无法转换为块，请切换到 Markdown 源码继续编辑。原文已保留。
+        {ui(
+          "这篇文章无法转换为块，请切换到 Markdown 源码继续编辑。原文已保留。",
+        )}
       </p>
     );
   return (
     <div
       className="block-paper"
+      data-editor-locale={ui.locale}
+      onBlurCapture={(event) => {
+        resume.current = null;
+        if (
+          event.target !== editor.domElement ||
+          !(event.relatedTarget instanceof HTMLSelectElement) ||
+          !event.relatedTarget.hasAttribute("data-admin-language")
+        )
+          return;
+        // Blur may precede the last selectionchange. Preserve direction as well.
+        // 失焦可能早于选区更新事件，保留反向选择的起点和终点。
+        const selection = window.getSelection();
+        if (!selection) return;
+        const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+        const view = editor.prosemirrorView;
+        const original = view.state.doc;
+        resume.current = () => {
+          view.focus();
+          if (
+            original === view.state.doc &&
+            anchorNode?.nodeType === Node.TEXT_NODE &&
+            focusNode?.nodeType === Node.TEXT_NODE &&
+            view.dom.contains(anchorNode) &&
+            view.dom.contains(focusNode)
+          ) {
+            selection.setBaseAndExtent(
+              anchorNode,
+              anchorOffset,
+              focusNode,
+              focusOffset,
+            );
+          }
+        };
+      }}
       onDropCapture={(e) => {
         if (
           !e.dataTransfer.files.length ||
@@ -646,7 +743,7 @@ export default function BlockEditor(props: Props) {
           return;
         e.preventDefault();
         e.stopPropagation();
-        insertReference(editor, match[2] || "附件", match[3], !!match[1]);
+        insertReference(editor, match[2] || ui("附件"), match[3], !!match[1]);
       }}
       onKeyDownCapture={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
@@ -655,6 +752,21 @@ export default function BlockEditor(props: Props) {
         }
       }}
     >
+      {/* BlockNote snapshots placeholder CSS on mount. 占位提示随界面语言更新。 */}
+      <style>
+        {Object.entries(dictionaries[ui.locale].placeholders)
+          .map(([type, text]) => {
+            if (!text) return "";
+            const selector =
+              type === "default"
+                ? "[data-is-empty-and-focused]"
+                : type === "emptyDocument"
+                  ? "[data-is-only-empty-block]"
+                  : `[data-content-type="${type}"]`;
+            return `.block-paper[data-editor-locale="${ui.locale}"] .bn-editor .bn-block-content${selector}:has(.ProseMirror-trailingBreak:only-child)::after { content: ${JSON.stringify(text)}; }`;
+          })
+          .join("\n")}
+      </style>
       <BlockNoteView
         editor={editor}
         theme={resolvedTheme === "dark" ? "dark" : "light"}

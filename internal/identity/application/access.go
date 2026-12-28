@@ -202,21 +202,32 @@ func (s *Service) alert(ctx context.Context, v SecurityEvent) {
 	if e != nil || !cfg.Enabled || !cfg.Alerts {
 		return
 	}
-	var recipients []string
+	var recipients []User
 	if v.Level == "high" && s.deps.Access.OwnerID != nil {
 		if owner, e := s.deps.Access.OwnerID(ctx); e == nil {
 			if u, e := s.Me(ctx, owner); e == nil && u.EmailVerifiedAt != nil && u.Email != "" && u.Email != domain.BootstrapEmail {
-				recipients = append(recipients, u.Email)
+				recipients = append(recipients, u)
 			}
 		}
 	}
 	if domain.ValidID(v.UserID) {
 		u, e := s.Me(ctx, v.UserID)
-		if e == nil && u.EmailVerifiedAt != nil && u.Email != domain.BootstrapEmail && (len(recipients) == 0 || recipients[0] != u.Email) {
-			recipients = append(recipients, u.Email)
+		if e == nil && u.EmailVerifiedAt != nil && u.Email != domain.BootstrapEmail && (len(recipients) == 0 || recipients[0].Email != u.Email) {
+			recipients = append(recipients, u)
 		}
 	}
-	for _, addr := range recipients {
+	for _, recipient := range recipients {
+		addr := recipient.Email
+		locale := ""
+		if s.deps.Profiles != nil {
+			prefs, err := s.LanguagePreferences(ctx, recipient.ID)
+			if err == nil {
+				locale = prefs.Reading
+				if prefs.Admin != "" {
+					locale = prefs.Admin
+				}
+			}
+		}
 		key := "alert:" + digest(addr+"|"+v.Kind+"|"+v.UserID)
 		if e := s.deps.State.Update(ctx, []string{key}, 30*time.Minute, func(vals []string) error {
 			if vals[0] != "" {
@@ -228,7 +239,7 @@ func (s *Service) alert(ctx context.Context, v SecurityEvent) {
 			continue
 		}
 		now := time.Now().UTC()
-		msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Template: "security-alert", Recipient: addr, AvailableAt: now, ExpiresAt: now.Add(time.Hour), Variables: map[string]string{"action_url": s.webURL + "/account?event=" + v.Kind}})
+		msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Locale: locale, Template: "security-alert", Recipient: addr, AvailableAt: now, ExpiresAt: now.Add(time.Hour), Variables: map[string]string{"action_url": s.webURL + "/account?event=" + v.Kind}})
 		if e == nil {
 			_ = s.deps.Work.Within(ctx, func(tx Transaction) error { return tx.Emails.Enqueue(ctx, msg) })
 		}
@@ -240,7 +251,12 @@ type pendingReader struct {
 	Version        int64
 }
 
-func (s *Service) VerifyAddress(ctx context.Context, uid, email, username, password string) error {
+type VerifyAddressCommand struct {
+	UserID, Email, Username, Password, Locale string
+}
+
+func (s *Service) VerifyAddress(ctx context.Context, cmd VerifyAddressCommand) error {
+	uid, email, username, password := cmd.UserID, cmd.Email, cmd.Username, cmd.Password
 	cfg, e := s.Mail().Settings(ctx)
 	if e != nil || !cfg.Enabled || uid == "" && !cfg.Verify {
 		return ErrUnavailable
@@ -283,7 +299,7 @@ func (s *Service) VerifyAddress(ctx context.Context, uid, email, username, passw
 	}
 	now := time.Now().UTC()
 	end := now.Add(verificationTTL)
-	msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Template: n.TemplateEmailVerification, Recipient: string(addr), AvailableAt: now, ExpiresAt: end, Variables: map[string]string{"action_url": s.webURL + "/verify-email?token=" + raw}})
+	msg, e := s.deps.EmailPreparer.Prepare(ctx, n.EmailCommand{Locale: cmd.Locale, Template: n.TemplateEmailVerification, Recipient: string(addr), AvailableAt: now, ExpiresAt: end, Variables: map[string]string{"action_url": s.webURL + "/verify-email?token=" + raw}})
 	if e != nil {
 		return ErrUnavailable
 	}

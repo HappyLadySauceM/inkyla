@@ -19,23 +19,25 @@ import {
   PublicAPIError,
 } from "@/lib/api/public";
 
+import { readingLocale } from "@/lib/i18n/reading-server";
 export default async function HomeLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await readingLocale();
   const [config, directory, all, names, jar, library] = await Promise.all([
-    publicSite(),
-    pages(),
-    catalog("",true),
-    terms(),
+    publicSite(locale),
+    pages(locale),
+    catalog("", true, locale),
+    terms(locale),
     cookies(),
     deploymentMotion(process.env.KNOWLEDGE_CORE_HOME_MOTION),
   ]);
-  const site = publishedSite(config, directory);
+  const site = publishedSite(config, directory, locale);
   async function publishedHero(slug: string) {
     try {
-      return await publicPage(slug);
+      return await publicPage(slug, locale);
     } catch (error) {
       if (error instanceof PublicAPIError && error.status === 404) return null;
       throw error;
@@ -46,7 +48,8 @@ export default async function HomeLayout({
     : null;
   const display = await resolveHero(hero, directory, publishedHero);
   const page =
-    display ?? defaultHero(site.title, site.subtitle, site.home_background_asset_id);
+    display ??
+    defaultHero(site.title, site.subtitle, site.home_background_asset_id);
   const markdown = page.format === "markdown";
   return (
     <HomeHero
@@ -93,7 +96,7 @@ export default async function HomeLayout({
       >
         <div className="feed">
           <div>{children}</div>
-          <Rail site={site} all={all} names={names} />
+          <Rail locale={locale} site={site} all={all} names={names} />
         </div>
       </BlogShell>
     </HomeHero>

@@ -43,10 +43,13 @@ type articleRow struct {
 }
 
 type revisionRow struct {
-	BodyLength     int `db:",read"`
-	SEOTitle       string
-	SEODescription string
-	NoIndex        bool
+	FirstPublishedAt *time.Time `db:",read"`
+	SourceLocale     string     `db:",read"`
+	ResolvedLocale   string     `db:",read"`
+	BodyLength       int        `db:",read"`
+	SEOTitle         string
+	SEODescription   string
+	NoIndex          bool
 
 	Cover, Summary string
 	Properties     string
@@ -140,7 +143,15 @@ func (s *Store) Insert(ctx context.Context, a domain.Article) error {
 	r := row(a)
 	r.CreatedAt = time.Now().UTC()
 	r.UpdatedAt = r.CreatedAt
-	if err := s.db.From(ctx, "content_articles").Insert(&r).Err; err != nil {
+	languages, err := s.Languages(ctx)
+	if err != nil {
+		return err
+	}
+	record := struct {
+		articleRow
+		SourceLocale string
+	}{r, languages.Primary}
+	if err := s.db.From(ctx, "content_articles").Insert(&record).Err; err != nil {
 		return translate(err)
 	}
 	return s.revision(ctx, r)
@@ -165,6 +176,20 @@ func (s *Store) Save(ctx context.Context, a domain.Article, previous domain.Arti
 	if result.Affected != 1 {
 		return application.ErrConflict
 	}
+	if r.PublishedRevision != previous.PublishedRevision && r.PublishedRevision > 0 {
+		if err := s.syncUses(ctx, r.OrganizationID, r.ID, r.Category, r.Tags); err != nil {
+			return err
+		}
+		if err := s.recordPublication(ctx, r.OrganizationID, "article", r.ID, r.Version); err != nil {
+			return err
+		}
+	}
+	if previous.PublishedRevision > 0 && r.PublishedRevision == 0 {
+		if err := s.syncUses(ctx, r.OrganizationID, r.ID, "", ""); err != nil {
+			return err
+		}
+		return s.stopTranslations(ctx, "article", r.ID, false)
+	}
 	if revision {
 		if previous.Autosave {
 			// Retire only the transient snapshot after the version check succeeds.
@@ -185,7 +210,10 @@ func (s *Store) Delete(ctx context.Context, org, id string, version int64) error
 	if result.Affected != 1 {
 		return application.ErrConflict
 	}
-	return nil
+	if err := s.syncUses(ctx, org, id, "", ""); err != nil {
+		return err
+	}
+	return s.stopTranslations(ctx, "article", id, true)
 }
 func articleView(r articleRow) (application.ArticleView, error) {
 	a, err := restore(r)
@@ -201,8 +229,7 @@ func (s *Store) articles(ctx context.Context, in application.ArticleQuery) *data
 		q = q.Where("owner_id=? OR visibility='organization'", in.ActorID)
 	}
 	if in.Search != "" {
-		term := "%" + escapeLike(strings.ToLower(in.Search)) + "%"
-		q = q.Where("LOWER(title) LIKE ? ESCAPE '!' OR LOWER(body) LIKE ? ESCAPE '!'", term, term)
+		s.matchArticles(q, in.Search, true, false)
 	}
 	if in.Category != "" {
 		q = q.Where("category=?", in.Category)
@@ -272,7 +299,7 @@ func revisionView(r revisionRow) (application.ArticleView, error) {
 	if err := json.Unmarshal([]byte(r.Tags), &tags); err != nil {
 		return application.ArticleView{}, err
 	}
-	return application.ArticleView{Cover: r.Cover, Summary: r.Summary, Properties: r.Properties, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription, NoIndex: r.NoIndex, CoverPosition: r.CoverPosition, Featured: r.Featured, Closed: r.Closed, PublishedAt: r.PublishedAt, ID: r.ArticleID, OrganizationID: r.OrganizationID, OwnerID: r.OwnerID, EditorID: r.EditorID, Title: r.Title, Slug: r.Slug, Body: r.Body, Category: r.Category, Tags: tags, Visibility: r.Visibility, Revision: r.Revision}, nil
+	return application.ArticleView{LanguageInfo: application.LanguageInfo{SourceLocale: r.SourceLocale, ResolvedLocale: r.ResolvedLocale}, Cover: r.Cover, Summary: r.Summary, Properties: r.Properties, SEOTitle: r.SEOTitle, SEODescription: r.SEODescription, NoIndex: r.NoIndex, CoverPosition: r.CoverPosition, Featured: r.Featured, Closed: r.Closed, PublishedAt: r.PublishedAt, ID: r.ArticleID, OrganizationID: r.OrganizationID, OwnerID: r.OwnerID, EditorID: r.EditorID, Title: r.Title, Slug: r.Slug, Body: r.Body, Category: r.Category, Tags: tags, Visibility: r.Visibility, Revision: r.Revision}, nil
 }
 func (s *Store) Revisions(ctx context.Context, in application.ArticleQuery) ([]application.ArticleView, error) {
 	var rows []revisionRow
@@ -300,9 +327,30 @@ func (s *Store) Published(ctx context.Context, search string, offset, limit int)
 	return s.Browse(ctx, application.ArticleQuery{Search: search, Offset: offset, Limit: limit}, false, "")
 }
 func (s *Store) browse(ctx context.Context, in application.ArticleQuery, featured bool, exclude string) ([]application.ArticleView, error) {
+	return s.articleResults(ctx, in, featured, exclude, "")
+}
+func (s *Store) articleResults(ctx context.Context, in application.ArticleQuery, featured bool, exclude, slug string) ([]application.ArticleView, error) {
 	search, offset, limit := in.Search, in.Offset, in.Limit
 	var rows []revisionRow
 	q := s.db.From(ctx, "content_revisions AS r").Join("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision")
+	var l application.Languages
+	if in.Locale != "" {
+		surface := domain.Listing
+		switch {
+		case slug != "":
+			surface = domain.Detail
+			q.Where("a.public_slug=?", slug)
+		case in.Feed:
+			surface = domain.LocalizedFeed
+		case in.Expanded:
+			surface = domain.ExpandedListing
+		}
+		var err error
+		l, err = s.localized(ctx, q, "article", in.Locale, surface)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if in.Category != "" {
 		q = q.Where("r.category=?", in.Category)
 	}
@@ -317,19 +365,12 @@ func (s *Store) browse(ctx context.Context, in application.ArticleQuery, feature
 		q = q.Where("r.slug<>?", exclude)
 	}
 	if search != "" {
-		term := "%" + escapeLike(strings.ToLower(search)) + "%"
-		q = q.Where(`LOWER(r.title) LIKE ? ESCAPE '!' OR LOWER(r.body) LIKE ? ESCAPE '!' OR LOWER(r.category) LIKE ? ESCAPE '!' OR LOWER(r.tags) LIKE ? ESCAPE '!' OR LOWER(r.summary) LIKE ? ESCAPE '!'
- OR EXISTS (SELECT 1 FROM content_terms t WHERE LOWER(t.name) LIKE ? ESCAPE '!' AND
- ((t.kind='categories' AND t.slug=r.category) OR (t.kind='tags' AND r.tags LIKE ('%"' || t.slug || '"%'))))`, term, term, term, term, term, term)
+		s.matchArticles(q, search, false, in.Locale != "")
 	}
 	q = q.Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))")
-	switch {
-	case in.Directory:
-		q = q.Columns("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length")
-	case in.Compact:
-		q = q.Columns("r.article_id,r.revision,r.title,r.slug,r.category,r.tags,r.cover,r.cover_position,r.featured,r.closed,r.no_index,a.published_at,length(r.body) AS body_length,r.summary,r.seo_title,r.seo_description,substr(r.body,1,100) AS body")
-	default:
-		q = q.Columns("r.*,a.published_at")
+	articleProjection(q, in)
+	if in.Feed && in.Locale != "" {
+		q.Order("COALESCE(t.first_published_at,a.published_at) DESC,a.id")
 	}
 	if err := q.Order("a.published_at DESC,a.id").Offset(offset).Limit(limit).All(&rows); err != nil {
 		return nil, err
@@ -341,13 +382,23 @@ func (s *Store) browse(ctx context.Context, in application.ArticleQuery, feature
 			return nil, err
 		}
 		v.BodyLength = r.BodyLength
+		v.RequestedLocale = in.Locale
+		if r.FirstPublishedAt != nil {
+			v.PublishedAt = r.FirstPublishedAt
+		}
+		if slug != "" {
+			v.AvailableLocales, err = s.available(ctx, l, "article", v.ID, v.SourceLocale, "")
+			if err != nil {
+				return nil, err
+			}
+		}
 		out = append(out, v)
 	}
 	return out, nil
 }
 func (s *Store) publishedBySlug(ctx context.Context, slug string) (application.ArticleView, error) {
 	var r revisionRow
-	result := s.db.From(ctx, "content_revisions AS r").Join("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision").Where("a.public_slug=?", slug).Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))").Columns("r.*,a.published_at").One(&r)
+	result := s.db.From(ctx, "content_revisions AS r").Join("JOIN content_articles AS a ON a.id=r.article_id AND a.published_revision=r.revision").Where("a.public_slug=?", slug).Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))").Columns("r.*,a.published_at,a.source_locale").One(&r)
 	if result != nil {
 		return application.ArticleView{}, translate(result)
 	}

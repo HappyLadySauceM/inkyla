@@ -527,3 +527,19 @@ func releaseRestrictionContract() {}
 // @Success 200 {object} common.BaseResponse
 // @Router /api/v1/admin/security/users/{id}/unlock [post]
 func unlockUserContract() {}
+
+// @Summary 查看本人阅读与后台语言
+// @Tags identity
+// @Security SessionCookie
+// @Success 200 {object} common.BaseResponse{data=v1.LanguagePreferences}
+// @Router /api/v1/users/me/languages [get]
+func languagePreferencesContract() {}
+
+// @Summary 保存单个场景的语言偏好
+// @Tags identity
+// @Security SessionCookie
+// @Accept json
+// @Param request body v1.LanguagePreferenceRequest true "场景和语言，空语言恢复自动选择"
+// @Success 200 {object} common.BaseResponse{data=v1.LanguagePreferences}
+// @Router /api/v1/users/me/languages [put]
+func changeLanguageContract() {}

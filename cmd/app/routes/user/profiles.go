@@ -44,6 +44,28 @@ func cleanAvatar(raw string) (string, bool) {
 
 func profiles(api, auth *gin.RouterGroup, s *identity.Service, owners *organization.Service, limit *middleware.IdentityLimiter) {
 	invalid := func(c *gin.Context) { common.Fail(c, common.NewBadRequest("invalid profile", nil)) }
+	readLanguage := func(c *gin.Context) {
+		p, _ := middleware.CurrentPrincipal(c)
+		prefs, e := s.LanguagePreferences(c.Request.Context(), p.UserID)
+		common.Result(c, fail, v1.LanguagePreferences(prefs), e)
+	}
+	auth.GET("/users/me/languages", readLanguage)
+	auth.PUT("/users/me/languages", limit.RateLimit("language-write", 30, time.Minute, nil), func(c *gin.Context) {
+		p, _ := middleware.CurrentPrincipal(c)
+		var in v1.LanguagePreferenceRequest
+		if !common.DecodeJSON(c, &in) {
+			return
+		}
+		if in.Locale == nil {
+			invalid(c)
+			return
+		}
+		if err := s.SetLanguage(c.Request.Context(), p.UserID, in.Scope, *in.Locale); err != nil {
+			fail(c, err)
+			return
+		}
+		readLanguage(c)
+	})
 	auth.GET("/users/me/profile", func(c *gin.Context) {
 		p, _ := middleware.CurrentPrincipal(c)
 		r, e := s.Reader(c.Request.Context(), p.UserID, false)

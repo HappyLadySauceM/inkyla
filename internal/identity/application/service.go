@@ -135,19 +135,24 @@ func (s *Service) issue(ctx context.Context, tx Transaction, a domain.Account, s
 func (s *Service) Register(ctx context.Context, email string) (retErr error) {
 	ctx, finish := s.startTrace(ctx, "Register")
 	defer func() { finish(retErr) }()
-	return s.requestToken(ctx, email, domain.EmailVerification)
+	return s.requestToken(ctx, email, "", domain.EmailVerification)
 }
 func (s *Service) ResendVerification(ctx context.Context, email string) (retErr error) {
 	ctx, finish := s.startTrace(ctx, "ResendVerification")
 	defer func() { finish(retErr) }()
 	return s.Register(ctx, email)
 }
-func (s *Service) RequestPasswordReset(ctx context.Context, email string) (retErr error) {
+
+type RequestPasswordResetCommand struct {
+	Email, Locale string
+}
+
+func (s *Service) RequestPasswordReset(ctx context.Context, cmd RequestPasswordResetCommand) (retErr error) {
 	ctx, finish := s.startTrace(ctx, "RequestPasswordReset")
 	defer func() { finish(retErr) }()
-	return s.requestToken(ctx, email, domain.PasswordReset)
+	return s.requestToken(ctx, cmd.Email, cmd.Locale, domain.PasswordReset)
 }
-func (s *Service) requestToken(ctx context.Context, email string, purpose domain.TokenPurpose) error {
+func (s *Service) requestToken(ctx context.Context, email, locale string, purpose domain.TokenPurpose) error {
 	normalized, err := domain.NewEmail(email)
 	if err != nil {
 		if purpose == domain.PasswordReset {
@@ -186,7 +191,7 @@ func (s *Service) requestToken(ctx context.Context, email string, purpose domain
 		template = notification.TemplatePasswordReset
 		path = "/reset-password"
 	}
-	mail, err := s.deps.EmailPreparer.Prepare(ctx, notification.EmailCommand{Template: template, Recipient: string(normalized), Variables: map[string]string{"action_url": s.webURL + path + "?token=" + url.QueryEscape(raw)}, AvailableAt: now, ExpiresAt: expiry})
+	mail, err := s.deps.EmailPreparer.Prepare(ctx, notification.EmailCommand{Locale: locale, Template: template, Recipient: string(normalized), Variables: map[string]string{"action_url": s.webURL + path + "?token=" + url.QueryEscape(raw)}, AvailableAt: now, ExpiresAt: expiry})
 	if err != nil {
 		return dependencyError("prepare email", err)
 	}

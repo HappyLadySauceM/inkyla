@@ -13,6 +13,9 @@ type pageQuery struct {
 	Revision int64  `json:"revision,omitempty"`
 }
 type pageUpload struct {
+	Locale         string `json:"locale,omitempty"`
+	SourceRevision int64  `json:"source_revision,omitempty"`
+	Revision       int64  `json:"revision,omitempty"`
 	NoIndex        *bool  `json:"no_index,omitempty"`
 	ID             string `json:"id,omitempty"`
 	Version        int64  `json:"version,omitempty"`
@@ -33,7 +36,16 @@ func (a *access) pageTools(s *mcp.Server) {
 		return []map[string]string{{"label": "首页", "url": "/"}, {"label": "归档", "url": "/archives"}, {"label": "分类", "url": "/categories"}, {"label": "标签", "url": "/tags"}, {"label": "搜索", "url": "/search"}, {"label": "友链", "url": "/links", "edit_id": content.LinksPageID}, {"label": "订阅", "url": "/rss.xml"}, {"label": "站点地图", "url": "/sitemap.xml"}}, nil
 	})
 	add(s, a, "read", "list_pages", "查看页面列表与发布状态", func(ctx context.Context, _ struct{}) (any, error) { return c.Pages(ctx, o, "") })
-	add(s, a, "read", "get_page", "获取页面源码，revision 省略时读取最新草稿", func(ctx context.Context, p pageQuery) (any, error) { return c.Page(ctx, o, p.ID, p.Revision) })
+	add(s, a, "read", "get_page", "获取页面源码，revision 省略时读取最新草稿。传 locale 读取译文。", func(ctx context.Context, p struct {
+		ID       string `json:"id"`
+		Revision int64  `json:"revision,omitempty"`
+		Locale   string `json:"locale,omitempty"`
+	}) (any, error) {
+		if p.Locale != "" {
+			return a.translation(ctx, "page", p.ID, p.Locale, p.Revision)
+		}
+		return c.Page(ctx, o, p.ID, p.Revision)
+	})
 	add(s, a, "read", "page_revisions", "查询页面历史版本", func(ctx context.Context, p struct {
 		ID string `json:"id"`
 	}) (any, error) {
@@ -49,7 +61,7 @@ func (a *access) pageTools(s *mcp.Server) {
 		}
 		return toolResult{map[string]string{"path": fmt.Sprintf("/admin/pages/%s?preview=%d", v.ID, v.Revision)}, v}, nil
 	})
-	description := "保存草稿。format 选 html 或 markdown，layout 选 site，首页大屏 home-hero 也可选 standalone。更新需 id 和 version。传 source 或已上传的 UTF-8 source_asset_id（需 read），上限 512 KiB。"
+	description := "保存草稿。format 选 html 或 markdown，layout 选 site，首页大屏 home-hero 也可选 standalone。更新需 id 和 version。传 source 或已上传的 UTF-8 source_asset_id（需 read），上限 512 KiB。update_page 传 locale 编辑译文，另传原文 source_revision、译文 revision 和 version。译文沿用原文格式、路径和布局。"
 	for _, ext := range a.Extensions {
 		if ext.PageHelp != nil {
 			description += ext.PageHelp()
@@ -75,6 +87,12 @@ func (a *access) pageTools(s *mcp.Server) {
 				}
 				p.Source = string(data)
 			}
+			if p.Locale != "" {
+				return a.changeTranslation(ctx, "page", p.ID, p.Locale, action, p.Revision, p.Version, p.SourceRevision, content.TranslationText{Title: p.Title, Body: p.Source, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription})
+			}
+			if p.SourceRevision != 0 {
+				return nil, content.ErrInvalid
+			}
 			v, e := c.ChangePage(ctx, o, action, content.PageChange{ID: p.ID, Version: p.Version}, content.PageInput{NoIndex: p.NoIndex, Title: p.Title, Slug: p.Slug, Layout: p.Layout, Format: p.Format, Source: p.Source, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription})
 			response := v
 			response.Source = ""
@@ -88,8 +106,14 @@ func (a *access) pageTools(s *mcp.Server) {
 		{"withdraw", "unpublish_page", "unpublish", "撤回公开页面"},
 		{"delete", "delete_page", "delete", "删除已撤回且已解绑的页面及全部历史版本"},
 	} {
-		add(s, a, op.scope, op.name, op.desc+"，需当前 version", func(ctx context.Context, p content.PageChange) (any, error) {
-			v, e := c.ChangePage(ctx, o, op.action, p, content.PageInput{})
+		add(s, a, op.scope, op.name, op.desc+"，需当前 version", func(ctx context.Context, p localizedPageChange) (any, error) {
+			if p.Locale != "" {
+				return a.changeTranslation(ctx, "page", p.ID, p.Locale, op.action, p.Revision, p.Version, p.SourceRevision, content.TranslationText{})
+			}
+			if p.SourceRevision != 0 {
+				return nil, content.ErrInvalid
+			}
+			v, e := c.ChangePage(ctx, o, op.action, content.PageChange{ID: p.ID, Version: p.Version, Revision: p.Revision}, content.PageInput{})
 			if e != nil {
 				return nil, e
 			}

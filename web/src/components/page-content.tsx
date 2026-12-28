@@ -56,12 +56,14 @@ export function PageContent({
   page,
   posts,
   preview = false,
+  previewTitle = "inkyla",
   hero = false,
   friendBlock,
 }: {
   page: PageInput;
   posts?: { title: string; slug: string }[];
   preview?: boolean;
+  previewTitle?: string;
   hero?: boolean;
   friendBlock?: React.ReactNode;
 }) {
@@ -110,7 +112,7 @@ export function PageContent({
     source;
   return (
     <iframe
-      title={page.title || "页面预览"}
+      title={page.title || previewTitle}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="block w-full border-0 bg-white"

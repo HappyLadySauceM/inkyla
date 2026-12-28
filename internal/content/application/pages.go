@@ -60,6 +60,7 @@ type PageInput struct {
 	SEODescription string `json:"seo_description,omitempty"`
 }
 type PageView struct {
+	LanguageInfo
 	PageInput
 	ID                string    `json:"id"`
 	Revision          int64     `json:"revision"`
@@ -226,6 +227,9 @@ func (s *Service) ChangePage(ctx context.Context, o PageOwner, action string, c 
 			in = v.PageInput
 			slot = "published"
 		case "unpublish":
+			if e := withdrawTranslations(ctx, tx, o, "page", c.ID); e != nil {
+				return e
+			}
 			if e := p.Withdraw(); e != nil {
 				return e
 			}
@@ -259,6 +263,20 @@ func (s *Service) ChangePage(ctx context.Context, o PageOwner, action string, c 
 			st := p.Snapshot()
 			if e := tx.Articles.SavePage(ctx, st, c.Version, draft); e != nil {
 				return e
+			}
+			if action == "publish" || action == "unpublish" {
+				site, err := tx.Articles.Site(ctx)
+				if err != nil {
+					return err
+				}
+				if site.bound(c.ID) {
+					if err = site.IdentifyLinks(Site{}); err != nil {
+						return err
+					}
+					if err = tx.Articles.SiteLabels(ctx, o.Org, site, site, false); err != nil {
+						return err
+					}
+				}
 			}
 			ids := pageAssets(in.Source)
 			if action == "unpublish" {

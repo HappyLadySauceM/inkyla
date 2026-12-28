@@ -117,6 +117,40 @@ var probeClient = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+func fetchProbe(ctx context.Context, path string) ([]byte, error) {
+	return fetchWebProbe(ctx, webOrigin, os.Getenv("KNOWLEDGE_CORE_WEB_ORIGIN"), path)
+}
+
+// Only the home page can negotiate its locale. Never send the probe to a redirect host.
+// 仅允许首页协商语言。探测始终请求本机 Web 服务，不向跳转目标主机发请求。
+func fetchWebProbe(ctx context.Context, local, public, path string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, local+path, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := probeClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if path == "/" && resp.StatusCode == http.StatusTemporaryRedirect {
+		location := resp.Header.Get("Location")
+		if public == "" {
+			public = local
+		}
+		for _, lang := range []string{"zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "pt", "ru"} {
+			target := "/" + lang
+			if location == target || location == strings.TrimSuffix(public, "/")+target {
+				return fetchWebProbe(ctx, local, public, target)
+			}
+		}
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("probe %s returned %d", path, resp.StatusCode)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+}
+
 func healthy(ctx context.Context, endpoint string) bool {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {

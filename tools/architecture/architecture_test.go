@@ -20,7 +20,9 @@ const module = "github.com/HappyLadySauceM/inkyla/"
 
 var owners = map[string]string{
 	"identity_settings": "identity", "identity_security_events": "identity", "notification_settings": "notification",
-	"identity_mcp_state": "identity", "identity_mcp_tokens": "identity", "identity_mcp_logs": "identity", "agent_ai_settings": "agent", "agent_ai_limits": "agent", "agent_ai_usage": "agent", "agent_ai_calls": "agent",
+	"identity_mcp_state": "identity", "identity_mcp_tokens": "identity", "identity_mcp_logs": "identity", "agent_ai_settings": "agent", "agent_jobs": "agent", "agent_ai_limits": "agent", "agent_ai_usage": "agent", "agent_ai_calls": "agent",
+	"content_labels": "content", "content_term_uses": "content",
+	"content_publications": "content", "content_languages": "content", "content_translations": "content", "content_translation_revisions": "content",
 	"content_public_version": "content", "content_pages": "content", "content_page_revisions": "content",
 	"content_friend_links": "content", "content_terms": "content", "content_comments": "content",
 	"knowledge_extraction_configuration": "knowledge", "knowledge_quiet_windows": "knowledge", "knowledge_extractions": "knowledge", "knowledge_extraction_cursors": "knowledge", "knowledge_feedback": "knowledge", "knowledge_catalog": "knowledge", "knowledge_domains": "knowledge", "knowledge_aliases": "knowledge", "knowledge_entries": "knowledge", "knowledge_versions": "knowledge", "knowledge_skills": "knowledge", "knowledge_skill_versions": "knowledge", "knowledge_candidates": "knowledge", "knowledge_sources": "knowledge", "knowledge_provenance": "knowledge",

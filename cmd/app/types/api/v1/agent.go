@@ -27,8 +27,9 @@ type AISettingsResponse struct {
 }
 
 type SummaryRequest struct {
-	Title string `json:"Title"`
-	Body  string `json:"Body"`
+	Locale string `json:"Locale,omitempty"`
+	Title  string `json:"Title"`
+	Body   string `json:"Body"`
 }
 
 type AIUsageResponse struct {
@@ -58,6 +59,7 @@ type ChatMessage struct {
 }
 
 type ChatRequest struct {
+	Locale   string        `json:"Locale,omitempty"`
 	Question string        `json:"Question"`
 	Slug     string        `json:"Slug"`
 	History  []ChatMessage `json:"History"`

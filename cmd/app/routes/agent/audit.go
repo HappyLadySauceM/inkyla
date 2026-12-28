@@ -24,6 +24,7 @@ type toolResult struct{ response, snapshot any }
 type batchItem struct{ target, failure string }
 
 type auditInput struct {
+	Locale                                        string
 	ID, Slug, AssetID, Title, Name, Status, Reply string
 	ExpectedRevision, Revision                    int64
 	Revisions                                     []int64
@@ -70,6 +71,9 @@ func (a *access) beginAudit(ctx context.Context, op string, in auditInput) *call
 			d.before = v
 			d.log.TargetName = v.Title
 		}
+	}
+	if in.Locale != "" {
+		return d
 	}
 	if in.ID == "" {
 		return d
@@ -202,6 +206,10 @@ func publication(n int64) string {
 
 func (d *callAudit) result(v any) {
 	op := d.log.Operation
+	if d.input.Locale != "" {
+		d.change("语言", "", d.input.Locale)
+		return
+	}
 	switch x := v.(type) {
 	case content.ArticleView:
 		d.log.Target = x.ID

@@ -18,6 +18,7 @@ var ErrNotFound = domain.ErrNotFound
 // ArticleView is a detached result; it contains no persistence model.
 // ArticleView 是独立结果，不包含持久化模型。
 type ArticleView struct {
+	LanguageInfo
 	BodyLength     int
 	SEOTitle       string
 	SEODescription string
@@ -54,6 +55,8 @@ type ArticleCommand struct {
 	ExpectedRevision                                                     int64
 }
 type ArticleQuery struct {
+	Locale                            string
+	Feed, Expanded                    bool
 	Directory                         bool
 	Compact                           bool
 	Revision                          int64
@@ -68,6 +71,7 @@ type PublishCommand struct {
 	ExpectedRevision, ExpectedVersion int64
 }
 type SocialLink struct {
+	ID       string `json:"id,omitempty"`
 	Platform string `json:"platform"`
 	Label    string `json:"label"`
 	URL      string `json:"url"`
@@ -106,6 +110,7 @@ type SidebarFields struct {
 }
 
 type SidebarLink struct {
+	ID    string `json:"id,omitempty"`
 	Label string `json:"label"`
 	URL   string `json:"url"`
 }
@@ -116,6 +121,8 @@ type SidebarItem struct {
 }
 
 type FooterLink struct {
+	ID      string `json:"id,omitempty"`
+	GroupID string `json:"group_id,omitempty"`
 	Preview bool   `json:"preview,omitempty"`
 	Icon    string `json:"icon,omitempty"`
 	PageID  string `json:"page_id,omitempty"`
@@ -168,6 +175,7 @@ func (s Site) HomeBackgroundID() string {
 type ResourceTitles struct{ Articles, Pages map[string]string }
 
 type Repository interface {
+	TranslationRepository
 	Titles(context.Context, string, []string, []string) (ResourceTitles, error)
 	PageRepository
 	SourceGroups(context.Context, string, string, string) ([]string, error)
@@ -198,6 +206,7 @@ type UnitOfWork interface {
 	Within(context.Context, func(Transaction) error) error
 }
 type PublicReader interface {
+	LocalizedReader
 	PublicPages
 	Overview(context.Context, string) (Dashboard, error)
 	CommentPage(context.Context, string, string, int, int) ([]Comment, int64, error)

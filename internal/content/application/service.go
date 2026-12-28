@@ -112,6 +112,10 @@ func (s *Service) Get(ctx context.Context, in ArticleQuery) (ArticleView, error)
 		a, err := loadAuthorized(ctx, tx, in.OrganizationID, in.ID, in.ActorID, "read")
 		if err == nil {
 			out = view(a)
+			out.SourceLocale, err = tx.Articles.SourceLocale(ctx, "article", in.ID)
+			if err != nil {
+				return err
+			}
 			out.SourceGroups, err = tx.Articles.SourceGroups(ctx, in.OrganizationID, in.ID, "draft")
 		}
 		return err
@@ -241,6 +245,9 @@ func (s *Service) Unpublish(ctx context.Context, in PublishCommand) error {
 		}
 		old := a.Snapshot()
 		if err = tx.Media.Replace(ctx, media.ReferenceSet{OrganizationID: in.OrganizationID, ActorID: in.ActorID, Kind: "article", ConsumerID: in.ID, Slot: "published:cover"}); err != nil {
+			return err
+		}
+		if err = withdrawTranslations(ctx, tx, PageOwner{in.OrganizationID, in.ActorID}, "article", in.ID); err != nil {
 			return err
 		}
 		if err = a.Unpublish(in.ExpectedVersion); err != nil {
@@ -429,7 +436,16 @@ func (s *Service) SaveSite(ctx context.Context, actor, org string, in Site) erro
 		if err = tx.Media.Replace(ctx, media.ReferenceSet{OrganizationID: org, ActorID: actor, Kind: "site", ConsumerID: "1", Slot: "appearance", AssetIDs: ids, Public: true, RequireImage: true}); err != nil {
 			return err
 		}
+		if err = current.IdentifyLinks(Site{}); err != nil {
+			return err
+		}
+		if err = in.IdentifyLinks(current); err != nil {
+			return err
+		}
 		if err = tx.Articles.SaveSite(ctx, in); err != nil {
+			return err
+		}
+		if err = tx.Articles.SiteLabels(ctx, org, current, in, false); err != nil {
 			return err
 		}
 		return tx.Audit.Record(ctx, AuditRecord{org, actor, "content.site.updated", "1"})

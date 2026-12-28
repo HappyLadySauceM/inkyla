@@ -1,3 +1,4 @@
+import { useInterfaceText } from "@/lib/i18n/controls";
 import { useState } from "react";
 import { Clock3 } from "lucide-react";
 
@@ -22,12 +23,14 @@ export function CallWindow({
   period: string;
   change: (period: string, range: Range) => void;
 }) {
+  const ui = useInterfaceText();
+
   const [custom, edit] = useState(false);
   const [draft, set] = useState(range);
   return (
     <>
       <select
-        aria-label="MCP 时间范围"
+        aria-label={ui("MCP 时间范围")}
         value={custom ? "custom" : period}
         onChange={(e) => {
           const value = e.target.value;
@@ -37,19 +40,19 @@ export function CallWindow({
         }}
       >
         {[
-          [300, "5 分钟"],
-          [900, "15 分钟"],
-          [3600, "1 小时"],
-          [21600, "6 小时"],
-          [86400, "24 小时"],
-          [604800, "7 天"],
-          [2592000, "30 天"],
+          [300, ui("5 分钟")],
+          [900, ui("15 分钟")],
+          [3600, ui("1 小时")],
+          [21600, ui("6 小时")],
+          [86400, ui("24 小时")],
+          [604800, ui("7 天")],
+          [2592000, ui("30 天")],
         ].map(([n, label]) => (
           <option key={n} value={n}>
-            近 {label}
+            {ui("近")} {label}
           </option>
         ))}
-        <option value="custom">自定义时间</option>
+        <option value="custom">{ui("自定义时间")}</option>
       </select>
       {custom && (
         <form
@@ -64,12 +67,14 @@ export function CallWindow({
         >
           {(["start", "end"] as const).map((k) => (
             <label key={k}>
-              {k === "start" ? "从" : "至"}
+              {k === "start" ? ui("从") : ui("至")}
               <input
                 required
                 type="datetime-local"
                 step="1"
-                aria-label={k === "start" ? "开始时间 (UTC)" : "结束时间 (UTC)"}
+                aria-label={
+                  k === "start" ? ui("开始时间 (UTC)") : ui("结束时间 (UTC)")
+                }
                 value={draft[k].replace("Z", "")}
                 min={
                   k === "end" && draft.start
@@ -86,7 +91,7 @@ export function CallWindow({
               />
             </label>
           ))}
-          <button>应用时间</button>
+          <button>{ui("应用时间")}</button>
         </form>
       )}
     </>
@@ -104,23 +109,25 @@ export function Volume({
   failed: number;
   total: number;
 }) {
+  const ui = useInterfaceText();
+
   const peak = Math.max(1, ...buckets.map((b) => b.Success + b.Failed));
   const display = (s: string) => s.slice(0, 19).replace("T", " ");
   return (
-    <section className="panel call-volume" aria-label="MCP 调用量">
+    <section className="panel call-volume" aria-label={ui("MCP 调用量")}>
       <div className="row">
         <h2>
           <Clock3 size={16} />
-          调用量
+          {ui("调用量")}
         </h2>
         <div className="monitor-legend">
           <span>
             <i />
-            成功 {total - failed}
+            {ui("成功")} {total - failed}
           </span>
           <span>
             <i />
-            失败 {failed}
+            {ui("失败")} {failed}
           </span>
         </div>
       </div>
@@ -135,9 +142,9 @@ export function Volume({
                 display(stamp(b.Start * 1000)) +
                 " — " +
                 display(end) +
-                " UTC · 成功 " +
+                (" " + ui("UTC · 成功") + " ") +
                 b.Success +
-                " · 失败 " +
+                (" " + ui("· 失败") + " ") +
                 b.Failed
               }
             >

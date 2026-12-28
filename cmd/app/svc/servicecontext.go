@@ -284,6 +284,9 @@ func NewServiceContext(parent context.Context, cfg config.Config) (result *Servi
 			}
 			service.Extensions = append(service.Extensions, ext)
 		}
+		for _, factory := range instanceExtensions {
+			service.Extensions = append(service.Extensions, factory(service))
+		}
 	}
 	return service, nil
 }

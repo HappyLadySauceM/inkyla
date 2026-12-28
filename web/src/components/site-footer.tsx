@@ -1,4 +1,7 @@
 "use client";
+import blog from "@/lib/i18n/blog.json";
+import { usePathname } from "next/navigation";
+import { localPath, splitLanguage } from "@/lib/i18n/reading";
 import { useState, type CSSProperties } from "react";
 import { socialLinks, platforms } from "./social";
 import { MediaImage } from "@/components/media-image";
@@ -31,6 +34,8 @@ export function SiteFooter({
   terms?: Term[];
   pages?: PageSummary[];
 }) {
+  const { locale } = splitLanguage(usePathname());
+  const t = blog[locale ?? "zh-CN"];
   const groups = new Map<string, Site["footer_links"]>();
   for (const link of site.footer_links ?? []) {
     const name = (link.group ?? "").trim();
@@ -55,7 +60,16 @@ export function SiteFooter({
   function renderLink(link: SiteLink, i: number) {
     const url = link.url;
     const anchor = (
-      <a key={i} href={preview ? undefined : url}>
+      <a
+        key={i}
+        href={
+          preview
+            ? undefined
+            : link.page_id || url === "/rss.xml"
+              ? localPath(locale, url)
+              : url
+        }
+      >
         {link.label}
       </a>
     );
@@ -82,7 +96,10 @@ export function SiteFooter({
       <div key={i} className="footer-preview grid min-w-0 gap-2">
         <strong>{anchor}</strong>
         {entries.map((row) => (
-          <a key={row.url} href={preview ? undefined : row.url}>
+          <a
+            key={row.url}
+            href={preview ? undefined : localPath(locale, row.url)}
+          >
             {row.name}
           </a>
         ))}
@@ -90,7 +107,7 @@ export function SiteFooter({
           <small className="line-clamp-3">
             {page?.seo_description ||
               page?.title ||
-              (url === "/search" ? "搜索站内文章" : url)}
+              (url === "/search" ? t.lookup : url)}
           </small>
         )}
       </div>
@@ -122,7 +139,9 @@ export function SiteFooter({
                       ? undefined
                       : platform === "email"
                         ? "mailto:" + url
-                        : url
+                        : platform === "rss" && url === "/rss.xml"
+                          ? localPath(locale, url)
+                          : url
                   }
                 >
                   <Icon size={16} />
@@ -178,7 +197,16 @@ export function SiteFooter({
         {!!site.bottom_links?.length && (
           <div className="flex flex-wrap justify-center gap-5 text-sm">
             {site.bottom_links.map((l, i) => (
-              <a key={i} href={preview ? undefined : l.url}>
+              <a
+                key={i}
+                href={
+                  preview
+                    ? undefined
+                    : l.page_id || l.url === "/rss.xml"
+                      ? localPath(locale, l.url)
+                      : l.url
+                }
+              >
                 {l.label}
               </a>
             ))}
@@ -187,11 +215,12 @@ export function SiteFooter({
         <a
           className="inline-flex items-center gap-1.5 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           href={preview ? undefined : "https://inkyla.page/"}
-          title="访问 inkyla 官网"
+          title={t.visit}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <Globe aria-hidden size={14} />由 inkyla 驱动
+          <Globe aria-hidden size={14} />
+          {t.powered}
         </a>
       </div>
     </div>
@@ -205,18 +234,20 @@ function Rotation({
   friends: FooterFriend[];
   title: string;
 }) {
+  const { locale } = splitLanguage(usePathname());
   const [start, set] = useState(0);
+  const t = blog[locale ?? "zh-CN"];
   const count = friends.length;
   return (
     <div className="friend-rotation">
       <strong className="flex items-center gap-2">
-        <Link prefetch={false} href="/links">
+        <Link prefetch={false} href={localPath(locale, "/links")}>
           {title}
         </Link>
         {count > 3 && (
           <button
             type="button"
-            aria-label="换一批友链"
+            aria-label={t.rotate}
             onClick={() => set((start + 3) % count)}
           >
             <RefreshCw size={16} />
@@ -238,8 +269,8 @@ function Rotation({
           );
         })}
       </div>
-      <Link prefetch={false} href="/links">
-        {count ? "更多" : "申请友链"}
+      <Link prefetch={false} href={localPath(locale, "/links")}>
+        {count ? t.more : t.request}
       </Link>
     </div>
   );

@@ -51,7 +51,7 @@ func TestStartupDoesNotMigrateLegacySite(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := db.Exec("ALTER TABLE content_site DROP COLUMN home_background_asset_id; DELETE FROM schema_migrations WHERE name='051_home_background.sql'"); err != nil {
+	if _, err := db.Exec("ALTER TABLE content_site DROP COLUMN home_background_asset_id; ALTER TABLE users DROP COLUMN reading_locale; ALTER TABLE users DROP COLUMN admin_locale; DROP TABLE content_term_uses; DROP TABLE content_labels; DROP TABLE agent_jobs; DROP TABLE content_publications; DROP TABLE content_translation_revisions; DROP TABLE content_translations; DROP TABLE content_languages; ALTER TABLE content_articles DROP COLUMN source_locale; ALTER TABLE content_pages DROP COLUMN source_locale; DELETE FROM schema_migrations WHERE name IN ('051_home_background.sql','052_languages.sql','053_language_preferences.sql','054_publications.sql','055_jobs.sql','056_labels.sql')"); err != nil {
 		t.Fatal(err)
 	}
 	if err := ApplyForStartup(t.Context(), db); err == nil {

@@ -2141,6 +2141,84 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/languages": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "读取站点语言",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.Languages"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "更改站点语言",
+                "parameters": [
+                    {
+                        "description": "语言和预期版本",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.Languages"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.Languages"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/links": {
             "get": {
                 "security": [
@@ -4137,6 +4215,170 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/common.BaseResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/translation-labels": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "读取已公开的站点文案与分类标签",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/v1.TranslationLabel"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/translations/{kind}/{id}/{locale}": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "读取译文修订",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "article、page、site、navigation、categories 或 tags",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "原文 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "目标语言",
+                        "name": "locale",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "历史修订",
+                        "name": "revision",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.TranslationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "保存、发布或撤回译文",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "article、page、site、navigation、categories 或 tags",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "原文 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "目标语言",
+                        "name": "locale",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "操作和预期版本",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.TranslationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.TranslationResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -6145,6 +6387,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/blog/languages": {
+            "get": {
+                "tags": [
+                    "content"
+                ],
+                "summary": "公开站点语言",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.Languages"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/blog/links": {
             "get": {
                 "tags": [
@@ -6318,6 +6588,14 @@ const docTemplate = `{
                     "content"
                 ],
                 "summary": "读取公开站点设置",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "阅读语言",
+                        "name": "locale",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6364,6 +6642,14 @@ const docTemplate = `{
                     "content"
                 ],
                 "summary": "读取分类与标签",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "阅读语言",
+                        "name": "locale",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -7047,6 +7333,84 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/v1.OAuthStartResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/users/me/languages": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "identity"
+                ],
+                "summary": "查看本人阅读与后台语言",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.LanguagePreferences"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "identity"
+                ],
+                "summary": "保存单个场景的语言偏好",
+                "parameters": [
+                    {
+                        "description": "场景和语言，空语言恢复自动选择",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LanguagePreferenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.LanguagePreferences"
                                         }
                                     }
                                 }
@@ -7867,6 +8231,12 @@ const docTemplate = `{
                 "autosave": {
                     "type": "boolean"
                 },
+                "available_locales": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "body": {
                     "type": "string"
                 },
@@ -7909,6 +8279,12 @@ const docTemplate = `{
                 "published_revision": {
                     "type": "integer"
                 },
+                "requested_locale": {
+                    "type": "string"
+                },
+                "resolved_locale": {
+                    "type": "string"
+                },
                 "revision": {
                     "type": "integer"
                 },
@@ -7919,6 +8295,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "slug": {
+                    "type": "string"
+                },
+                "source_locale": {
                     "type": "string"
                 },
                 "summary": {
@@ -8338,6 +8717,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/v1.ChatMessage"
                     }
                 },
+                "Locale": {
+                    "type": "string"
+                },
                 "Question": {
                     "type": "string"
                 },
@@ -8578,6 +8960,21 @@ const docTemplate = `{
                 "email": {
                     "type": "string",
                     "maxLength": 254
+                },
+                "locale": {
+                    "type": "string",
+                    "enum": [
+                        "zh-CN",
+                        "zh-TW",
+                        "en",
+                        "ja",
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "pt",
+                        "ru"
+                    ]
                 }
             }
         },
@@ -8643,10 +9040,16 @@ const docTemplate = `{
                 "group": {
                     "type": "string"
                 },
+                "group_id": {
+                    "type": "string"
+                },
                 "hidden": {
                     "type": "boolean"
                 },
                 "icon": {
+                    "type": "string"
+                },
+                "id": {
                     "type": "string"
                 },
                 "label": {
@@ -8850,6 +9253,52 @@ const docTemplate = `{
                 },
                 "Name": {
                     "type": "string"
+                }
+            }
+        },
+        "v1.LanguagePreferenceRequest": {
+            "type": "object",
+            "required": [
+                "locale",
+                "scope"
+            ],
+            "properties": {
+                "locale": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.LanguagePreferences": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "type": "string"
+                },
+                "reading": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.Languages": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "missing": {
+                    "type": "string"
+                },
+                "primary": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9257,6 +9706,12 @@ const docTemplate = `{
         "v1.PageResponse": {
             "type": "object",
             "properties": {
+                "available_locales": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -9275,6 +9730,12 @@ const docTemplate = `{
                 "published_revision": {
                     "type": "integer"
                 },
+                "requested_locale": {
+                    "type": "string"
+                },
+                "resolved_locale": {
+                    "type": "string"
+                },
                 "revision": {
                     "type": "integer"
                 },
@@ -9288,6 +9749,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "source": {
+                    "type": "string"
+                },
+                "source_locale": {
                     "type": "string"
                 },
                 "title": {
@@ -9527,6 +9991,21 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string"
+                },
+                "locale": {
+                    "type": "string",
+                    "enum": [
+                        "zh-CN",
+                        "zh-TW",
+                        "en",
+                        "ja",
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "pt",
+                        "ru"
+                    ]
                 },
                 "password": {
                     "type": "string"
@@ -9966,6 +10445,9 @@ const docTemplate = `{
         "v1.SidebarLink": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "string"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -10224,6 +10706,9 @@ const docTemplate = `{
                 "enabled": {
                     "type": "boolean"
                 },
+                "id": {
+                    "type": "string"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -10239,6 +10724,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "Body": {
+                    "type": "string"
+                },
+                "Locale": {
                     "type": "string"
                 },
                 "Title": {
@@ -10311,6 +10799,99 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "Tokens": {
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.TranslationLabel": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "source_locale": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.TranslationRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "expected_revision": {
+                    "type": "integer"
+                },
+                "expected_version": {
+                    "type": "integer"
+                },
+                "seo_description": {
+                    "type": "string"
+                },
+                "seo_title": {
+                    "type": "string"
+                },
+                "source_revision": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.TranslationResponse": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "first_published_at": {
+                    "type": "string"
+                },
+                "published_revision": {
+                    "type": "integer"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "seo_description": {
+                    "type": "string"
+                },
+                "seo_title": {
+                    "type": "string"
+                },
+                "source_format": {
+                    "type": "string"
+                },
+                "source_locale": {
+                    "type": "string"
+                },
+                "source_revision": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "version": {
                     "type": "integer"
                 }
             }

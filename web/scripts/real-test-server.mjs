@@ -175,7 +175,9 @@ try {
     }
     res.writeHead(200, { "Content-Type": "application/json" }).end(
       JSON.stringify({
-        choices: [{ message: { content: "生成的文章摘要" } }],
+        choices: [{ message: { content: payload.model === "fixture-json"
+          ? JSON.stringify(["Fixture " + JSON.parse(payload.messages.at(-1).content)[0]])
+          : "生成的文章摘要" } }],
         usage: { total_tokens: 8, prompt_tokens: 5, completion_tokens: 3 },
       }),
     );
@@ -191,16 +193,33 @@ try {
       NODE_ENV: "production",
       PORT: String(nextPort),
       HOSTNAME: "127.0.0.1",
+      KNOWLEDGE_CORE_WEB_ORIGIN: `https://localhost:${tlsPort}`,
       KNOWLEDGE_CORE_API_ORIGIN: `http://127.0.0.1:${apiPort}`,
     },
   });
   await ready(`http://127.0.0.1:${nextPort}/login`);
+  // WebKit can report zero Resource Timing sizes even for network loads.
+  // 隔离代理按带版本与尺寸的完整路径记录实际传输，不记录文件内容。
+  const thumbnailTransfers = new Map();
   server = createServer(
     {
       key: readFileSync(join(directory, "key.pem")),
       cert: readFileSync(join(directory, "cert.pem")),
     },
     (incoming, outgoing) => {
+      const url = new URL(incoming.url, "https://localhost");
+      if (url.pathname === "/__test/thumbnail-transfers") {
+        outgoing.writeHead(200, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        });
+        outgoing.end(
+          JSON.stringify(
+            thumbnailTransfers.get(url.searchParams.get("path")) ?? [],
+          ),
+        );
+        return;
+      }
       const upstream = httpRequest(
         {
           hostname: "127.0.0.1",
@@ -217,6 +236,16 @@ try {
         (response) => {
           outgoing.writeHead(response.statusCode || 502, response.headers);
           response.on("error", () => outgoing.destroy());
+          if (url.searchParams.has("thumb") && response.statusCode === 200) {
+            const path = url.pathname + url.search;
+            const sizes = thumbnailTransfers.get(path) ?? [];
+            thumbnailTransfers.set(path, sizes);
+            let bytes = 0;
+            response.on("data", (chunk) => {
+              bytes += chunk.length;
+            });
+            response.on("end", () => sizes.push(bytes));
+          }
           response.pipe(outgoing);
         },
       );

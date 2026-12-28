@@ -1,3 +1,6 @@
+import { cookies, headers } from "next/headers";
+import { preferences } from "@/lib/i18n/preferences";
+import { locales, resolveLocale } from "@/lib/i18n/locale";
 import { Admin } from "@/components/admin";
 import { notFound, redirect } from "next/navigation";
 export const viewport = { interactiveWidget: "resizes-content" };
@@ -37,5 +40,21 @@ export default async function Page({
       ].includes(path[0]))
   )
     notFound();
-  return <Admin key={path.join("/")} section={path[0] || ""} id={path[1]} />;
+  const account = await preferences(
+    (await cookies()).get("__Host-kc_session")?.value,
+  );
+  const locale = resolveLocale({
+    enabled: locales,
+    fallback: "zh-CN",
+    account: account.admin,
+    acceptLanguage: (await headers()).get("accept-language"),
+  });
+  return (
+    <Admin
+      initialLocale={locale}
+      key={path.join("/")}
+      section={path[0] || ""}
+      id={path[1]}
+    />
+  );
 }

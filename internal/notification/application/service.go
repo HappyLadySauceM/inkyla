@@ -5,11 +5,12 @@ package application
 import (
 	"bytes"
 	"context"
-	"embed"
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
+	"strings"
 	"sync"
 	"text/template"
 	"time"
@@ -55,7 +56,7 @@ type Service struct {
 	outbox       OutboxStore
 	transport    EmailTransport
 	crypto       *cryptoutil.Crypto
-	templates    map[TemplateID]templateDefinition
+	templates    map[string]map[TemplateID]templateDefinition
 	workerCount  int
 	pollInterval time.Duration
 	sendTimeout  time.Duration
@@ -94,7 +95,14 @@ func (s *Service) Prepare(ctx context.Context, command EmailCommand) (result Pre
 	if err := ctx.Err(); err != nil {
 		return PreparedEmail{}, err
 	}
-	definition, ok := s.templates[command.Template]
+	locale := command.Locale
+	if locale == "" {
+		locale = "en"
+		if command.Template == "security-alert" {
+			locale = "zh-CN"
+		}
+	}
+	definition, ok := s.templates[locale][command.Template]
 	if !ok {
 		return PreparedEmail{}, ErrUnknownTemplate
 	}
@@ -103,7 +111,7 @@ func (s *Service) Prepare(ctx context.Context, command EmailCommand) (result Pre
 	}
 	variables := command.Variables
 	if definition.injectTTL {
-		ttl, err := formatTTL(command.ExpiresAt.Sub(command.AvailableAt))
+		ttl, err := localizedTTL(locale, command.ExpiresAt.Sub(command.AvailableAt))
 		if err != nil {
 			return PreparedEmail{}, fmt.Errorf("format notification expiry: %w", err)
 		}
@@ -348,38 +356,66 @@ func logOutboxError(log *slog.Logger, ctx context.Context, level slog.Level, mes
 	log.Log(ctx, level, message, attrs...)
 }
 
-func loadTemplates() (map[TemplateID]templateDefinition, error) {
-	files := []struct {
-		id        TemplateID
-		subject   string
-		name      string
-		injectTTL bool
-	}{
-		{"security-alert", "inkyla security alert", "security-alert.tmpl", false},
-		{TemplateEmailVerification, "Verify your email address", "email-verification.tmpl", true},
-		{TemplatePasswordReset, "Reset your password", "password-reset.tmpl", true},
+// loadTemplates validates every language before the service starts accepting commands.
+// loadTemplates 在服务接收命令前校验所有语言的邮件主题、正文和变量。
+func loadTemplates() (map[string]map[TemplateID]templateDefinition, error) {
+	var messages map[string]map[TemplateID]struct{ Subject, Body string }
+	if err := json.Unmarshal(templateMessages, &messages); err != nil {
+		return nil, err
 	}
-	loaded := make(map[TemplateID]templateDefinition, len(files))
-	for _, file := range files {
-		body, err := fs.ReadFile(templateFiles, "templates/"+file.name)
-		if err != nil {
-			return nil, err
+	result := make(map[string]map[TemplateID]templateDefinition, len(messages))
+	for locale, catalog := range messages {
+		templates := make(map[TemplateID]templateDefinition)
+		for _, id := range []TemplateID{TemplateEmailVerification, TemplatePasswordReset, "security-alert"} {
+			msg := catalog[id]
+			timed := id != "security-alert"
+			if strings.TrimSpace(msg.Subject) == "" || strings.ContainsAny(msg.Subject, "\r\n") || strings.Count(msg.Body, "{{.action_url}}") != 1 || strings.Contains(msg.Body, "{{.ttl}}") != timed {
+				return nil, fmt.Errorf("invalid email template %s/%s", locale, id)
+			}
+			parsed, err := template.New(string(id)).Option("missingkey=error").Parse(msg.Body)
+			if err != nil {
+				return nil, err
+			}
+			variables := map[string]string{"action_url": "https://example.invalid/action"}
+			if timed {
+				variables["ttl"] = "30 min"
+			}
+			var smoke bytes.Buffer
+			if err = parsed.Execute(&smoke, variables); err != nil {
+				return nil, fmt.Errorf("verify %s/%s: %w", locale, id, err)
+			}
+			templates[id] = templateDefinition{subject: msg.Subject, body: parsed, injectTTL: timed}
 		}
-		parsed, err := template.New(file.name).Option("missingkey=error").Parse(string(body))
-		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", file.name, err)
-		}
-		loaded[file.id] = templateDefinition{subject: file.subject, body: parsed, injectTTL: file.injectTTL}
-		variables := map[string]string{"action_url": "https://example.invalid/action"}
-		if file.injectTTL {
-			variables["ttl"] = "1 hour"
-		}
-		var smoke bytes.Buffer
-		if err := parsed.Execute(&smoke, variables); err != nil {
-			return nil, fmt.Errorf("validate %s template: %w", file.name, err)
-		}
+		result[locale] = templates
 	}
-	return loaded, nil
+	return result, nil
+}
+
+// localizedTTL uses exact minute counts and abbreviated units outside English.
+// localizedTTL 在非英语邮件中使用精确分钟数和简写单位。
+func localizedTTL(locale string, duration time.Duration) (string, error) {
+	if locale == "en" {
+		return formatTTL(duration)
+	}
+	if duration <= 0 || duration%time.Minute != 0 {
+		return "", ErrUnsupportedExpiry
+	}
+	unit := " min"
+	switch locale {
+	case "zh-CN":
+		unit = " 分钟"
+	case "zh-TW":
+		unit = " 分鐘"
+	case "ko":
+		unit = "분"
+	case "ja":
+		unit = "分"
+	case "ru":
+		unit = " мин"
+	case "de":
+		unit = " Min."
+	}
+	return fmt.Sprintf("%d%s", duration/time.Minute, unit), nil
 }
 
 // formatTTL renders a positive whole-minute duration without rounding away part of the expiry window.
@@ -423,5 +459,5 @@ func wait(ctx context.Context, duration time.Duration) bool {
 	}
 }
 
-//go:embed templates/*.tmpl
-var templateFiles embed.FS
+//go:embed templates/messages.json
+var templateMessages []byte

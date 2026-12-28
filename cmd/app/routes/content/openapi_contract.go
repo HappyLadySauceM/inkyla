@@ -219,12 +219,14 @@ func publishedArticleContract() {}
 // @Failure 400 {object} common.BaseResponse
 // @Failure 404 {object} common.BaseResponse
 // @Failure 504 {object} common.BaseResponse
+// @Param locale query string false "阅读语言"
 // @Router /api/v1/blog/site [get]
 func siteSettingsContract() {}
 
 // @Summary 读取分类与标签
 // @Tags content
 // @Success 200 {object} common.BaseResponse{data=[]v1.TermResponse}
+// @Param locale query string false "阅读语言"
 // @Router /api/v1/blog/terms [get]
 func termsContract() {}
 

@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { html } from "@codemirror/lang-html";
 import { useEffect, useRef, useImperativeHandle, type Ref } from "react";
 import { Annotation, Transaction, EditorState } from "@codemirror/state";
@@ -36,6 +38,8 @@ export default function MarkdownEditor({
   language?: "markdown" | "html";
   editorRef: Ref<EditorHandle>;
 }) {
+  const ui = useInterfaceText();
+
   const initial = useRef(value);
 
   const host = useRef<HTMLDivElement>(null),
@@ -71,7 +75,7 @@ export default function MarkdownEditor({
         if (!editor) return;
         const selection = editor.state.selection.main;
         const text = after
-          ? editor.state.sliceDoc(selection.from, selection.to) || "内容"
+          ? editor.state.sliceDoc(selection.from, selection.to) || ui("内容")
           : "";
         editor.dispatch({
           changes: {
@@ -87,7 +91,7 @@ export default function MarkdownEditor({
         editor.focus();
       },
     }),
-    [],
+    [ui],
   );
   useEffect(() => {
     if (!host.current) return;
@@ -112,7 +116,6 @@ export default function MarkdownEditor({
           ),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
-            "aria-label": language === "html" ? "HTML 源码" : "Markdown 正文",
             role: "textbox",
             "aria-multiline": "true",
             tabindex: "0",
@@ -175,13 +178,20 @@ export default function MarkdownEditor({
     });
     editor.scrollDOM.tabIndex = 0;
     editor.scrollDOM.setAttribute("role", "region");
-    editor.scrollDOM.setAttribute("aria-label", "正文滚动区域");
+
     view.current = editor;
     return () => {
       editor.destroy();
       view.current = null;
     };
   }, [language]);
+  useEffect(() => {
+    view.current?.contentDOM.setAttribute(
+      "aria-label",
+      language === "html" ? ui("HTML 源码") : ui("Markdown 正文"),
+    );
+    view.current?.scrollDOM.setAttribute("aria-label", ui("正文滚动区域"));
+  }, [language, ui]);
   useEffect(() => {
     const editor = view.current;
     if (editor && editor.state.doc.toString() !== value) {

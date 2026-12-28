@@ -10,7 +10,11 @@ import { Chat } from "@site/chat";
 import { QuickSearch } from "./reading-tools";
 import { file } from "./blog-home";
 
-export function BlogShell({
+import { ReadingLanguage } from "./reading-language";
+import { readingLocale } from "@/lib/i18n/reading-server";
+import { languages } from "@/lib/api/public";
+import { authMessages } from "@/lib/i18n/auth";
+export async function BlogShell({
   site,
   all,
   names,
@@ -31,6 +35,7 @@ export function BlogShell({
   shared?: boolean;
   children: React.ReactNode;
 }) {
+  const [locale, settings] = await Promise.all([readingLocale(), languages()]);
   const Header = shared ? HomeHeader : "header";
   return (
     <div className={shared ? "journal with-hero" : "journal"}>
@@ -52,8 +57,16 @@ export function BlogShell({
           <div className="grid h-10 w-13 shrink-0 place-items-center">
             <ReaderMenu signedIn={signedIn} />
           </div>
-          <Chat slug={slug} />
+          <Chat key={locale} locale={locale} slug={slug} />
           <QuickSearch />
+          {locale && settings.enabled.length > 1 && (
+            <ReadingLanguage
+              signedIn={signedIn}
+              locale={locale}
+              enabled={settings.enabled}
+              label={authMessages[locale].language}
+            />
+          )}
           <ThemeToggle />
         </div>
       </Header>

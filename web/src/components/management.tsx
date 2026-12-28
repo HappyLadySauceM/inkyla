@@ -1,4 +1,6 @@
 "use client";
+import { useInterfaceText } from "@/lib/i18n/controls";
+
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { VaultButton } from "./note-import";
@@ -25,9 +27,11 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
 import { colorFor } from "@/lib/headings";
 import { Hash, Folder, ArrowUpRight } from "lucide-react";
-import { imageBytes, MediaImage } from "@/components/media-image";
+import { imageBytes, ListThumbnail } from "@/components/media-image";
 
 export function Articles() {
+  const ui = useInterfaceText();
+
   const params = useSearchParams();
   const [filters, filter] = useState({
       q: "",
@@ -50,7 +54,7 @@ export function Articles() {
   );
   function metadata(a: Article) {
     return [
-      names.get("categories/" + a.category) || "未分类",
+      names.get("categories/" + a.category) || ui("未分类"),
       "/" + a.slug,
       ...(a.tags ?? [])
         .slice(0, 3)
@@ -68,11 +72,12 @@ export function Articles() {
   async function batch(action: string, posts: Article[]) {
     const label =
       action === "publish"
-        ? "发布"
+        ? ui("发布")
         : action === "delete"
-          ? "永久删除（含版本和评论）"
-          : "撤回";
-    if (!(await ask(label + " " + posts.length + " 篇文章？"))) return;
+          ? ui("永久删除（含版本和评论）")
+          : ui("撤回");
+    if (!(await ask(label + " " + posts.length + (" " + ui("篇文章？")))))
+      return;
     await run(async () => {
       const result = await api<{ id: string; success: boolean }[]>(
         "/admin/articles/batch",
@@ -94,9 +99,10 @@ export function Articles() {
       if (failed.length) {
         await data.refetch();
         throw Error(
-          "成功 " +
+          ui("成功") +
+            " " +
             (posts.length - failed.length) +
-            " 篇，处理失败：" +
+            (" " + ui("篇，处理失败：")) +
             posts
               .filter((a) => failed.includes(a.id))
               .map((a) => a.title)
@@ -108,7 +114,7 @@ export function Articles() {
   return (
     <>
       <div className="row">
-        <h1>全部文章</h1>
+        <h1>{ui("全部文章")}</h1>
         <div className="flex gap-3 flex-wrap items-center">
           <VaultButton />
           <NewPost />
@@ -116,32 +122,32 @@ export function Articles() {
       </div>
       <div className="bar article-filters">
         <input
-          placeholder="搜索文章…"
-          aria-label="搜索文章"
+          placeholder={ui("搜索文章…")}
+          aria-label={ui("搜索文章")}
           value={filters.q}
           onChange={(e) => update("q", e.target.value)}
         />
         <select
-          aria-label="发布状态"
+          aria-label={ui("发布状态")}
           value={filters.status}
           onChange={(e) => update("status", e.target.value)}
         >
-          <option value="">全部状态</option>
-          <option value="published">已发布</option>
-          <option value="draft">草稿</option>
-          <option value="changed">有更新</option>
+          <option value="">{ui("全部状态")}</option>
+          <option value="published">{ui("已发布")}</option>
+          <option value="draft">{ui("草稿")}</option>
+          <option value="changed">{ui("有更新")}</option>
         </select>
         {(["categories", "tags"] as const).map((k) => (
           <select
             key={k}
-            aria-label={k === "categories" ? "分类" : "标签"}
+            aria-label={k === "categories" ? ui("分类") : ui("标签")}
             value={k === "categories" ? filters.category : filters.tag}
             onChange={(e) =>
               update(k === "categories" ? "category" : "tag", e.target.value)
             }
           >
             <option value="">
-              {k === "categories" ? "全部分类" : "全部标签"}
+              {k === "categories" ? ui("全部分类") : ui("全部标签")}
             </option>
             {terms.data
               ?.filter((t) => t.kind === k)
@@ -153,22 +159,22 @@ export function Articles() {
           </select>
         ))}
         <select
-          aria-label="排序"
+          aria-label={ui("排序")}
           onChange={(e) => update("sort", e.target.value)}
         >
-          <option value="">最近编辑</option>
-          <option value="oldest">最早编辑</option>
-          <option value="published">发布时间</option>
-          <option value="title">文章标题</option>
+          <option value="">{ui("最近编辑")}</option>
+          <option value="oldest">{ui("最早编辑")}</option>
+          <option value="published">{ui("发布时间")}</option>
+          <option value="title">{ui("文章标题")}</option>
         </select>
       </div>
       {!!selected.length && (
         <BatchBar
-          label={`已选 ${selected.length} 篇`}
+          label={ui("已选 {} 篇", selected.length)}
           clear={() => select([])}
           busy={busy}
         >
-          {["发布", "撤回", "删除"].map((v, i) => (
+          {[ui("发布"), ui("撤回"), ui("删除")].map((v, i) => (
             <button
               key={v}
               className={i === 2 ? "danger" : undefined}
@@ -177,18 +183,19 @@ export function Articles() {
                 batch(["publish", "unpublish", "delete"][i], selected)
               }
             >
-              批量{v}
+              {ui("批量")}
+              {v}
             </button>
           ))}
         </BatchBar>
       )}
       <div className="panel records">
-        <table aria-label="文章列表">
+        <table aria-label={ui("文章列表")}>
           <thead>
             <tr className="line">
               <th>
                 <input
-                  aria-label="全选本页"
+                  aria-label={ui("全选本页")}
                   type="checkbox"
                   checked={!!rows.length && rows.length === selected.length}
                   onChange={(e) =>
@@ -196,9 +203,9 @@ export function Articles() {
                   }
                 />
               </th>
-              <th>文章标题 / 分类</th>
-              <th>状态</th>
-              <th>操作</th>
+              <th>{ui("文章标题 / 分类")}</th>
+              <th>{ui("状态")}</th>
+              <th>{ui("操作")}</th>
             </tr>
           </thead>
           <tbody>
@@ -206,7 +213,7 @@ export function Articles() {
               <tr key={a.id} className="line">
                 <td>
                   <input
-                    aria-label={"选择 " + a.title}
+                    aria-label={ui("选择") + " " + a.title}
                     type="checkbox"
                     checked={checked.includes(a.id)}
                     onChange={(e) =>
@@ -224,7 +231,7 @@ export function Articles() {
                     href={"/admin/posts/" + a.id}
                   >
                     {a.cover && (
-                      <MediaImage
+                      <ListThumbnail
                         className="list-cover"
                         width={62}
                         height={42}
@@ -250,7 +257,7 @@ export function Articles() {
                 <td>
                   <div className="flex gap-2 items-center">
                     <Link href={"/admin/posts/" + a.id}>
-                      <DeskText>编辑</DeskText>
+                      <DeskText>{ui("编辑")}</DeskText>
                     </Link>
                     <button
                       disabled={busy}
@@ -261,7 +268,7 @@ export function Articles() {
                       }
                     >
                       <DeskText>
-                        {a.published_revision ? "撤回" : "发布"}
+                        {a.published_revision ? ui("撤回") : ui("发布")}
                       </DeskText>
                     </button>
                     <button
@@ -269,7 +276,7 @@ export function Articles() {
                       disabled={busy}
                       onClick={() => batch("delete", [a])}
                     >
-                      <DeskText>删除</DeskText>
+                      <DeskText>{ui("删除")}</DeskText>
                     </button>
                   </div>
                 </td>
@@ -280,11 +287,11 @@ export function Articles() {
         {!rows.length && (
           <div className="empty">
             {data.error ? (
-              message(data.error)
+              message(data.error, ui)
             ) : data.isPending ? (
-              <LoadingRows label="加载中…" />
+              <LoadingRows label={ui("加载中…")} />
             ) : (
-              "暂无匹配文章"
+              ui("暂无匹配文章")
             )}
           </div>
         )}
@@ -319,6 +326,8 @@ function ConfigSheet({
   compact?: boolean;
   children: ReactNode;
 }) {
+  const ui = useInterfaceText();
+
   const body = useRef<HTMLDivElement>(null);
   const initial = useRef("");
   const guard = useGuard();
@@ -334,7 +343,7 @@ function ConfigSheet({
     if (busy) return;
     if (
       initial.current !== values() &&
-      !(await ask("有未保存的修改，确定放弃吗？"))
+      !(await ask(ui("有未保存的修改，确定放弃吗？")))
     )
       return;
     close();
@@ -372,7 +381,7 @@ function ConfigSheet({
         </div>
         <footer>
           <button disabled={busy} onClick={dismiss}>
-            取消
+            {ui("取消")}
           </button>
           <button disabled={busy} className="solid" form="config-form">
             <DeskText>{submit}</DeskText>
@@ -383,6 +392,8 @@ function ConfigSheet({
   );
 }
 export function Comments() {
+  const ui = useInterfaceText();
+
   const [page, go] = useState(0),
     [status, set] = useState("pending"),
     [reply, edit] = useState<Comment>(),
@@ -392,7 +403,7 @@ export function Comments() {
   );
   const { run, busy } = useAction();
   async function save(v: Comment, state: string, text = v.reply) {
-    if (state === "delete" && !(await ask("永久删除这条评论？"))) return;
+    if (state === "delete" && !(await ask(ui("永久删除这条评论？")))) return;
     await run(async () => {
       await api(
         "/admin/comments/" + v.id,
@@ -412,9 +423,9 @@ export function Comments() {
   return (
     <>
       <div className="row">
-        <h1>评论管理</h1>
+        <h1>{ui("评论管理")}</h1>
         <select
-          aria-label="评论状态"
+          aria-label={ui("评论状态")}
           value={status}
           onChange={(e) => {
             set(e.target.value);
@@ -422,10 +433,10 @@ export function Comments() {
             go(0);
           }}
         >
-          <option value="pending">待审核</option>
-          <option value="approved">已通过</option>
-          <option value="rejected">已拒绝</option>
-          <option value="">全部评论</option>
+          <option value="pending">{ui("待审核")}</option>
+          <option value="approved">{ui("已通过")}</option>
+          <option value="rejected">{ui("已拒绝")}</option>
+          <option value="">{ui("全部评论")}</option>
         </select>
       </div>
       {data.data?.rows.length ? (
@@ -433,17 +444,17 @@ export function Comments() {
           <label className="review-select inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
-              aria-label="全选评论"
+              aria-label={ui("全选评论")}
               checked={data.data.rows.every((c) => selected.includes(c.id))}
               onChange={(e) =>
                 select(e.target.checked ? data.data.rows.map((v) => v.id) : [])
               }
             />{" "}
-            <DeskText>全选本页</DeskText>
+            <DeskText>{ui("全选本页")}</DeskText>
           </label>
           {selected.length > 0 && (
             <BatchBar
-              label={`已选 ${selected.length} 条`}
+              label={ui("已选 {} 条", selected.length)}
               clear={() => select([])}
               busy={busy}
             >
@@ -454,10 +465,10 @@ export function Comments() {
                   onClick={async () => {
                     if (
                       await ask(
-                        "确定批量" +
-                          (i ? "拒绝" : "通过") +
+                        ui("确定批量") +
+                          (i ? ui("拒绝") : ui("通过")) +
                           selected.length +
-                          " 条评论？",
+                          (" " + ui("条评论？")),
                       )
                     )
                       run(async () => {
@@ -484,12 +495,15 @@ export function Comments() {
                           go(page - 1);
                         if (failed.length) {
                           await data.refetch();
-                          throw Error(failed.length + " 条评论操作失败");
+                          throw Error(
+                            failed.length + (" " + ui("条评论操作失败")),
+                          );
                         }
                       });
                   }}
                 >
-                  批量{i ? "拒绝" : "通过"}
+                  {ui("批量")}
+                  {i ? ui("拒绝") : ui("通过")}
                 </button>
               ))}
             </BatchBar>
@@ -511,9 +525,9 @@ export function Comments() {
                 <DeskText>
                   {
                     {
-                      pending: "待审核",
-                      approved: "已通过",
-                      rejected: "已拒绝",
+                      pending: ui("待审核"),
+                      approved: ui("已通过"),
+                      rejected: ui("已拒绝"),
                     }[v.status]
                   }
                   {" · "}
@@ -525,7 +539,7 @@ export function Comments() {
             </div>
             <input
               type="checkbox"
-              aria-label={"选择 " + v.nickname}
+              aria-label={ui("选择") + " " + v.nickname}
               checked={selected.includes(v.id)}
               onChange={(e) =>
                 select(
@@ -541,11 +555,13 @@ export function Comments() {
           </p>
           <ReferenceCard
             articleId={v.article_id}
-            title={v.title || "查看原文"}
+            title={v.title || ui("查看原文")}
           />
           {v.reply && (
             <blockquote>
-              <DeskText>站主回复 · {v.reply}</DeskText>
+              <DeskText>
+                {ui("站主回复 ·")} {v.reply}
+              </DeskText>
             </blockquote>
           )}
           <div className="bar">
@@ -555,15 +571,15 @@ export function Comments() {
                 disabled={busy}
                 onClick={() => save(v, "approved")}
               >
-                <DeskText>通过</DeskText>
+                <DeskText>{ui("通过")}</DeskText>
               </button>
             )}
             <button onClick={() => edit(v)}>
-              <DeskText>公开回复</DeskText>
+              <DeskText>{ui("公开回复")}</DeskText>
             </button>
             {v.status !== "rejected" && (
               <button disabled={busy} onClick={() => save(v, "rejected")}>
-                <DeskText>拒绝</DeskText>
+                <DeskText>{ui("拒绝")}</DeskText>
               </button>
             )}
             <button
@@ -571,7 +587,7 @@ export function Comments() {
               disabled={busy}
               onClick={() => save(v, "delete")}
             >
-              <DeskText>删除</DeskText>
+              <DeskText>{ui("删除")}</DeskText>
             </button>
           </div>
         </article>
@@ -579,11 +595,11 @@ export function Comments() {
       {!data.data?.rows.length && (
         <p className="panel empty">
           {data.error ? (
-            message(data.error)
+            message(data.error, ui)
           ) : data.isPending ? (
-            <LoadingRows label="加载中…" />
+            <LoadingRows label={ui("加载中…")} />
           ) : (
-            "暂无评论"
+            ui("暂无评论")
           )}
         </p>
       )}
@@ -598,10 +614,13 @@ export function Comments() {
       <ConfigSheet
         open={!!reply}
         close={() => edit(undefined)}
-        title="公开回复"
-        description={`${reply?.title ? reply.title + " · " : ""}回复后，评论与回复将一起公开。`}
+        title={ui("公开回复")}
+        description={ui(
+          "{}回复后，评论与回复将一起公开。",
+          reply?.title ? reply.title + " · " : "",
+        )}
         busy={busy}
-        submit="确认回复"
+        submit={ui("确认回复")}
       >
         {reply && (
           <form
@@ -622,7 +641,7 @@ export function Comments() {
               </DeskText>
             </p>
             <textarea
-              aria-label="回复内容"
+              aria-label={ui("回复内容")}
               name="reply"
               required
               maxLength={2000}
@@ -635,6 +654,8 @@ export function Comments() {
   );
 }
 export function Terms({ kind }: { kind: Term["kind"] }) {
+  const ui = useInterfaceText();
+
   const data = useTerms(),
     stats = useStats(),
     { run, busy } = useAction();
@@ -655,7 +676,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
     paint(colorFor(t?.slug || kind, t?.color));
     toggle(true);
   }
-  const title = kind === "categories" ? "分类" : "标签",
+  const title = kind === "categories" ? ui("分类") : ui("标签"),
     path = "/admin/terms/" + kind + "/";
   const fields = (t?: Term) => (
     <form
@@ -683,23 +704,23 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
     >
       <input
         name="name"
-        placeholder={title + "名称"}
+        placeholder={title + ui("名称")}
         defaultValue={t?.name}
         required
         maxLength={40}
       />
       {!t && (
         <input
-          placeholder="链接别名，如 design"
+          placeholder={ui("链接别名，如 design")}
           required
           name="slug"
           pattern="[a-z0-9][a-z0-9\-]{0,39}"
         />
       )}
       <label>
-        <DeskText>卡片颜色</DeskText>
+        <DeskText>{ui("卡片颜色")}</DeskText>
         <input
-          aria-label="卡片颜色"
+          aria-label={ui("卡片颜色")}
           type="color"
           name="color"
           value={color}
@@ -709,33 +730,50 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
       {t && (
         <small>
           <DeskText>
-            固定链接 /{kind}/{t.slug}
+            {ui("固定链接 /")}
+            {kind}/{t.slug}
           </DeskText>
         </small>
       )}
       {kind === "categories" && (
         <>
-          <select aria-label="分类图标" name="icon" defaultValue={t?.icon}>
+          <select
+            aria-label={ui("分类图标")}
+            name="icon"
+            defaultValue={t?.icon}
+          >
             {["", "Code", "Server", "Coffee", "Terminal", "Layers"].map(
               (v, i) => (
                 <option key={v} value={v}>
-                  {["文件夹", "代码", "服务器", "咖啡", "终端", "图层"][i]}
+                  {
+                    [
+                      ui("文件夹"),
+                      ui("代码"),
+                      ui("服务器"),
+                      ui("咖啡"),
+                      ui("终端"),
+                      ui("图层"),
+                    ][i]
+                  }
                 </option>
               ),
             )}
           </select>
           <select
-            aria-label="首页推荐"
+            aria-label={ui("首页推荐")}
             name="priority"
             defaultValue={t?.priority}
           >
-            {["不推荐", "首页第一位", "首页第二位", "首页第三位"].map(
-              (v, i) => (
-                <option key={v} value={i}>
-                  {v}
-                </option>
-              ),
-            )}
+            {[
+              ui("不推荐"),
+              ui("首页第一位"),
+              ui("首页第二位"),
+              ui("首页第三位"),
+            ].map((v, i) => (
+              <option key={v} value={i}>
+                {v}
+              </option>
+            ))}
           </select>
         </>
       )}
@@ -756,27 +794,34 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
   return (
     <>
       <div className="row">
-        <h1>{title}管理</h1>
+        <h1>
+          {title}
+          {ui("管理")}
+        </h1>
         <button className="solid" onClick={() => configure()}>
-          <DeskText>新建{title}</DeskText>
+          <DeskText>
+            {ui("新建")}
+            {title}
+          </DeskText>
         </button>
       </div>
       <div className="bar">
         <input
-          placeholder={"搜索" + title + "或别名"}
+          placeholder={ui("搜索") + title + ui("或别名")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <select
-          aria-label="排序"
+          aria-label={ui("排序")}
           value={sort}
           onChange={(e) => order(e.target.value)}
         >
-          <option value="count">文章数量</option>
-          <option value="name">名称排序</option>
+          <option value="count">{ui("文章数量")}</option>
+          <option value="name">{ui("名称排序")}</option>
         </select>
         <small>
-          {rows?.length || 0} 个{title}
+          {rows?.length || 0} {ui("个")}
+          {title}
         </small>
       </div>
       <div className="term-cards">
@@ -799,11 +844,11 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
               <b>
                 <DeskText>
                   {stats.data
-                    ? count(t) + " 篇"
+                    ? count(t) + (" " + ui("篇"))
                     : stats.error
-                      ? "统计不可用"
-                      : "统计中…"}{" "}
-                  {!!t.priority && " · 推荐 " + t.priority}
+                      ? ui("统计不可用")
+                      : ui("统计中…")}{" "}
+                  {!!t.priority && " " + ui("· 推荐") + " " + t.priority}
                 </DeskText>
               </b>
             </span>
@@ -813,11 +858,11 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
       {!rows?.length && (
         <div className="empty">
           {data.error ? (
-            message(data.error)
+            message(data.error, ui)
           ) : data.isLoading ? (
-            <LoadingRows label="加载中…" />
+            <LoadingRows label={ui("加载中…")} />
           ) : (
-            "暂无匹配" + title
+            ui("暂无匹配") + title
           )}
         </div>
       )}
@@ -825,10 +870,10 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
         open={open}
         close={() => toggle(false)}
         compact={kind === "tags"}
-        title={(item ? "编辑" : "新建") + title}
-        description="修改名称与配色，已有引用将保留。"
+        title={(item ? ui("编辑") : ui("新建")) + title}
+        description={ui("修改名称与配色，已有引用将保留。")}
         busy={busy}
-        submit={item ? "保存修改" : "确认创建"}
+        submit={item ? ui("保存修改") : ui("确认创建")}
       >
         {fields(item)}
         {item && (
@@ -836,22 +881,24 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
             <section className="references">
               <h3>
                 <span>
-                  <DeskText>关联文章</DeskText>
+                  <DeskText>{ui("关联文章")}</DeskText>
                 </span>
-                <small>{linked.data?.total ?? count(item)} 篇</small>
+                <small>
+                  {linked.data?.total ?? count(item)} {ui("篇")}
+                </small>
               </h3>
               {linked.error ? (
                 <p role="alert">
-                  {message(linked.error)}{" "}
+                  {message(linked.error, ui)}{" "}
                   <button
                     className="action-link"
                     onClick={() => void linked.refetch()}
                   >
-                    重试
+                    {ui("重试")}
                   </button>
                 </p>
               ) : linked.isPending ? (
-                <p role="status">正在读取…</p>
+                <p role="status">{ui("正在读取…")}</p>
               ) : linked.data.rows.length ? (
                 <>
                   <ul>
@@ -860,7 +907,9 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
                         <ReferenceCard articleId={a.id} title={a.title}>
                           <StateBadge a={a} />
                           <Badge variant="outline">
-                            <DeskText>修订 {a.revision}</DeskText>
+                            <DeskText>
+                              {ui("修订")} {a.revision}
+                            </DeskText>
                           </Badge>
                         </ReferenceCard>
                       </li>
@@ -876,26 +925,29 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
                         })
                       }
                     >
-                      <DeskText>查看全部关联文章 ↗</DeskText>
+                      <DeskText>{ui("查看全部关联文章 ↗")}</DeskText>
                     </Link>
                   )}
                 </>
               ) : (
-                <p>暂无关联文章</p>
+                <p>{ui("暂无关联文章")}</p>
               )}
             </section>
             <button
               className="text-destructive mt-auto"
               disabled={busy}
               onClick={async () => {
-                if (await ask("删除「" + item.name + "」？"))
+                if (await ask(ui("删除「") + item.name + "」？"))
                   run(async () => {
                     await api(path + item.slug, { method: "DELETE" });
                     toggle(false);
                   });
               }}
             >
-              <DeskText>删除{title}</DeskText>
+              <DeskText>
+                {ui("删除")}
+                {title}
+              </DeskText>
             </button>
           </>
         )}

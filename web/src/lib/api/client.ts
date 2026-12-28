@@ -110,51 +110,81 @@ export async function api<T>(
     csrf = result.csrf_token;
   return result;
 }
-export function message(error: unknown): string {
+export function message(
+  error: unknown,
+  text: (key: string, ...args: unknown[]) => string = (key, ...args) => {
+    let i = 0;
+    return key.replace(/\{\}/g, () => String(args[i++]));
+  },
+): string {
   if (error instanceof APIError && error.message === "invalid article request")
-    return "请检查必填项、链接格式、媒体权限和内容长度。";
+    return text("请检查必填项、链接格式、媒体权限和内容长度。");
   if (
     error instanceof APIError &&
     error.message === "article conflicts with the current revision"
   )
-    return "操作冲突。请检查是否存在重名、引用或较新的版本。";
+    return text("操作冲突。请检查是否存在重名、引用或较新的版本。");
   if (
     error instanceof APIError &&
     error.message === "invalid attachment request"
   )
-    return "附件参数无效，请检查文件名和大小。";
+    return text("附件参数无效，请检查文件名和大小。");
   if (
     error instanceof APIError &&
     error.message === "attachment generation changed"
   )
-    return "附件已更新，请刷新后重新操作。";
+    return text("附件已更新，请刷新后重新操作。");
   if (
     error instanceof APIError &&
     error.message ===
       "attachment is referenced or public replacement requires confirmation"
   )
-    return "附件被引用或尚未确认覆盖，请检查引用位置和公开状态。";
+    return text("附件被引用或尚未确认覆盖，请检查引用位置和公开状态。");
   if (error instanceof APIError && error.status === 401)
-    return "登录已过期，请重新登录。";
+    return text("登录已过期，请重新登录。");
   if (
     error instanceof APIError &&
     error.message === "recent authentication is required"
   )
-    return "请先验证身份，再执行此操作。";
+    return text("请先验证身份，再执行此操作。");
   if (error instanceof APIError && error.status === 403) {
     if (error.message === "invalid request token")
-      return "请求验证失败。请使用 HTTPS 地址访问，允许本站使用 Cookie 后刷新重试。";
+      return text(
+        "请求验证失败。请使用 HTTPS 地址访问，允许本站使用 Cookie 后刷新重试。",
+      );
     if (error.message === "request origin is not allowed")
-      return "当前访问地址与站点配置不符，请使用站点配置的地址访问。";
-    return "当前账号无权执行此操作，请核对权限。";
+      return text("当前访问地址与站点配置不符，请使用站点配置的地址访问。");
+    return text("当前账号无权执行此操作，请核对权限。");
   }
   if (error instanceof APIError && error.status === 429)
-    return "请求过于频繁，请稍后重试。";
+    return text("请求过于频繁，请稍后重试。");
   if (error instanceof TypeError && error.message === "Failed to fetch")
-    return "网络连接失败，请检查网络后重试。";
-  if (error instanceof APIError)
-    return `${error.status === 409 ? `版本冲突：${error.message}。请核对版本、引用及可用额度。` : error.message}${error.requestID ? `（请求 ${error.requestID}）` : ""}`;
-  return error instanceof Error ? error.message : "请求失败，请检查网络后重试";
+    return text("网络连接失败，请检查网络后重试。");
+  if (error instanceof APIError) {
+    const detail =
+      error.status === 409
+        ? text("版本冲突：{}。请核对版本、引用及可用额度。", error.message)
+        : text(error.message);
+    return (
+      detail + (error.requestID ? text("（请求 {}）", error.requestID) : "")
+    );
+  }
+  if (error instanceof Error) {
+    for (const prefix of [
+      "不安全的文件路径",
+      "暂不支持导出该附件类型",
+      "不支持的附件",
+    ]) {
+      if (error.message.startsWith(prefix + " "))
+        return text(prefix) + error.message.slice(prefix.length);
+    }
+    for (const suffix of ["文件过大", "转换后的正文或属性过大"]) {
+      if (error.message.endsWith(" " + suffix))
+        return error.message.slice(0, -suffix.length) + text(suffix);
+    }
+    return text(error.message);
+  }
+  return text("请求失败，请检查网络后重试");
 }
 // Transfer raw bytes once, with observable progress and no replay after an ambiguous failure.
 // 原始字节仅传输一次，提供进度，不在结果不明的失败后重放。
