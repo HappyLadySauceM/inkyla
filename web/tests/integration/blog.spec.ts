@@ -3199,6 +3199,9 @@ test("Free 站点激活后换包失败，保留绑定并可直接重试", async 
         page.getByRole("dialog", { name: "确认升级到 Pro" }),
       ).toHaveCSS("opacity", "1");
     }
+    // Radix enables pointer events after transferring focus from the drawer.
+    // 抽屉向确认框移交焦点后才恢复点击，此时再校验遮挡与对比度。
+    await expect(button).toHaveCSS("pointer-events", "auto");
     const readable = await button.evaluate((el) => {
       const style = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
