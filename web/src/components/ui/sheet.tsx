@@ -1,4 +1,5 @@
 "use client";
+import { useCommonText } from "@/lib/i18n/common";
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
 }) {
+  const ui = useCommonText();
   const sheetId = React.useId();
   return (
     <SheetPortal>
@@ -98,7 +100,7 @@ function SheetContent({
             className="absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary"
           >
             <XIcon className="size-4" />
-            <span className="sr-only">关闭</span>
+            <span className="sr-only">{ui("关闭")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

@@ -104,7 +104,27 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await expect(
     page.getByRole("button", { name: "Publish article", exact: true }),
   ).toBeVisible();
-  await page.locator(".desk-body > header select").selectOption("zh-CN");
+  const language = page.locator(".desk-body > header select");
+  const draft = "Text • 未发布";
+  await page.locator(".bn-editor p").first().click();
+  await page.keyboard.insertText(draft);
+  for (const [code, save] of [
+    ["zh-TW", "儲存草稿"],
+    ["ja", "下書きを保存"],
+    ["ko", "초안 저장"],
+    ["fr", "Enregistrer le brouillon"],
+    ["de", "Entwurf speichern"],
+    ["es", "Guardar borrador"],
+    ["pt", "Salvar rascunho"],
+    ["ru", "Сохранить черновик"],
+    ["zh-CN", "保存草稿"],
+  ] as const) {
+    await language.selectOption(code);
+    await expect(
+      page.getByRole("button", { name: save, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".bn-editor")).toContainText(draft);
+  }
   await expect(page.locator(".desk-body > header select")).toHaveValue("zh-CN");
   await page.context().clearCookies({ name: "inkyla-reading-language" });
   expect(

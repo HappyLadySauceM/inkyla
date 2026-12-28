@@ -1,4 +1,5 @@
 "use client";
+import { useCommonText } from "@/lib/i18n/common";
 import { usePathname } from "next/navigation";
 import { splitLanguage, localPath } from "@/lib/i18n/reading";
 import { Children, isValidElement, useState, type ReactNode } from "react";
@@ -31,6 +32,7 @@ function textOf(node: ReactNode): string {
     .join("");
 }
 export function CopyCode({ read }: { read: () => string }) {
+  const ui = useCommonText();
   const [result, set] = useState("");
   async function copy() {
     try {
@@ -42,13 +44,14 @@ export function CopyCode({ read }: { read: () => string }) {
     setTimeout(() => set(""), 2000);
   }
   return (
-    <button type="button" aria-label="复制代码" onClick={copy}>
+    <button type="button" aria-label={ui("复制代码")} onClick={copy}>
       {result === "已复制" ? <Check /> : <Copy />}
-      {result || "复制"}
+      {ui(result || "复制")}
     </button>
   );
 }
 function CodeBlock({ children }: { children: ReactNode }) {
+  const ui = useCommonText();
   const [wrap, toggle] = useState(false),
     [numbers, count] = useState(true),
     [full, open] = useState(false),
@@ -62,7 +65,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
     <pre
       tabIndex={0}
       role="region"
-      aria-label="代码块"
+      aria-label={ui("代码块")}
       className={wrap ? "wrapped" : ""}
     >
       {numbers && !wrap && (
@@ -78,7 +81,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
       <div className="codebar">
         <b>{lang || "text"}</b>
         <button
-          title="显示行号"
+          title={ui("显示行号")}
           aria-pressed={numbers}
           disabled={wrap}
           onClick={() => count(!numbers)}
@@ -86,13 +89,13 @@ function CodeBlock({ children }: { children: ReactNode }) {
           <ListOrdered />
         </button>
         <button
-          title="自动换行"
+          title={ui("自动换行")}
           aria-pressed={wrap}
           onClick={() => toggle(!wrap)}
         >
           <WrapText />
         </button>
-        <button title="展开代码" onClick={() => open(true)}>
+        <button title={ui("展开代码")} onClick={() => open(true)}>
           <Maximize2 />
         </button>
         <CopyCode read={() => raw} />
@@ -100,13 +103,13 @@ function CodeBlock({ children }: { children: ReactNode }) {
       {code}
       {lines > 16 && (
         <button className="more-code" onClick={() => expand(!long)}>
-          {long ? "收起代码" : "显示全部 " + lines + " 行"}
+          {long ? ui("收起代码") : ui("显示全部 {} 行", lines)}
         </button>
       )}
       <Modal
         open={full}
-        title={lang || "代码"}
-        description={lines + " 行"}
+        title={lang || ui("代码")}
+        description={ui("{} 行", lines)}
         wide
         onClose={() => open(false)}
       >
@@ -213,14 +216,19 @@ function highlightMarks() {
   return visit;
 }
 function InlineImage({ src, alt }: { src: string; alt: string }) {
+  const ui = useCommonText();
   const [error, fail] = useState(false),
     width = alt.match(/\|(\d+)$/)?.[1];
   if (error || !src || !/^https?:\/\/|^\/(?!\/)/i.test(src))
-    return <span className="missing-image">图片不可用 · {alt}</span>;
+    return (
+      <span className="missing-image">
+        {ui("图片不可用")} · {alt}
+      </span>
+    );
   return (
     <MediaImage
       src={src}
-      alt={alt.replace(/\|\d+$/, "") || "图片"}
+      alt={alt.replace(/\|\d+$/, "") || ui("图片")}
       width={800}
       height={500}
       style={{ width: width ? Math.min(+width, 2400) : "auto", height: "auto" }}
@@ -240,6 +248,7 @@ export function Markdown({
   friendBlock?: ReactNode;
   posts?: { title: string; slug: string }[];
 }) {
+  const ui = useCommonText();
   const { locale } = splitLanguage(usePathname() ?? "/");
   const { outline, refs } = inspectNote(source);
   const body = replaceRefs(source, refs, (r) => {
@@ -303,7 +312,7 @@ export function Markdown({
           a: ({ href, children }) =>
             href?.startsWith("asset:") ? (
               <a href={asset(href)} download>
-                {children || "下载附件"}
+                {children || ui("下载附件")}
               </a>
             ) : (
               <a href={href ? localPath(locale, href) : undefined}>
@@ -331,7 +340,7 @@ export function Markdown({
               className="my-6 min-w-0 overflow-x-auto"
               tabIndex={0}
               role="region"
-              aria-label="表格横向滚动"
+              aria-label={ui("表格横向滚动")}
             >
               <table>{children}</table>
             </div>

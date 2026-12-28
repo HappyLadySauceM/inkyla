@@ -1,4 +1,5 @@
 "use client";
+import { useCommonText } from "@/lib/i18n/common";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
@@ -18,6 +19,7 @@ export function tip(
 }
 
 function Item({ item, remove }: { item: Entry; remove: (id: number) => void }) {
+  const ui = useCommonText();
   const [paused, pause] = useState(false);
   const failed = item.kind === "error";
   const Icon = failed ? CircleAlert : CircleCheck;
@@ -45,7 +47,7 @@ function Item({ item, remove }: { item: Entry; remove: (id: number) => void }) {
       <span role={failed ? "alert" : "status"}>{item.text}</span>
       <button
         type="button"
-        aria-label="关闭提示"
+        aria-label={ui("关闭提示")}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => remove(item.id)}
       >

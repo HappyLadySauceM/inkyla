@@ -1,4 +1,5 @@
 "use client";
+import { useCommonText } from "@/lib/i18n/common";
 
 import { createMotion } from "@site/home-motion";
 import { previewSettings, type MotionConfig } from "@/motion/settings";
@@ -39,6 +40,7 @@ export function HomeHero({
   intro: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const ui = useCommonText();
   const { path: pathname } = splitLanguage(usePathname());
   const enabled =
     pathname === "/" ||
@@ -370,7 +372,7 @@ export function HomeHero({
     >
       <div className="journal home-hero" ref={hero} hidden={!enabled}>
         {intro}
-        <a className="hero-down" href="#feed" aria-label="向下浏览文章">
+        <a className="hero-down" href="#feed" aria-label={ui("向下浏览文章")}>
           <ChevronDown size={34} />
         </a>
       </div>

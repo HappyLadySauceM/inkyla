@@ -854,7 +854,7 @@ function Editor({ initial }: { initial?: Article }) {
             </div>
             {mode === "blocks" && (
               <BlockEditor
-                key={generation}
+                key={generation + ":" + ui.locale}
                 initial={value.body}
                 editorRef={blocks}
                 onFiles={addFiles}

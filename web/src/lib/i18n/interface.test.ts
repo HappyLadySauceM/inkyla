@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
 import { locales } from "./locale";
 import { interfaceText } from "./interface";
+import common from "./common.json";
 import controls from "./controls.json";
 import reader from "./reader-controls.json";
 
 test("all interface translations preserve argument counts", () => {
-  for (const catalog of [controls, reader]) {
+  for (const catalog of [controls, reader, common]) {
     for (const [source, phrases] of Object.entries(catalog)) {
       for (const locale of locales) {
         if (locale === "zh-CN") continue;
