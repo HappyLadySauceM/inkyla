@@ -40,9 +40,12 @@ func (a *access) pageTools(s *mcp.Server) {
 		ID       string `json:"id"`
 		Revision int64  `json:"revision,omitempty"`
 		Locale   string `json:"locale,omitempty"`
-	}) (any, error) { if p.Locale != "" {
-		return a.translation(ctx, "page", p.ID, p.Locale, p.Revision)
-	}; return c.Page(ctx, o, p.ID, p.Revision) })
+	}) (any, error) {
+		if p.Locale != "" {
+			return a.translation(ctx, "page", p.ID, p.Locale, p.Revision)
+		}
+		return c.Page(ctx, o, p.ID, p.Revision)
+	})
 	add(s, a, "read", "page_revisions", "查询页面历史版本", func(ctx context.Context, p struct {
 		ID string `json:"id"`
 	}) (any, error) {

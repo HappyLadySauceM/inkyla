@@ -137,7 +137,9 @@ export function SiteFooter({
                       ? undefined
                       : platform === "email"
                         ? "mailto:" + url
-                        : url
+                        : platform === "rss" && url === "/rss.xml"
+                          ? localPath(locale, url)
+                          : url
                   }
                 >
                   <Icon size={16} />

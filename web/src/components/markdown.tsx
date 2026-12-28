@@ -240,7 +240,7 @@ export function Markdown({
   friendBlock?: ReactNode;
   posts?: { title: string; slug: string }[];
 }) {
-  const { locale } = splitLanguage(usePathname());
+  const { locale } = splitLanguage(usePathname() ?? "/");
   const { outline, refs } = inspectNote(source);
   const body = replaceRefs(source, refs, (r) => {
     if (!r.wiki) return;

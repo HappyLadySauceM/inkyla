@@ -1,5 +1,6 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
+import { splitLanguage } from "@/lib/i18n/reading";
 import { useEffect } from "react";
 
 // Isolate the tag from private SPA routes, query strings and document history.
@@ -11,7 +12,7 @@ export function PageAnalytics({ id }: { id: string }) {
     if (
       !/^G-[A-Z0-9]{4,24}$/.test(id) ||
       !/^\/(?:posts\/[^/]+|pages\/[^/]+|(?:categories|tags)(?:\/[^/]+)?|archives|links)?$/.test(
-        path,
+        splitLanguage(path).path,
       )
     )
       return;
