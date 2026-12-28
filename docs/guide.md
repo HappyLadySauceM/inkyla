@@ -50,15 +50,12 @@ pnpm dev --experimental-https
 
 ### 站主如何升级
 
-V3 处于开发阶段。后台安装需使用受管的 Linux amd64 单实例组合部署和可信的发行公钥。升级前先完成[数据库与附件备份](backup-restore.md)，独立保管密钥、配置和站点授权状态。远端数据库和桶也需要本地备份空间。
+更新前先[备份数据库与附件](backup-restore.md)，单独保管原密钥、配置和站点授权。站主打开 `/admin/updates`，按目的选择入口。
 
-- **更新现有版本**　站主打开「更新与授权」页面 `/admin/updates`，在「系统更新」检查新版本，阅读说明后点击「一键更新」并确认。Free 使用公开更新源，Pro 使用当前绑定获取已授权的更新包。
-- **Free 激活同版本 Pro**　在「更新与授权 → 许可证与权益」输入激活码，点击「激活并升级 Pro」，确认版本和维护窗口后点击「确认升级」。需要 V3 稳定版及与其核心提交、数据库迁移清单一致的同版本 Pro 安装包。RC 和普通开发服务器无法直接换版。
-- **检查结果**　服务重启期间可能暂时无法访问。刷新后核对版本和授权状态，逐项确认功能显示「已授权解锁」。若安装中断但已保存绑定，先查任务进度，确认没有运行中的任务后再点「继续升级 Pro」。
+- **切换到 Pro**　在「许可证与权益」中输入激活码。仅受管的 V3 稳定版支持[同版本换包](versioning.md#从-free-切换同版本-pro)。RC 和普通开发服务器不能直接换版。
+- **更新当前版本**　在「系统更新」中检查[同版别更新](versioning.md#同版别更新到更高版本)。Free 使用公开更新源，Pro 使用当前绑定获取安装包。
 
-首次配置时，请分别核对 `KNOWLEDGE_CORE_UPDATE_PUBLIC_KEY` 指定的发行验签公钥文件，以及授权服务的 `KNOWLEDGE_CORE_LICENSE_URL` 和 `KNOWLEDGE_CORE_LICENSE_PUBLIC_KEY`。后两项仅在构建未内置授权配置时成对提供。详见[配置与回退限制](versioning.md#发行包与版本检查)。
-
-参阅 [架构](architecture.md)、[领域设计](domain-design.md)、[媒体存储](media-storage.md)、[备份与恢复](backup-restore.md)、[迁移](../sql/migrate/README.md) 和 [接口文档](../api/swagger/docs/swagger.yaml)。
+首次配置请核对[部署条件](versioning.md#部署条件)和[两种验签公钥](versioning.md#发行包与版本检查)。更新期间暂时无法访问时，先[查看启动器状态](versioning.md#维护期间排查)，不要重复提交。
 
 ## 读者账号与登录保护
 
@@ -129,14 +126,14 @@ sudo install -d -m 0700 -o 10001 -g 10001 data backups
 export KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com
 export KC_TAG="$(go run ./tools/imageversion)"
 just --set image ghcr.io/happyladysaucem/inkyla-v3 build
-docker compose -f docker-compose.production.yaml up -d
+docker compose -f docker-compose.production.yaml up -d --pull never
 ```
 
 以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。外部数据库和 S3 的端点必须能从容器访问。通过受保护的配置或 Compose 覆盖文件向服务注入相应凭据。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
 
 ## 构建
 
-在根目录执行 `just build`，从当前源码生成组合镜像。默认使用 `node:24-alpine`，可通过 `BASE_IMAGE` 指定镜像源。CI 使用集群内 Zot。版本、发布通道和本地 PostgreSQL 部署见[版本管理](versioning.md)。
+在根目录执行 `just build`，从当前源码生成组合镜像。默认使用 `node:24-alpine`，可通过 `BASE_IMAGE` 指定镜像源。版本、发布通道和本地 PostgreSQL 部署见[版本管理](versioning.md)。
 
 ## MCP 与 AI 功能
 

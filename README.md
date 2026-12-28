@@ -85,28 +85,17 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 ## 快速安装
 
-准备一台安装了 Git 和 Docker Compose 的 Linux amd64 服务器、一个域名和 HTTPS 反向代理。默认使用 SQLite 和本地媒体存储，一个容器即可运行。
+V3 尚未发布。请从当前 V3 源码构建本地镜像，使用独立的空目录和数据卷。需要 Linux amd64、Go 1.26、Node.js 24、pnpm 10.22、Just 和 Docker Compose。默认使用 SQLite 和本地媒体存储。
 
-**1. 启动博客。** 在持久化磁盘上首次安装，将示例域名换成你的 HTTPS 地址，末尾不加斜杠。
-
-```bash
-git clone --depth 1 https://github.com/HappyLadySauceM/inkyla-v3.git inkyla
-cd inkyla
-cp configs/config-example.yaml configs/config.yaml
-sudo install -d -m 0700 -o 10001 -g 10001 data backups
-echo 'KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com' > .env
-docker compose -f docker-compose.production.yaml up -d --pull always
-```
+**1. 构建并启动。** 在源码根目录按[单容器部署](docs/guide.md#单容器部署)准备配置、构建镜像并启动。请将示例域名替换为你的 HTTPS 地址。需要修改代码时也可[分开启动前后端](docs/guide.md#本地开发)。
 
 **2. 配置 HTTPS。** 先只允许自己访问，将域名反向代理到宿主机的 `http://127.0.0.1:3000`，保留原始 Host、Origin、Authorization 和 HTTPS 协议信息。
 
 **3. 登录后台。** 打开 `https://你的域名/admin`。空库的初始用户名和密码均为 `KnowledgeCore`。**完成改密后再对外开放**，随后就可以写第一篇文章或连接 Agent。
 
-新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有站点请沿用原安装目录、Compose 项目名和数据卷。
+新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有 V3 站点请沿用原安装目录、Compose 项目名和数据卷。
 
-此分支的部署模板预留了独立的 V3 镜像地址。测试前请先在本地构建相应镜像。V2 站点请保留原程序及完整数据，参阅[迁移说明](docs/versioning.md)。
-
-其他方式可参阅 [1Panel 安装](deploy/1panel/README.md)、[源码启动](docs/guide.md#本地开发)和[已有站点升级](docs/versioning.md)。
+V2 站点请保留原程序和完整数据。V3 的[后台一键更新](docs/versioning.md#后台一键更新)仅适用于已安装的 V3 站点。
 
 ## 连接 Agent
 
@@ -120,4 +109,11 @@ docker compose -f docker-compose.production.yaml up -d --pull always
 
 只读令牌也能读取草稿和私有附件，请仅交给可信客户端。需要写入时再单独勾选对应权限。例如制作作品页可先授权「页面编辑」，预览满意后再开放「页面发布」和「站点设置」。
 
-[使用指南](docs/guide.md) · [MCP 操作示例](docs/guide.md#用-mcp-发布页面并配置站点) · [备份与恢复](docs/backup-restore.md) · [架构设计](docs/architecture.md) · [API 文档](api/swagger/docs/swagger.yaml)
+## 文档导航
+
+| 任务 | 入口 |
+| --- | --- |
+| 初次安装与日常使用 | [使用指南](docs/guide.md) · [MCP 操作示例](docs/guide.md#用-mcp-发布页面并配置站点) · [1Panel](deploy/1panel/README.md) · [媒体存储](docs/media-storage.md) |
+| 版本与授权 | [Free 升级 Pro](docs/versioning.md#从-free-切换同版本-pro) · [备份和恢复](docs/backup-restore.md) · [V3 发行说明草稿](docs/releases/v3.0.0.md) |
+| 配置和排障 | [动态配置](docs/dynamic-config.md) · [可观测性](docs/observability.md) · [通知运维](docs/notification-operations.md) |
+| 开发与数据 | [架构](docs/architecture.md) · [领域设计](docs/domain-design.md) · [数据库迁移](sql/migrate/README.md) · [前端](web/README.md) · [API 文档](api/swagger/docs/swagger.yaml) |
