@@ -5,7 +5,11 @@ import { tip } from "@/components/ui/tips";
 import { UploadWindow } from "./upload-window";
 import { ReferenceCard } from "../reference-card";
 import { BatchBar, invalidateMedia, ask, LoadingRows } from "../desk-data";
-import { imageBytes, MediaImage } from "@/components/media-image";
+import {
+  imageBytes,
+  MediaImage,
+  ListThumbnail,
+} from "@/components/media-image";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, assetBytes, message, uploadBytes } from "@/lib/api/client";
@@ -492,7 +496,7 @@ export function Files() {
                         className="thumbnail"
                         onClick={() => inspect(a.id)}
                       >
-                        <MediaImage
+                        <ListThumbnail
                           src={imageBytes(a)}
                           alt={a.name}
                           width={380}

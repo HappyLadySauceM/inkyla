@@ -25,7 +25,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
 import { colorFor } from "@/lib/headings";
 import { Hash, Folder, ArrowUpRight } from "lucide-react";
-import { imageBytes, MediaImage } from "@/components/media-image";
+import { imageBytes, ListThumbnail } from "@/components/media-image";
 
 export function Articles() {
   const params = useSearchParams();
@@ -224,7 +224,7 @@ export function Articles() {
                     href={"/admin/posts/" + a.id}
                   >
                     {a.cover && (
-                      <MediaImage
+                      <ListThumbnail
                         className="list-cover"
                         width={62}
                         height={42}
