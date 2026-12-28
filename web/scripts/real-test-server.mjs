@@ -175,7 +175,9 @@ try {
     }
     res.writeHead(200, { "Content-Type": "application/json" }).end(
       JSON.stringify({
-        choices: [{ message: { content: "生成的文章摘要" } }],
+        choices: [{ message: { content: payload.model === "fixture-json"
+          ? JSON.stringify(["Fixture " + JSON.parse(payload.messages.at(-1).content)[0]])
+          : "生成的文章摘要" } }],
         usage: { total_tokens: 8, prompt_tokens: 5, completion_tokens: 3 },
       }),
     );
