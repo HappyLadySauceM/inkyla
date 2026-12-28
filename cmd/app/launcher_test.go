@@ -140,3 +140,34 @@ func TestLauncherAPIExecutable(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalizedWebProbe(t *testing.T) {
+	const origin = "https://blog.example.test"
+	for _, tc := range []struct {
+		path, location string
+		ok             bool
+	}{
+		{"/", "", true}, {"/", "/zh-CN", true}, {"/", origin + "/en", true},
+		{"/", "https://other.example.test/en", false}, {"/", "//other.example.test/en", false},
+		{"/", "/admin", false}, {"/", "/en?next=/admin", false}, {"/", "/invalid", false},
+		{"/", "/ja", false}, {"/build-info.json", "/en", false}, {"/api/v1/version", "/en", false},
+	} {
+		t.Run(tc.path+" "+tc.location, func(t *testing.T) {
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if (r.URL.Path == tc.path && tc.location != "") || r.URL.Path == "/ja" {
+					http.Redirect(w, r, tc.location, http.StatusTemporaryRedirect)
+					return
+				}
+				if r.URL.Path != "/" && r.URL.Path != "/zh-CN" && r.URL.Path != "/en" {
+					t.Errorf("unexpected path %s", r.URL.Path)
+				}
+				io.WriteString(w, "home")
+			}))
+			defer target.Close()
+			body, err := fetchWebProbe(t.Context(), target.URL, origin+"/", tc.path)
+			if tc.ok != (err == nil) || tc.ok && string(body) != "home" {
+				t.Fatal(string(body), err)
+			}
+		})
+	}
+}

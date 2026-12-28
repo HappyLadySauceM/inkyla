@@ -294,22 +294,6 @@ func initCache(dir string) error {
 	return os.Chown(cache, 10002, 10002)
 }
 
-func fetchProbe(ctx context.Context, path string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", webOrigin+path, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := probeClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("probe %s returned %d", path, resp.StatusCode)
-	}
-	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-}
-
 func probeBuild(ctx context.Context, build buildInfo) error {
 	var api struct{ Data buildInfo }
 	var web buildInfo
