@@ -1,0 +1,22 @@
+import type { ComponentType } from "react";
+import type { Locale } from "@/lib/i18n/locale";
+import { FeatureHint } from "@/components/feature-hint";
+
+export type TranslationItem = {
+  kind: "article" | "page";
+  id: string;
+  title: string;
+  source_locale?: Locale;
+};
+export type TranslationOptions = {
+  items: TranslationItem[];
+  selected?: TranslationItem;
+  locale?: Locale;
+  enabled: Locale[];
+  dirty: boolean;
+};
+export type Visit = { kind: string; id: string; locale: Locale };
+export const TranslationControls: ComponentType<TranslationOptions> = () => (
+  <FeatureHint feature="ai.translate" />
+);
+export const TranslationVisit: ComponentType<Visit> = () => null;

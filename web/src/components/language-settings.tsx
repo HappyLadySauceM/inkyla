@@ -6,6 +6,7 @@ import { api } from "@/lib/api/client";
 import type { Article, PageData } from "@/lib/api/types";
 import { localeNames, locales, type Locale } from "@/lib/i18n/locale";
 import { localPath, type Languages } from "@/lib/i18n/reading";
+import { TranslationControls } from "@site/translation";
 import { FeatureHint } from "./feature-hint";
 import { LoadingRows, useAction, useData } from "./desk-data";
 import { Markdown } from "./page-renderers";
@@ -130,7 +131,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
             )}
           </div>
         </fieldset>
-        <FeatureHint feature="ai.translate" />
+        {enabled.length < 2 && <FeatureHint feature="ai.translate" />}
       </section>
       {!draft && enabled.length > 1 && (
         <Translations
@@ -233,6 +234,13 @@ function Translations({
           </button>
         )}
       </fieldset>
+      <TranslationControls
+        items={items}
+        selected={source}
+        locale={locale}
+        enabled={enabled}
+        dirty={dirty}
+      />
       {source && locale && (
         <TranslationEditor
           key={source.kind + source.id + locale}

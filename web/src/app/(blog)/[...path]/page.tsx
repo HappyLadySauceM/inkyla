@@ -1,3 +1,4 @@
+import { TranslationVisit } from "@site/translation";
 import { resolveHero, standalonePage } from "@site/page-layout";
 import { heroSlug } from "@/lib/home-hero";
 import { graph, searchTitle } from "@/lib/discovery";
@@ -393,8 +394,21 @@ export default async function Blog({ params, searchParams }: Props) {
     custom?.resolved_locale ?? a?.resolved_locale ?? locale,
   );
   const image = a?.cover || site.share_image_asset_id;
+  const detail = custom || a;
   const metadata = part !== "search" && (
     <>
+      {locale &&
+        detail &&
+        detail.requested_locale === locale &&
+        detail.resolved_locale === detail.source_locale &&
+        detail.source_locale &&
+        detail.source_locale !== locale && (
+          <TranslationVisit
+            kind={custom ? "page" : "article"}
+            id={detail.id}
+            locale={locale}
+          />
+        )}
       {d?.ga_enabled && d.measurement_id && (
         <PageAnalytics id={d.measurement_id} />
       )}
