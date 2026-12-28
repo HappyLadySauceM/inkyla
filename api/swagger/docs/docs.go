@@ -8717,6 +8717,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/v1.ChatMessage"
                     }
                 },
+                "Locale": {
+                    "type": "string"
+                },
                 "Question": {
                     "type": "string"
                 },
@@ -10442,6 +10445,9 @@ const docTemplate = `{
         "v1.SidebarLink": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "string"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -10718,6 +10724,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "Body": {
+                    "type": "string"
+                },
+                "Locale": {
                     "type": "string"
                 },
                 "Title": {

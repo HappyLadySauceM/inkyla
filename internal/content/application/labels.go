@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -35,8 +36,12 @@ func (s *Service) Labels(ctx context.Context, o PageOwner) (items []Label, err e
 	return
 }
 
-func validLabel(t TranslationText) bool {
-	return strings.TrimSpace(t.Title) != "" && utf8.ValidString(t.Title) && utf8.RuneCountInString(t.Title) <= 4000 && !strings.ContainsRune(t.Title, 0) && t == (TranslationText{Title: t.Title})
+func validLabel(k TranslationKey, t TranslationText) bool {
+	limit := 4000
+	if k.Kind == "site" && strings.HasPrefix(k.ID, "sidebar-markdown-") {
+		limit = 10000
+	}
+	return strings.TrimSpace(t.Title) != "" && utf8.ValidString(t.Title) && utf8.RuneCountInString(t.Title) <= limit && !strings.ContainsRune(t.Title, 0) && t == (TranslationText{Title: t.Title})
 }
 
 // Stable IDs survive reordering, edits to the destination and renames. Derive IDs for legacy entries only.
@@ -110,6 +115,36 @@ func (v *Site) IdentifyLinks(previous Site) error {
 			groups[x.Group] = x.GroupID
 		}
 	}
+	for i := range v.Sidebar {
+		w := &v.Sidebar[i]
+		for j := range w.Links {
+			link := &w.Links[j]
+			if link.ID == "" {
+				for _, old := range previous.Sidebar {
+					if old.ID != w.ID {
+						continue
+					}
+					for _, l := range old.Links {
+						if !seen[l.ID] && l.Label == link.Label && l.URL == link.URL {
+							link.ID = l.ID
+							break
+						}
+					}
+					if link.ID == "" {
+						for _, l := range old.Links {
+							if !seen[l.ID] && (l.Label == link.Label || l.URL == link.URL) {
+								link.ID = l.ID
+								break
+							}
+						}
+					}
+				}
+			}
+			if err := assign(&link.ID, "sidebar-"+w.ID, j, link.Label); err != nil {
+				return err
+			}
+		}
+	}
 	for i := range v.SocialLinks {
 		x := &v.SocialLinks[i]
 		if x.ID == "" {
@@ -149,10 +184,51 @@ func (v *Site) PublicText() map[string]map[string]*string {
 			nav[x.ID] = &x.Label
 		}
 	}
-	return map[string]map[string]*string{
-		"site":       {"title": &v.Title, "description": &v.Description, "nickname": &v.Nickname, "bio": &v.Bio, "slogan": &v.Slogan, "subtitle": &v.Subtitle, "announcement": &v.Announcement, "copyright": &v.Copyright, "seo_title": &v.SEOTitle, "seo_description": &v.SEODescription},
-		"navigation": nav,
+	site := map[string]*string{"title": &v.Title, "description": &v.Description, "nickname": &v.Nickname, "bio": &v.Bio, "slogan": &v.Slogan, "subtitle": &v.Subtitle, "announcement": &v.Announcement, "copyright": &v.Copyright, "seo_title": &v.SEOTitle, "seo_description": &v.SEODescription}
+	// Export only fields rendered by the active widget type. Old form values may be private.
+	// 仅导出当前组件展示的字段，切换组件后残留的设置可能属于私有内容。
+	for i := range v.Sidebar {
+		w := &v.Sidebar[i]
+		if w.Disabled || len(w.Exclude) == 4 && slices.Contains(w.Exclude, "home") && slices.Contains(w.Exclude, "categories") && slices.Contains(w.Exclude, "tags") && slices.Contains(w.Exclude, "archives") {
+			continue
+		}
+		id := linkID("sidebar", 0, w.ID)
+		add := func(name string, text *string) { site["sidebar-"+name+"-"+id] = text }
+		switch w.Type {
+		case "profile":
+			if w.Custom {
+				if !slices.Contains(w.Hide, "name") {
+					add("nickname", &w.Nickname)
+				}
+				if !slices.Contains(w.Hide, "bio") {
+					add("bio", &w.Bio)
+				}
+			}
+			if !slices.Contains(w.Hide, "button") {
+				add("button", &w.Button)
+			}
+		case "markdown":
+			if strings.TrimSpace(w.Markdown) == "" {
+				continue
+			}
+			add("markdown", &w.Markdown)
+		case "image":
+			if w.Image == "" {
+				continue
+			}
+			add("alt", &w.Alt)
+		case "links":
+			if len(w.Links) == 0 {
+				continue
+			}
+			for j := range w.Links {
+				l := &w.Links[j]
+				site["sidebar-link-"+l.ID] = &l.Label
+			}
+		}
+		add("title", &w.Title)
 	}
+	return map[string]map[string]*string{"site": site, "navigation": nav}
 }
 
 func (s *Service) LocalizedSite(ctx context.Context, locale string) (Site, error) {

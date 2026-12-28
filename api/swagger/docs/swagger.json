@@ -8714,6 +8714,9 @@
                         "$ref": "#/definitions/v1.ChatMessage"
                     }
                 },
+                "Locale": {
+                    "type": "string"
+                },
                 "Question": {
                     "type": "string"
                 },
@@ -10439,6 +10442,9 @@
         "v1.SidebarLink": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "string"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -10715,6 +10721,9 @@
             "type": "object",
             "properties": {
                 "Body": {
+                    "type": "string"
+                },
+                "Locale": {
                     "type": "string"
                 },
                 "Title": {

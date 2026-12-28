@@ -112,6 +112,10 @@ func (s *Service) Get(ctx context.Context, in ArticleQuery) (ArticleView, error)
 		a, err := loadAuthorized(ctx, tx, in.OrganizationID, in.ID, in.ActorID, "read")
 		if err == nil {
 			out = view(a)
+			out.SourceLocale, err = tx.Articles.SourceLocale(ctx, "article", in.ID)
+			if err != nil {
+				return err
+			}
 			out.SourceGroups, err = tx.Articles.SourceGroups(ctx, in.OrganizationID, in.ID, "draft")
 		}
 		return err

@@ -110,6 +110,7 @@ type SidebarFields struct {
 }
 
 type SidebarLink struct {
+	ID    string `json:"id,omitempty"`
 	Label string `json:"label"`
 	URL   string `json:"url"`
 }

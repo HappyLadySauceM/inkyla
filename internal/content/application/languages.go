@@ -286,7 +286,7 @@ func (s *Service) translationStep(ctx context.Context, tx Transaction, o PageOwn
 				return ErrConflict
 			}
 			if IsLabel(k.Kind) {
-				if !validLabel(v.TranslationText) {
+				if !validLabel(k, v.TranslationText) {
 					return ErrInvalid
 				}
 			} else if e = domain.ValidateTranslation(v.Title, v.Summary, v.Body, v.SEOTitle, v.SEODescription); e != nil {
