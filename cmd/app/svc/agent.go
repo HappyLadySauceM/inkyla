@@ -36,5 +36,5 @@ func (s *ServiceContext) configureAgent(db config.DatabaseConfig) {
 		}
 	}
 	provider := infra.NewProvider(secret)
-	s.AI = app.New(infra.Store{DB: s.DB}, provider)
+	s.AI = app.New(infra.NewStore(s.SQL, db.Driver), provider)
 }

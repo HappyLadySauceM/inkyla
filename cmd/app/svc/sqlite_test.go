@@ -1,8 +1,11 @@
 package svc
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	content "github.com/HappyLadySauceM/inkyla/internal/content/application"
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
@@ -98,7 +101,7 @@ func TestSQLiteDefaultWorkflow(t *testing.T) {
 		t.Fatal("invalid organization initialized")
 	}
 	var count int64
-	if err := service.DB.Raw("SELECT COUNT(*) FROM users").Scan(&count).Error; err != nil || count != 0 {
+	if err := service.DB.Read(t.Context(), "SELECT COUNT(*) FROM users").Scan(&count); err != nil || count != 0 {
 		t.Fatal("failed initialization retained account", count, err)
 	}
 	in.OrganizationName = "Blog"
@@ -132,7 +135,7 @@ func TestSQLiteDefaultWorkflow(t *testing.T) {
 	}
 	for _, table := range []string{"action_tokens", "organization_invitations", "email_outbox"} {
 		var count int64
-		if err := service.DB.Table(table).Count(&count).Error; err != nil || count != 0 {
+		if err := service.DB.From(t.Context(), table).Count(&count); err != nil || count != 0 {
 			t.Fatal("disabled mail retained business state", table, count, err)
 		}
 	}
@@ -302,43 +305,54 @@ func TestSQLiteBackupFailureCleansOnlyNewDestination(t *testing.T) {
 }
 
 func TestSQLitePrimaryIdentityMigrationRejectsInvalidLegacyRows(t *testing.T) {
-	service := sqliteService(t)
+	// Build a real pre-003 database. Deleting an applied row from a modern ledger
+	// would exercise gap detection instead of the identity constraints.
+	// 从真实的前两份 SQL 开始，避免缺失记录检查掩盖主键约束测试。
 	ctx := context.Background()
-	var triggers []string
-	if err := service.DB.Raw("SELECT name FROM sqlite_schema WHERE type='trigger'").Scan(&triggers).Error; err != nil {
+	_, pool, err := database.Open(ctx, config.DatabaseConfig{Driver: "sqlite", Path: filepath.Join(t.TempDir(), "legacy.db")})
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range triggers {
-		if _, err := service.SQL.ExecContext(ctx, "DROP TRIGGER "+name); err != nil {
+	defer pool.Close()
+	if _, err := pool.Exec("CREATE TABLE schema_migrations (name text PRIMARY KEY, checksum text NOT NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"001_foundation.sql", "002_content.sql"} {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "..", "sql", "sqlite", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
+		if _, err = pool.ExecContext(ctx, string(raw)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = pool.ExecContext(ctx, "INSERT INTO schema_migrations VALUES(?,?)", name, fmt.Sprintf("%x", sha256.Sum256(raw))); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := service.SQL.ExecContext(ctx, "DELETE FROM schema_migrations WHERE name='003_primary_identity.sql'"); err != nil {
+	if _, err := pool.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES(NULL,'legacy','success',?)", time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.SQL.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES(NULL,'legacy','success',?)", time.Now().UTC()); err != nil {
-		t.Fatal(err)
-	}
-	if err := sqlitemigrations.Apply(ctx, service.SQL); err == nil {
+	if err := sqlitemigrations.Apply(ctx, pool); err == nil {
 		t.Fatal("invalid legacy identity accepted")
 	}
 	var count int
-	if err := service.SQL.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations WHERE name='003_primary_identity.sql'").Scan(&count); err != nil || count != 0 {
+	if err := pool.QueryRowContext(ctx, "SELECT count(*) FROM schema_migrations WHERE name='003_primary_identity.sql'").Scan(&count); err != nil || count != 0 {
 		t.Fatal("failed migration recorded", count, err)
 	}
-	if _, err := service.SQL.ExecContext(ctx, "DELETE FROM audit_events WHERE id IS NULL"); err != nil {
+	if _, err := pool.ExecContext(ctx, "DELETE FROM audit_events WHERE id IS NULL"); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlitemigrations.Apply(ctx, service.SQL); err != nil {
+	if err := sqlitemigrations.Apply(ctx, pool); err != nil {
 		t.Fatal("repair and retry failed", err)
 	}
-	if _, err := service.SQL.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES(NULL,'probe','success',?)", time.Now().UTC()); err == nil {
+	if _, err := pool.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES(NULL,'probe','success',?)", time.Now().UTC()); err == nil {
 		t.Fatal("null insert accepted after migration")
 	}
-	if _, err := service.SQL.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES('existing','probe','success',?)", time.Now().UTC()); err != nil {
+	if _, err := pool.ExecContext(ctx, "INSERT INTO audit_events(id,action,result,created_at) VALUES('existing','probe','success',?)", time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.SQL.ExecContext(ctx, "UPDATE audit_events SET id=NULL WHERE id='existing'"); err == nil {
+	if _, err := pool.ExecContext(ctx, "UPDATE audit_events SET id=NULL WHERE id='existing'"); err == nil {
 		t.Fatal("null update accepted after migration")
 	}
 }

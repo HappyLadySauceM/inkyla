@@ -91,9 +91,10 @@ func New(cfg config.Config, log *slog.Logger, service *svc.ServiceContext) (*Ser
 	media.Register(engine, service.Media, service.Identity, cfg.Identity, service.Organization)
 	if cfg.Identity.Enabled {
 		limiter := middleware.NewIdentityLimiter(service.Cache, service.Identity)
-		r.Updates = version.NewChecker()
+		r.Updates = version.NewSiteChecker(service.ProDownloads)
 		admin := engine.Group("/api/v1/admin/updates", middleware.NoStore(), middleware.IdentityAuth(service.Identity), middleware.SiteOwner(service.Organization), middleware.SameOriginCSRF(cfg.Identity.WebBaseURL))
 		system.RegisterUpdates(admin, r.Updates)
+		system.RegisterProUpgrade(admin, r.Updates, service.ProDownloads)
 		user.Register(engine, service.Identity, limiter, cfg.Identity, service.Organization, service.Content)
 		agent.Services{Extensions: service.Extensions, AI: service.AI, MCP: service.MCP, Content: service.Content, Media: service.Media}.Register(engine, cfg.Identity.WebBaseURL, service.Organization, limiter)
 	}

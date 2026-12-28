@@ -8,14 +8,18 @@ test("current release follows the publishing contract", async () => {
 });
 
 test("reject incomplete, duplicated or non-public release notes", async () => {
-  const text = await stableNotes("v2.6.0");
+  const version = "v3.0.0";
+  const text = await stableNotes(version);
+  const withPR = text.replace(/^- .+$/m, "- 修复显示问题。[#78](https://github.com/HappyLadySauceM/inkyla-v3/pull/78)");
+  validateNotes(withPR, version);
   for (const invalid of [
     text.replace("⚠️ ", ""),
     text.replace("### 🙏 贡献者", ""),
     text.replace("### ✨ 新增功能", "### ✨ 新增功能\n\n### ✨ 新增功能"),
-    text.replace(/\[#78\]\([^)]+\)/, ""),
+    withPR.replace(/\[#78\]\([^)]+\)/, ""),
     text.replace("github.com", "example.org"),
-    text.replace("/blob/v2.6.0/", "/blob/main/"),
+    text.replace("/blob/v3.0.0/", "/blob/main/"),
+    text.replace("inkyla-v3/", "inkyla/"),
     text + "\n完整变更",
-  ]) assert.throws(() => validateNotes(invalid, "v2.6.0"));
+  ]) assert.throws(() => validateNotes(invalid, version));
 });

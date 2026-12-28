@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const repo = "https://github.com/HappyLadySauceM/inkyla";
+const repo = "https://github.com/HappyLadySauceM/inkyla-v3";
 const groups = [
   "✨ 新增功能",
   "🛠️ 问题修复",
@@ -10,7 +10,7 @@ const groups = [
 ];
 
 export function validateNotes(text, version) {
-  assert.match(version, /^v\d+\.\d+\.\d+$/);
+  assert.match(version, /^v3\.\d+\.\d+$/);
   assert.ok(!/完整变更|## Download|容器镜像|<|!\[/.test(text), "Unexpected generated content or markup");
   const guide = repo + "/blob/" + version + "/";
   for (const link of text.match(/https?:[^)\s]+/g) ?? []) {

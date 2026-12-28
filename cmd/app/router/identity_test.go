@@ -119,6 +119,8 @@ func TestDefaultIdentityHTTPWorkflow(t *testing.T) {
 				request("GET", path, "", "", cookies, 403)
 			}
 			request("GET", "admin/updates", "", "", cookies, 403)
+			request("GET", "admin/updates/pro", "", "", cookies, 403)
+			request("POST", "admin/updates/pro", "{}", token, cookies, 403)
 			request("GET", "admin/updates/jobs/job", "", "", cookies, 403)
 			request("POST", "admin/updates/install", "{}", token, cookies, 403)
 			request("PATCH", "users/me", `{"display_name":"小读者"}`, token, cookies, 200)
@@ -129,12 +131,12 @@ func TestDefaultIdentityHTTPWorkflow(t *testing.T) {
 			if id == "reader01" {
 				request("POST", "blog/articles/reader-post/comments", `{"nickname":"伪造昵称","body":"留言测试"}`, token, cookies, 200)
 				var count int64
-				if err := service.DB.Table("content_comments").Joins("JOIN users ON users.id=content_comments.author_id").Where("users.username=? AND content_comments.nickname=? AND content_comments.status=? AND users.email_verified_at IS NULL", id, "小读者", "pending").Count(&count).Error; err != nil || count != 1 {
+				if err := service.DB.From(t.Context(), "content_comments").Join("JOIN users ON users.id=content_comments.author_id").Where("users.username=? AND content_comments.nickname=? AND content_comments.status=? AND users.email_verified_at IS NULL", id, "小读者", "pending").Count(&count); err != nil || count != 1 {
 					t.Fatal("comment identity", err, count)
 				}
 				request("PUT", "users/me/profile", `{"version":1,"info":{"bio_visibility":"private","website":"https://example.org","website_name":"小站","website_visibility":"public","links":[]}}`, token, cookies, 200)
 				var commentID string
-				if err := service.DB.Table("content_comments").Select("id").Where("nickname=?", "小读者").Row().Scan(&commentID); err != nil {
+				if err := service.DB.From(t.Context(), "content_comments").Columns("id").Where("nickname=?", "小读者").Scan(&commentID); err != nil {
 					t.Fatal(err)
 				}
 				if err := service.Content.Moderate(ctx, commentID, "approved", "谢谢"); err != nil {
@@ -217,6 +219,20 @@ func TestDefaultIdentityHTTPWorkflow(t *testing.T) {
 		response := call(t.Context(), "POST", "/api/v1/admin/updates/install", tc.body, tc.token, cfg.Identity.WebBaseURL, cookies)
 		if response.Code != tc.want {
 			t.Fatalf("install: %d %s", response.Code, response.Body)
+		}
+	}
+	for _, tc := range []struct {
+		method, token, body string
+		want                int
+	}{
+		{"GET", "", "", 200},
+		{"POST", "", "{}", 403},
+		{"POST", csrfToken, `{"activation_code":"private-input","url":"https://example.invalid"}`, 400},
+		{"POST", csrfToken, `{"activation_code":"private-input"}`, 409},
+	} {
+		response := call(t.Context(), tc.method, "/api/v1/admin/updates/pro", tc.body, tc.token, cfg.Identity.WebBaseURL, cookies)
+		if response.Code != tc.want || strings.Contains(response.Body.String(), "private-input") || strings.Contains(response.Body.String(), "refresh_token") {
+			t.Fatalf("unexpected upgrade response for %s: %d", tc.method, response.Code)
 		}
 	}
 	for _, path := range []string{"/api/v1/users/me", "/api/v1/auth/csrf"} {

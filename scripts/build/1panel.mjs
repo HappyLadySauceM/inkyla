@@ -19,14 +19,15 @@ const { parse, stringify } = require("yaml");
 const version =
   process.env.RELEASE_VERSION ||
   (await readFile("pkg/version/VERSION", "utf8")).trim();
-assert.match(version, /^v\d+\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
+assert.match(version, /^v3\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
 const template = "deploy/1panel";
 const app = parse(
   await readFile(template + "/data.yml", "utf8"),
 ).additionalProperties;
 const fields = parse(await readFile(template + "/form.yml", "utf8"))
   .additionalProperties.formFields;
-assert.equal(app.key, "knowledge-core");
+assert.equal(app.key, "inkyla-v3");
+assert.equal(app.crossVersionUpdate, false);
 assert.deepEqual(
   fields.map((f) => f.envKey),
   ["KC_SITE_URL", "PANEL_APP_PORT_HTTP"],
@@ -35,8 +36,10 @@ assert.deepEqual(
 // Reuse production isolation, mounts and startup flags without exposing deployment secrets.
 // 沿用生产环境的权限隔离、挂载和启动参数，排除部署密钥。
 const compose = parse(await readFile("docker-compose.production.yaml", "utf8"));
-const service = compose.services[app.key];
-service.image = "ghcr.io/happyladysaucem/inkyla:" + version;
+assert.equal(Object.keys(compose.services).length, 1);
+const [service] = Object.values(compose.services);
+compose.services = { [app.key]: service };
+service.image = "ghcr.io/happyladysaucem/inkyla-v3:" + version;
 service.container_name = "${CONTAINER_NAME}";
 service.networks = ["1panel-network"];
 service.labels = { createdBy: "Apps" };
@@ -103,16 +106,31 @@ try {
   );
   await mkdir("dist", { recursive: true });
   const archive = "dist/knowledge-core-" + version + "-1panel.tar.gz";
-  execFileSync("tar", [
-    "--sort=name",
-    "--owner=0",
-    "--group=0",
-    "--mtime=@0",
-    "-czf",
+  // Normalize archive metadata across GNU/Linux and macOS.
+  // 统一 Linux 与 macOS 构建的压缩包元数据。
+  execFileSync("python3", [
+    "-I",
+    "-c",
+    `import gzip, io, sys, tarfile
+from pathlib import Path
+
+root = Path(sys.argv[1])
+with open(sys.argv[2], "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
+    with tarfile.open(mode="w", fileobj=gz) as archive:
+        for source in [root, *sorted(root.rglob("*"))]:
+            entry = tarfile.TarInfo(source.relative_to(root.parent).as_posix())
+            if source.is_dir():
+                entry.type = tarfile.DIRTYPE
+                entry.mode = 0o755
+                archive.addfile(entry)
+            else:
+                data = source.read_bytes()
+                entry.size = len(data)
+                entry.mode = 0o755 if source.suffix == ".sh" else 0o644
+                archive.addfile(entry, io.BytesIO(data))
+`,
+    root,
     archive,
-    "-C",
-    work,
-    app.key,
   ]);
   execFileSync("tar", ["-tzf", archive], { stdio: "inherit" });
 } finally {

@@ -2,16 +2,15 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
 	"github.com/HappyLadySauceM/inkyla/internal/content/domain"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 )
 
 type sourceRow struct{ OrganizationID, ArticleID, Slot, GroupID string }
 
-func (sourceRow) TableName() string { return "content_provenance" }
 func (s *Store) SourceGroups(ctx context.Context, org, id, slot string) (out []string, e error) {
-	e = s.db.WithContext(ctx).Model(&sourceRow{}).Where("organization_id = ? AND article_id = ? AND slot = ?", org, id, slot).Order("group_id").Limit(17).Pluck("group_id", &out).Error
+	e = s.db.From(ctx, "content_provenance").Where("organization_id = ? AND article_id = ? AND slot = ?", org, id, slot).Order("group_id").Limit(17).Columns("group_id").All(&out)
 	if len(out) > 16 {
 		return nil, domain.ErrInvalid
 	}
@@ -19,15 +18,15 @@ func (s *Store) SourceGroups(ctx context.Context, org, id, slot string) (out []s
 }
 func (s *Store) AddSources(ctx context.Context, org, id, slot string, groups []string) error {
 	for _, group := range groups {
-		if e := s.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&sourceRow{OrganizationID: org, ArticleID: id, Slot: slot, GroupID: group}).Error; e != nil {
+		if e := s.db.From(ctx, "content_provenance").Insert(&sourceRow{OrganizationID: org, ArticleID: id, Slot: slot, GroupID: group}, es.DoNothing()).Err; e != nil {
 			return e
 		}
 	}
 	_, e := s.SourceGroups(ctx, org, id, slot)
 	return e
 }
-func (s *Store) sourceFilter(q *gorm.DB, org string, proposal bool, groups []string) *gorm.DB {
-	blocked := s.db.Model(&sourceRow{}).Select("1").Where("content_provenance.organization_id = ?", org)
+func (s *Store) sourceFilter(ctx context.Context, q *database.Query, org string, proposal bool, groups []string) *database.Query {
+	blocked := s.db.From(ctx, "content_provenance").Columns("1").Where("content_provenance.organization_id = ?", org)
 	if proposal {
 		blocked = blocked.Where("content_provenance.article_id = content_proposals.article_id AND content_provenance.slot = ('proposal:' || content_proposals.id)")
 	} else {

@@ -1172,6 +1172,26 @@ definitions:
     - new_password
     - token
     type: object
+  v1.ProUpgradeRequest:
+    properties:
+      activation_code:
+        type: string
+    type: object
+  v1.ProUpgradeStatus:
+    properties:
+      bound:
+        type: boolean
+      busy:
+        type: boolean
+      configured:
+        type: boolean
+      managed:
+        type: boolean
+      supported:
+        type: boolean
+      version:
+        type: string
+    type: object
   v1.ProfileFields:
     properties:
       bio:
@@ -1330,6 +1350,10 @@ definitions:
       archive:
         type: string
       commit:
+        type: string
+      edition:
+        type: string
+      from_edition:
         type: string
       manifest_sha256:
         type: string
@@ -1910,6 +1934,8 @@ definitions:
       build_date:
         type: string
       commit:
+        type: string
+      edition:
         type: string
       go_version:
         type: string
@@ -4510,6 +4536,57 @@ paths:
       security:
       - SessionCookie: []
       summary: 查询升级任务
+      tags:
+      - system
+  /api/v1/admin/updates/pro:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.ProUpgradeStatus'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看同版 Pro 升级条件
+      tags:
+      - system
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF token
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: 首次激活提交激活码，已绑定可提交空对象重试
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.ProUpgradeRequest'
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.UpdateJobResponse'
+              type: object
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/common.BaseResponse'
+      security:
+      - SessionCookie: []
+      summary: 激活并切换至同版本 Pro
       tags:
       - system
   /api/v1/admin/uploads:

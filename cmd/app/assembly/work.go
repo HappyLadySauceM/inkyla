@@ -8,6 +8,7 @@ import (
 	content "github.com/HappyLadySauceM/inkyla/internal/content/application"
 	contentinfra "github.com/HappyLadySauceM/inkyla/internal/content/infrastructure"
 	orgcontracts "github.com/HappyLadySauceM/inkyla/internal/organization/contracts"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/observability"
 
@@ -17,15 +18,14 @@ import (
 	organization "github.com/HappyLadySauceM/inkyla/internal/organization/application"
 	organizationinfra "github.com/HappyLadySauceM/inkyla/internal/organization/infrastructure"
 	"github.com/HappyLadySauceM/inkyla/pkg/audit"
-	"gorm.io/gorm"
 )
 
 type IdentityWork struct {
-	db        *gorm.DB
+	db        *database.DB
 	telemetry *observability.Runtime
 }
 
-func NewIdentityWork(db *gorm.DB, telemetry *observability.Runtime) *IdentityWork {
+func NewIdentityWork(db *database.DB, telemetry *observability.Runtime) *IdentityWork {
 	return &IdentityWork{db: db, telemetry: telemetry}
 }
 
@@ -35,7 +35,7 @@ func (w *IdentityWork) Within(ctx context.Context, fn func(identity.Transaction)
 	if w == nil || w.db == nil || ctx == nil || fn == nil {
 		return errors.New("invalid identity transaction")
 	}
-	return w.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return w.db.Atomic(ctx, func(tx *database.DB) error {
 		store := identityinfra.NewStore(tx, nil)
 		return fn(identity.Transaction{Profiles: store, InitialOrganization: initialOrganization{organizationPorts(tx)}, Accounts: store, Sessions: store, Tokens: store, Emails: bindQueue(notificationinfra.NewStore(tx), w.telemetry), Audit: identityAudit{audit.NewStore(tx)}})
 	})
@@ -49,7 +49,7 @@ func (a identityAudit) Record(ctx context.Context, v identity.AuditRecord) error
 	return a.store.Append(ctx, audit.Entry{ActorID: v.ActorID, Action: v.Action, TargetID: v.TargetID})
 }
 
-func organizationPorts(tx *gorm.DB) organization.Transaction {
+func organizationPorts(tx *database.DB) organization.Transaction {
 	store := organizationinfra.NewStore(tx)
 	return organization.Transaction{Organizations: store, Memberships: store, Audit: organizationAudit{audit.NewStore(tx)}}
 }
@@ -72,12 +72,12 @@ func (p membershipReader) Membership(ctx context.Context, in orgcontracts.Member
 	return organization.ReadMembership(ctx, in, p.ports)
 }
 
-type ContentWork struct{ db *gorm.DB }
+type ContentWork struct{ db *database.DB }
 
-func NewContentWork(db *gorm.DB) *ContentWork { return &ContentWork{db} }
+func NewContentWork(db *database.DB) *ContentWork { return &ContentWork{db} }
 
 func (w *ContentWork) Within(ctx context.Context, fn func(content.Transaction) error) error {
-	return w.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return w.db.Atomic(ctx, func(tx *database.DB) error {
 		memberships := membershipReader{organizationPorts(tx)}
 		return fn(content.Transaction{
 			Media:       mediaReferences{mediaPorts(tx, memberships)},

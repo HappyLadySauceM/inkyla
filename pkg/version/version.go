@@ -19,6 +19,7 @@ func init() { Version = strings.TrimSpace(Version) }
 // Build metadata may be supplied through Go linker flags when building an image.
 // 构建镜像时可以通过 Go 链接器参数设置构建信息。
 var (
+	Edition   = "free"
 	Commit    = "unknown"
 	BuildDate = "unknown"
 )
@@ -28,6 +29,7 @@ var (
 type Info struct {
 	Name      string `json:"name"`
 	Version   string `json:"version"`
+	Edition   string `json:"edition"`
 	Commit    string `json:"commit"`
 	BuildDate string `json:"build_date"`
 	GoVersion string `json:"go_version"`
@@ -39,5 +41,5 @@ type Info struct {
 // It takes no arguments and returns the binary's linker-injected version, commit, date, and Go runtime.
 // 无需参数；返回二进制版本、提交号、构建日期和 Go 运行时版本。
 func Current() Info {
-	return Info{Name: "inkyla", Version: Version, Commit: Commit, BuildDate: BuildDate, GoVersion: runtime.Version()}
+	return Info{Name: "inkyla", Version: Version, Edition: Edition, Commit: Commit, BuildDate: BuildDate, GoVersion: runtime.Version()}
 }

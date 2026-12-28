@@ -1,5 +1,34 @@
 ARG BASE_IMAGE=zot.infra-registry.svc.cluster.local:5000/infrastructure/node:24-alpine
+# Keep libpq and its client libraries isolated from the Node runtime.
+# 独立存放 PostgreSQL 客户端与依赖，不替换 Node 的系统库。
+FROM postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93 AS pg16
+# PostgreSQL 16 cannot restore the transaction_timeout setting emitted by 17+.
+# PostgreSQL 16 无法恢复 17 及以上客户端生成的 transaction_timeout 设置。
+RUN <<'BUILD'
+set -eu
+cat >/collect.sh <<'SCRIPT'
+set -eu
+root=/opt/pg$1
+mkdir -p "/tools$root/lib" "/tools$root/bin"
+for tool in pg_dump pg_restore; do
+  cp "/usr/local/bin/$tool" "/tools$root/"
+  ldd "/usr/local/bin/$tool" | awk '/=> \// {print $3}' | while read -r lib; do
+    case "$lib" in */ld-musl-*) continue ;; esac
+    cp -L "$lib" "/tools$root/lib/"
+  done
+  printf '#!/bin/sh\nLD_LIBRARY_PATH=%s/lib exec %s/%s "$@"\n' "$root" "$root" "$tool" > "/tools$root/bin/$tool"
+  chmod 0755 "/tools$root/bin/$tool"
+done
+SCRIPT
+sh /collect.sh 16
+BUILD
+FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 AS pg18
+COPY --from=pg16 /collect.sh /
+RUN sh /collect.sh 18
 FROM ${BASE_IMAGE}
+COPY --from=pg16 /tools/ /
+COPY --from=pg18 /tools/ /
+RUN for v in 16 18; do /opt/pg$v/bin/pg_dump --version && /opt/pg$v/bin/pg_restore --version || exit 1; done
 WORKDIR /var/lib/knowledge-core
 COPY bin/.seed/ /opt/knowledge-core/seed/
 RUN chmod 0755 /opt/knowledge-core/seed/api/inkyla /opt/knowledge-core/seed/api/knowledge-core \

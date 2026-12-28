@@ -16,7 +16,6 @@ import (
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
 
 	migrations "github.com/HappyLadySauceM/inkyla/sql/sqlite"
-	"gorm.io/gorm"
 )
 
 func organizationFixture(t *testing.T, backend string) *fixture {
@@ -27,17 +26,14 @@ func organizationFixture(t *testing.T, backend string) *fixture {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	t.Cleanup(cancel)
 	db := openOrganizationSQLite(t, filepath.Join(t.TempDir(), "organization.db"))
-	pool, err := db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
+	pool := db.Pool()
 	if err := migrations.Apply(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	return newFixtureWithDatabase(t, db, ctx)
 }
 
-func openOrganizationSQLite(t *testing.T, path string) *gorm.DB {
+func openOrganizationSQLite(t *testing.T, path string) *database.DB {
 	t.Helper()
 	db, pool, err := database.Open(context.Background(), config.DatabaseConfig{Driver: "sqlite", Path: path})
 	if err != nil {

@@ -8,7 +8,7 @@ cmd/app/assembly 是精确的装配例外：允许创建绑定事务的具体适
 
 ## 状态和接口
 
-聚合私有字段，提供有业务意义的方法及复制快照。领域标识、状态、用途和角色使用命名类型；恢复也需要检查标识和结构。domain 不使用 JSON、binding 或 gorm 标签。应用 Command/Result、契约 DTO 与持久化 Row 独立定义。
+聚合私有字段，提供有业务意义的方法及复制快照。领域标识、状态、用途和角色使用命名类型；恢复也需要检查标识和结构。domain 不使用 JSON、binding 或 db 标签。应用 Command/Result、契约 DTO 与持久化 Row 独立定义。
 
 输入应明确表达动作，不用五个 string 位置参数表达不同业务含义。认证结果分开携带 SessionToken 与 CSRFToken，不拼接再拆分。部门 Create 与 Update 为独立用例，不通过 ID 是否为空猜测操作。
 
@@ -22,7 +22,7 @@ SQL 可以加载祖先事实、执行原子租约、条件写入及约束，不�
 
 | 包 | 可以出现 | 不应出现 |
 | --- | --- | --- |
-| domain | 私有聚合、验证构造、业务方法、事实事件、纯策略 | Gin、GORM、Redis、JSON/binding 标签、持久化事务 |
+| domain | 私有聚合、验证构造、业务方法、事实事件、纯策略 | Gin、Ent、数据库适配器、Redis、JSON/binding 标签、持久化事务 |
 | application | 类型化 Command/Query/Result、领域调用、仓储/查询/UoW 端口 | SQL、数据库锁语法、SMTP 或密码算法实现 |
 | contracts | 复制的请求/结果、稳定上下文协作接口 | 领域别名、聚合、数据库连接、HTTP/缓存类型 |
 | infrastructure | 私有 Row、映射、SQL、锁、条件更新、技术适配 | 其他上下文内部对象和表、第二份权限矩阵 |
@@ -61,7 +61,12 @@ type UnitOfWork interface {
 
 回调只能使用 tx 内端口执行需要原子提交的读写。不能调用服务字段上的根仓储来保存，
 不能在回调结束后保留 tx 端口继续使用。绑定实现置于 `cmd/app/assembly` 或本上下文事务适配器，
-使用数据库事务和 GORM 映射，不让业务服务 import GORM。
+在同一个 `database/sql` 连接池上使用 Ent 事务或 `pkg/database.DB.Atomic`。业务服务不依赖
+Ent、`database/sql` 或 `pkg/database`，不向上层暴露驱动错误或持久化行。
+
+基础设施使用生成的 Ent 客户端，或用 `entgo.io/ent/dialect/sql` 构建查询并映射到独立的类型化行。
+复杂 SQL 可保留静态语句，数据值使用占位符，动态排序只能从白名单中选择。条件写入检查受影响行数，
+由适配器映射冲突和缺失错误。可观测性只记录操作类型，不记录 SQL 原文、参数和凭据。
 
 读接口与写仓储分别设计；分页需要固定上限与稳定排序。返回列表时复制切片、指针和 map。
 分批显示补齐不应 N+1，遇到缺失或不可用必须明确失败，不能默默返回零值个人资料。

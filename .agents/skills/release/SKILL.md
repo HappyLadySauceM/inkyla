@@ -24,7 +24,7 @@ description: 为 inkyla 准备正式版 PR、撰写 GitHub Release 升级说明�
 
 ### 写作示例
 
-- [inkyla v2.4.0](../../../docs/releases/v2.4.0.md) 是本站中文正文的结构示例。即使上一版临时调整了标题，也沿用「⚠️ 升级前必读」「更新亮点」和贡献者致谢。
+- [inkyla v3.0.0](../../../docs/releases/v3.0.0.md) 是本站中文正文的结构示例。即使上一版临时调整了标题，也沿用「⚠️ 升级前必读」「更新亮点」和贡献者致谢。
 - [DS-Bot Releases](https://github.com/Fei-Craft/DS-Bot/releases) 可参考[正式版 v0.4.15](https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.4.15) 的亮点概述、分组和逐条 PR 链接。性能改动较多时，可在「更新亮点」下单列「⚡ 体验与性能优化」。本站只写中文正文，下载表、镜像地址和完整变更链接交给工作流生成。
 
 ## 发行与核验

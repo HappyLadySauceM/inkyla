@@ -1,21 +1,21 @@
-name: inkyla
+name: inkyla V3
 tags:
   - 建站
 title: 轻量级个人博客与知识管理系统
 description: 轻量级个人博客与知识管理系统
 additionalProperties:
-  key: knowledge-core
-  name: inkyla
+  key: inkyla-v3
+  name: inkyla V3
   tags:
     - Website
   description:
     zh: 轻量级个人博客与知识管理系统
     en: Lightweight personal blog and knowledge management system
   type: website
-  crossVersionUpdate: true
+  crossVersionUpdate: false
   limit: 0
   architectures:
     - amd64
   website: https://inkyla.page
-  github: https://github.com/HappyLadySauceM/inkyla
-  document: https://github.com/HappyLadySauceM/inkyla/tree/main/deploy/1panel
+  github: https://github.com/HappyLadySauceM/inkyla-v3
+  document: https://github.com/HappyLadySauceM/inkyla-v3/tree/main/deploy/1panel

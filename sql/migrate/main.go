@@ -8,18 +8,17 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"regexp"
-	"sort"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	"ariga.io/atlas/sql/migrate"
+	inventory "github.com/HappyLadySauceM/inkyla/sql"
+	"github.com/HappyLadySauceM/inkyla/sql/catalog"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
@@ -29,12 +28,10 @@ import (
 
 const migrationLockID int64 = 6431702489026314811
 
-var migrationFilePattern = regexp.MustCompile(`^[0-9]{3,}_[a-z0-9][a-z0-9_-]*\.sql$`)
 var schemaNamePattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 type migrationFile struct {
 	version  string
-	number   uint64
 	sql      string
 	checksum string
 }
@@ -77,12 +74,19 @@ func runCLI() error {
 // runMigrations holds one session lock and one transaction per migration file.
 // runMigrations 持有一个会话锁，并对每份迁移文件使用独立事务。
 func runMigrations(ctx context.Context, cfg config.DatabaseConfig, migrationsDir string, log *slog.Logger) (retErr error) {
-	return runMigrationsInSchema(ctx, cfg, migrationsDir, log, "public")
+	files, err := loadMigrations(migrationsDir)
+	if err != nil {
+		return err
+	}
+	if err = verifyMigrations(files); err != nil {
+		return err
+	}
+	return runMigrationsInSchema(ctx, cfg, files, log, "public")
 }
 
 // runMigrationsInSchema isolates migration bookkeeping within one validated PostgreSQL schema.
 // runMigrationsInSchema 在经过校验的 PostgreSQL schema 中隔离迁移记录。
-func runMigrationsInSchema(ctx context.Context, cfg config.DatabaseConfig, migrationsDir string, log *slog.Logger, schema string) (retErr error) {
+func runMigrationsInSchema(ctx context.Context, cfg config.DatabaseConfig, files []migrationFile, log *slog.Logger, schema string) (retErr error) {
 	if ctx == nil || log == nil {
 		return errors.New("migration context and logger are required")
 	}
@@ -91,10 +95,6 @@ func runMigrationsInSchema(ctx context.Context, cfg config.DatabaseConfig, migra
 	}
 	if err := cfg.Validate(); err != nil {
 		return fmt.Errorf("validate database configuration: %w", err)
-	}
-	files, err := loadMigrations(migrationsDir)
-	if err != nil {
-		return err
 	}
 	dsn := database.PostgreSQLDSN(cfg)
 	connCfg, err := pgx.ParseConfig(dsn)
@@ -133,24 +133,49 @@ func runMigrationsInSchema(ctx context.Context, cfg config.DatabaseConfig, migra
 	if _, err := conn.Exec(ctx, `
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version TEXT PRIMARY KEY,
+    baseline_major INTEGER NOT NULL DEFAULT 3 CHECK (baseline_major = 3),
     checksum CHAR(64) NOT NULL,
     applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )`); err != nil {
 		return fmt.Errorf("create migration tracking table: %w", err)
 	}
-	for _, file := range files {
-		var existingChecksum string
-		err := conn.QueryRow(ctx, `SELECT checksum FROM schema_migrations WHERE version = $1`, file.version).Scan(&existingChecksum)
-		switch {
-		case err == nil && existingChecksum != file.checksum:
-			return fmt.Errorf("migration %s has changed after being applied; restore the original SQL or create a new version", file.version)
-		case err == nil:
-			log.InfoContext(ctx, "SQL migration already applied", "version", file.version)
-			continue
-		case !errors.Is(err, pgx.ErrNoRows):
-			return fmt.Errorf("read migration record %s: %w", file.version, err)
+	rows, err := conn.Query(ctx, "SELECT version, checksum FROM schema_migrations")
+	if err != nil {
+		return fmt.Errorf("read migration ledger: %w", err)
+	}
+	applied := make(map[string]string)
+	for rows.Next() {
+		var v, h string
+		if err = rows.Scan(&v, &h); err != nil {
+			rows.Close()
+			return err
 		}
-
+		applied[v] = h
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	names := make([]string, 0, len(files))
+	hashes := make(map[string]string, len(files))
+	for _, f := range files {
+		names = append(names, f.version)
+		hashes[f.version] = f.checksum
+	}
+	if err = catalog.Prefix(names, applied, hashes); err != nil {
+		return err
+	}
+	// The marker distinguishes interrupted V3 initialization from a pre-V3 ledger.
+	// 通过新账本的标记区分中断的 V3 初始化和旧站，拒绝原地更新旧库。
+	if len(applied) > 0 && applied["content/059_home_background"] == "" {
+		var marked bool
+		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='schema_migrations'::regclass AND attname='baseline_major' AND NOT attisdropped)`).Scan(&marked); err != nil {
+			return err
+		}
+		if !marked {
+			return errors.New("pre-V3 PostgreSQL database: use an independent V3 environment")
+		}
+	}
+	for _, file := range files[len(applied):] {
 		tx, err := conn.Begin(ctx)
 		if err != nil {
 			return fmt.Errorf("begin transaction for migration %s: %w", file.version, err)
@@ -179,58 +204,23 @@ func loadMigrations(root string) ([]migrationFile, error) {
 	if strings.TrimSpace(root) == "" {
 		return nil, errors.New("migration directory cannot be empty")
 	}
-	info, err := os.Stat(root)
-	if err != nil {
-		return nil, fmt.Errorf("inspect migration directory: %w", err)
-	}
-	if !info.IsDir() {
-		return nil, errors.New("migration path must be a directory")
-	}
-	files := make([]migrationFile, 0)
-	versions := make(map[uint64]string)
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return fmt.Errorf("walk migration directory: %w", walkErr)
-		}
-		if entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || strings.ToLower(filepath.Ext(entry.Name())) != ".sql" {
-			return nil
-		}
-		if !migrationFilePattern.MatchString(entry.Name()) {
-			return fmt.Errorf("invalid migration filename %q: expected NNN_name.sql", entry.Name())
-		}
-		prefix, _, _ := strings.Cut(entry.Name(), "_")
-		number, err := strconv.ParseUint(prefix, 10, 64)
-		if err != nil {
-			return fmt.Errorf("invalid numeric migration version in %q: %w", entry.Name(), err)
-		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return fmt.Errorf("resolve migration path: %w", err)
-		}
-		version := strings.TrimSuffix(filepath.ToSlash(relative), ".sql")
-		if existing, duplicate := versions[number]; duplicate {
-			return fmt.Errorf("duplicate migration number %d in %s and %s", number, existing, version)
-		}
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return fmt.Errorf("read migration %s: %w", version, err)
-		}
-		if strings.TrimSpace(string(body)) == "" {
-			return fmt.Errorf("migration %s is empty", version)
-		}
-		checksum := sha256.Sum256(body)
-		versions[number] = version
-		files = append(files, migrationFile{version: version, number: number, sql: string(body), checksum: fmt.Sprintf("%x", checksum)})
-		return nil
-	})
+	entries, err := catalog.Read(os.DirFS(root), false)
 	if err != nil {
 		return nil, err
 	}
-	sort.Slice(files, func(i, j int) bool {
-		if files[i].number == files[j].number {
-			return files[i].version < files[j].version
-		}
-		return files[i].number < files[j].number
-	})
+	files := make([]migrationFile, 0, len(entries))
+	for _, f := range entries {
+		files = append(files, migrationFile{version: strings.TrimSuffix(f.Name(), ".sql"), sql: string(f.Bytes()), checksum: fmt.Sprintf("%x", sha256.Sum256(f.Bytes()))})
+	}
 	return files, nil
+}
+
+// Verify the exact in-memory SQL, independent of subsequent filesystem changes.
+// 核验实际执行的内存副本，避免校验后重新读盘。
+func verifyMigrations(files []migrationFile) error {
+	entries := make([]migrate.File, 0, len(files))
+	for _, f := range files {
+		entries = append(entries, migrate.NewLocalFile(f.version+".sql", []byte(f.sql)))
+	}
+	return catalog.Verify(entries, []byte(inventory.PostgreSQL))
 }

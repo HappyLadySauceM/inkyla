@@ -3085,3 +3085,187 @@ test("侧栏当前页在悬停时保留反色，发布趋势的日期刻度不�
     expect(await label.boundingBox()).toEqual(before);
   }
 });
+
+test("Free 站点激活后换包失败，保留绑定并可直接重试", async ({ page }) => {
+  test.skip(process.env.INKYLA_E2E_PRO === "1", "仅 Free 版提供换版入口");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await login(page);
+  const job = {
+    id: "a".repeat(32),
+    from: "v3.0.0",
+    version: "v3.0.0",
+    phase: "preparing",
+    started: new Date().toISOString(),
+  };
+  const posts: unknown[] = [];
+  let phase = "preparing";
+  await page.route("**/api/v1/admin/updates", async (route) => {
+    const tracking = route.request().headers()["x-inkyla-job"] === job.id;
+    if (tracking && phase === "draining") {
+      await route.fulfill({
+        json: { code: 200, data: { managed: false, jobs: [] } },
+      });
+      return;
+    }
+    if (tracking && phase === "offline") {
+      await route.fulfill({ status: 503 });
+      return;
+    }
+    if (tracking && phase !== "preparing" && phase !== "success") {
+      await route.fulfill({
+        status: 503,
+        headers: { "X-Inkyla-Update-Phase": phase },
+      });
+      return;
+    }
+    await route.fulfill({
+      headers:
+        tracking && phase === "preparing"
+          ? {
+              "X-Inkyla-Update-Phase": phase,
+              "X-Inkyla-Download": "250/1000",
+            }
+          : {},
+      json: {
+        code: 0,
+        data: {
+          managed: true,
+          combined: true,
+          current: {
+            version: job.from,
+            edition: phase === "success" ? "pro" : "free",
+            commit: "unknown",
+            build_date: "unknown",
+          },
+          state: "unchecked",
+          jobs:
+            phase === "success"
+              ? [{ ...job, phase, finished: new Date().toISOString() }]
+              : posts.length > 1
+                ? [job]
+                : [],
+        },
+      },
+    });
+  });
+  await page.route("**/api/v1/admin/updates/pro", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      await route.fulfill({
+        json: {
+          code: 0,
+          data: {
+            configured: true,
+            supported: true,
+            managed: true,
+            busy: false,
+            version: job.from,
+            bound: posts.length > 0,
+          },
+        },
+      });
+      return;
+    }
+    expect(request.headers()["x-csrf-token"]).toBeTruthy();
+    posts.push(request.postDataJSON());
+    if (posts.length === 1) {
+      await route.fulfill({
+        status: 503,
+        json: { code: 503, message: "暂时无法下载" },
+      });
+      return;
+    }
+    await route.fulfill({ status: 202, json: { code: 0, data: job } });
+  });
+  await page.goto("/admin/pages");
+  await page.locator('aside a[title="更新与授权"]').click();
+  await page.getByRole("button", { name: "许可证与权益" }).click();
+  const input = page.getByLabel("输入购买后获得的站点激活码");
+  await expect(input).toHaveAttribute("type", "password");
+  const code = "KC-" + "A".repeat(26);
+  await input.fill(code);
+  for (const name of ["激活并升级 Pro", "确认升级"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    if (name === "确认升级") {
+      await button.waitFor();
+      await expect(
+        page.getByRole("dialog", { name: "确认升级到 Pro" }),
+      ).toHaveCSS("opacity", "1");
+    }
+    const readable = await button.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+      );
+      const luminance = (rgb: string) =>
+        (rgb.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, value, i) => {
+          const c = Number(value) / 255;
+          return (
+            sum +
+            [0.2126, 0.7152, 0.0722][i] *
+              (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+          );
+        }, 0);
+      const fg = luminance(style.color);
+      const bg = luminance(style.backgroundColor);
+      return (
+        el.contains(hit) &&
+        (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5
+      );
+    });
+    expect(readable).toBe(true);
+    if (name === "激活并升级 Pro") await button.click();
+  }
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  expect(posts).toHaveLength(0);
+  await page.getByRole("button", { name: "激活并升级 Pro" }).click();
+  await page.getByRole("button", { name: "确认升级", exact: true }).click();
+  await expect(page.getByText("暂时无法下载")).toBeVisible();
+  await expect(
+    page.getByText("当前站点已保存授权绑定。", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "更换失效授权" }).click();
+  await expect(page.getByLabel("输入新激活码", { exact: false })).toHaveValue(
+    "",
+  );
+  await page.getByRole("button", { name: "使用现有绑定" }).click();
+  await page.getByRole("button", { name: "继续升级 Pro" }).click();
+  await page.getByRole("button", { name: "确认升级", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "系统正在更新，请稍候" }),
+  ).toBeVisible();
+  expect(posts).toEqual([{ activation_code: code }, {}]);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("kc-update-job")),
+  ).toBe(job.id);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain(code);
+  const timeline = page.getByRole("list", { name: "更新进度" });
+  const active = timeline.locator('[aria-current="step"]');
+  await expect(timeline.getByText("25%")).toBeVisible();
+  phase = "draining";
+  await expect(
+    page.getByRole("heading", { name: "正在重新连接系统" }),
+  ).toBeVisible();
+  await expect(timeline.getByText("25%")).toBeVisible();
+  phase = "backup";
+  await expect(active).toHaveText("离线备份");
+  phase = "offline";
+  await expect(
+    page.getByRole("heading", { name: "正在重新连接系统" }),
+  ).toBeVisible();
+  await expect(active).toHaveText("离线备份");
+  phase = "verifying";
+  await expect(active).toHaveText("重启并验证服务");
+  phase = "success";
+  await expect(
+    page.getByRole("heading", { name: "已升级到 Pro" }),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("kc-update-job")))
+    .toBeNull();
+  expect(posts).toHaveLength(2);
+});

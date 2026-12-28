@@ -2,13 +2,15 @@
 
 # inkyla
 
+> V3 正在开发，尚未发行。请在独立的空目录中测试，勿直接挂载 V2 数据卷。
+
 **AI 原生的博客管理系统，从写文章到设计页面、维护站点，都能交给你的 Agent。**
 
 通过 MCP 连接你常用的 AI Agent，用自然语言整理草稿、设计独立页面、调整导航和管理评论。<br>
 博客部署在自己的服务器上，由你决定每个 Agent 能看什么、改什么、发布什么。
 
-[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla/stargazers)
-[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla?style=flat-square)](https://github.com/HappyLadySauceM/inkyla/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla-v3?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla-v3/stargazers)
+[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla-v3?style=flat-square)](https://github.com/HappyLadySauceM/inkyla-v3/releases)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](#快速安装)
 [![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-087E73?style=flat-square)](#连接-agent)
 
@@ -53,7 +55,7 @@
 
 ## 免费版与 Pro
 
-开源版可独立编译运行。官方组合版未激活时可使用免费功能，站主在后台激活 Pro 后即可使用对应权益，无需重新部署。
+Free 可独立构建和运行。满足[部署条件](docs/versioning.md#部署条件)的 V3 稳定版支持后台升级到同版本 Pro。站主确认后，系统会验证授权、下载签名安装包、备份并重启服务。
 
 | 功能 | Free | Pro 新增 |
 | --- | --- | --- |
@@ -83,28 +85,17 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 ## 快速安装
 
-准备一台安装了 Git 和 Docker Compose 的 Linux amd64 服务器、一个域名和 HTTPS 反向代理。默认使用 SQLite 和本地媒体存储，一个容器即可运行。
+V3 尚未发布。请从当前 V3 源码构建本地镜像，使用独立的空目录和数据卷。需要 Linux amd64、Go 1.26、Node.js 24、pnpm 10.22、Just 和 Docker Compose。默认使用 SQLite 和本地媒体存储。
 
-**1. 启动博客。** 在持久化磁盘上首次安装，将示例域名换成你的 HTTPS 地址，末尾不加斜杠。
-
-```bash
-git clone --depth 1 https://github.com/HappyLadySauceM/inkyla.git inkyla
-cd inkyla
-cp configs/config-example.yaml configs/config.yaml
-sudo install -d -m 0700 -o 10001 -g 10001 data backups
-echo 'KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com' > .env
-docker compose -f docker-compose.production.yaml up -d --pull always
-```
+**1. 构建并启动。** 在源码根目录按[单容器部署](docs/guide.md#单容器部署)准备配置、构建镜像并启动。请将示例域名替换为你的 HTTPS 地址。需要修改代码时也可[分开启动前后端](docs/guide.md#本地开发)。
 
 **2. 配置 HTTPS。** 先只允许自己访问，将域名反向代理到宿主机的 `http://127.0.0.1:3000`，保留原始 Host、Origin、Authorization 和 HTTPS 协议信息。
 
 **3. 登录后台。** 打开 `https://你的域名/admin`。空库的初始用户名和密码均为 `KnowledgeCore`。**完成改密后再对外开放**，随后就可以写第一篇文章或连接 Agent。
 
-新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有站点请沿用原安装目录、Compose 项目名和数据卷。
+新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有 V3 站点请沿用原安装目录、Compose 项目名和数据卷。
 
-默认拉取 `ghcr.io/happyladysaucem/inkyla:latest`。要固定本版，可在首次启动前将 `KC_TAG=v2.7.0` 写入 `.env`。已有站点请先阅读 [v2.7.0 升级说明](docs/releases/v2.7.0.md)。
-
-其他方式可参阅 [1Panel 安装](deploy/1panel/README.md)、[源码启动](docs/guide.md#本地开发)和[已有站点升级](docs/versioning.md)。
+V2 站点请保留原程序和完整数据。V3 的[后台一键更新](docs/versioning.md#后台一键更新)仅适用于已安装的 V3 站点。
 
 ## 连接 Agent
 
@@ -118,4 +109,11 @@ docker compose -f docker-compose.production.yaml up -d --pull always
 
 只读令牌也能读取草稿和私有附件，请仅交给可信客户端。需要写入时再单独勾选对应权限。例如制作作品页可先授权「页面编辑」，预览满意后再开放「页面发布」和「站点设置」。
 
-[使用指南](docs/guide.md) · [MCP 操作示例](docs/guide.md#用-mcp-发布页面并配置站点) · [备份与恢复](docs/backup-restore.md) · [架构设计](docs/architecture.md) · [API 文档](api/swagger/docs/swagger.yaml)
+## 文档导航
+
+| 任务 | 入口 |
+| --- | --- |
+| 初次安装与日常使用 | [使用指南](docs/guide.md) · [MCP 操作示例](docs/guide.md#用-mcp-发布页面并配置站点) · [1Panel](deploy/1panel/README.md) · [媒体存储](docs/media-storage.md) |
+| 版本与授权 | [Free 升级 Pro](docs/versioning.md#从-free-切换同版本-pro) · [备份和恢复](docs/backup-restore.md) · [V3 发行说明草稿](docs/releases/v3.0.0.md) |
+| 配置和排障 | [动态配置](docs/dynamic-config.md) · [可观测性](docs/observability.md) · [通知运维](docs/notification-operations.md) |
+| 开发与数据 | [架构](docs/architecture.md) · [领域设计](docs/domain-design.md) · [数据库迁移](sql/migrate/README.md) · [前端](web/README.md) · [API 文档](api/swagger/docs/swagger.yaml) |

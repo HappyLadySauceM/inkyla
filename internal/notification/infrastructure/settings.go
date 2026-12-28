@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/HappyLadySauceM/inkyla/internal/notification/contracts"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"github.com/HappyLadySauceM/inkyla/pkg/mail"
 	"github.com/HappyLadySauceM/inkyla/pkg/security/cryptoutil"
-	"gorm.io/gorm"
 	"time"
 )
 
 type MailManager struct {
-	DB      *gorm.DB
+	DB      *database.DB
 	Initial contracts.MailSettings
 	Key     []byte
 	Timeout time.Duration
@@ -25,15 +25,13 @@ type mailRow struct {
 	Version int64
 }
 
-func (mailRow) TableName() string { return "notification_settings" }
-
 var errMail = errors.New("invalid or unavailable mail configuration")
 
 func (m *MailManager) read(ctx context.Context) (contracts.MailSettings, error) {
 	var row mailRow
 	var v contracts.MailSettings
-	e := m.DB.WithContext(ctx).First(&row, 1).Error
-	if e == gorm.ErrRecordNotFound {
+	e := m.DB.From(ctx, "notification_settings").Where("id=1").One(&row)
+	if e == database.ErrMissing {
 		v = m.Initial
 	} else if e != nil {
 		return v, e
@@ -100,15 +98,15 @@ func (m *MailManager) Save(ctx context.Context, in contracts.MailSettings) error
 		return e
 	}
 	row := mailRow{1, enc, v.Version + 1}
-	q := m.DB.WithContext(ctx)
+	q := m.DB
 	if v.Version == 0 {
-		return q.Create(&row).Error
+		return q.From(ctx, "notification_settings").Insert(&row).Err
 	}
-	r := q.Where("version=?", v.Version).Updates(&row)
-	if r.RowsAffected != 1 {
+	r := q.From(ctx, "notification_settings").Where("version=?", v.Version).SetFields(&row)
+	if r.Affected != 1 {
 		return errMail
 	}
-	return r.Error
+	return r.Err
 }
 func (m *MailManager) Test(ctx context.Context, v contracts.MailSettings, to string) error {
 	v, e := m.merge(ctx, v)
@@ -136,9 +134,9 @@ func (m *MailManager) Send(ctx context.Context, to, subject, body string) error 
 // CheckAccessKeyCreation prevents replacing a missing key while dependent ciphertext remains.
 // CheckAccessKeyCreation 在仍有依赖旧密钥的密文时阻止生成替代密钥。
 func (s *Store) CheckAccessKeyCreation(ctx context.Context, derivedPayload bool) error {
-	db := s.db.WithContext(ctx)
+	db := s.db
 	var count int64
-	if err := db.Model(&mailRow{}).Count(&count).Error; err != nil {
+	if err := db.From(ctx, "notification_settings").Count(&count); err != nil {
 		return errors.New("cannot check SMTP settings before generating access key")
 	}
 	if count != 0 {
@@ -153,15 +151,13 @@ func (s *Store) CheckAccessKeyCreation(ctx context.Context, derivedPayload bool)
 // CheckQueuedKey authenticates every retained payload without claiming or changing any delivery.
 // CheckQueuedKey 逐条验证仍须保留的邮件载荷，不认领或更改任何投递。
 func (s *Store) CheckQueuedKey(ctx context.Context, key []byte) error {
-	db := s.db.WithContext(ctx)
+	db := s.db
 	unavailable := errors.New("cannot check encrypted email queue")
-	now, err := databaseNow(db)
+	now, err := databaseNow(ctx, db)
 	if err != nil {
 		return unavailable
 	}
-	rows, err := db.Model(&outboxRow{}).
-		Select("id, state, attempts, available_at, expires_at, locked_until, ciphertext").
-		Where("state IN ?", []string{"pending", "sending"}).Rows()
+	rows, err := db.From(ctx, "email_outbox").Columns("id, state, attempts, available_at, expires_at, locked_until, ciphertext").Where("state IN ?", []string{"pending", "sending"}).Rows()
 	if err != nil {
 		return unavailable
 	}

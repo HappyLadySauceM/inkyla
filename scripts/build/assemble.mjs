@@ -1,3 +1,4 @@
+import { buildEdition } from "./edition.mjs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -38,7 +39,7 @@ if (!standalone) {
     { cwd: seed + "/web", stdio: "inherit", shell: process.platform === "win32" },
   );
 }
-const metadata = JSON.stringify({ version, commit }) + "\n";
+const metadata = JSON.stringify({ version, commit, edition: buildEdition(".", commit) }) + "\n";
 await writeFile(seed + "/manifest.json", metadata);
 await writeFile(seed + "/web/public/build-info.json", metadata);
 execFileSync(

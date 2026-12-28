@@ -5,7 +5,7 @@ import (
 	"database/sql/driver"
 	"errors"
 
-	gosqlite "github.com/glebarez/go-sqlite"
+	gosqlite "modernc.org/sqlite"
 )
 
 type sqliteConnector struct{ dsn string }

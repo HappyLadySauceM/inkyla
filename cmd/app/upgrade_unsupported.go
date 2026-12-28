@@ -14,4 +14,4 @@ func runManaged(context.Context, string, bool) error {
 }
 func printUpdateStatus(io.Writer) error { return errors.New("managed upgrades require Linux") }
 
-func checkSchema(context.Context, *sql.DB, string) bool { return false }
+func checkSchema(context.Context, *sql.DB, string, string) bool { return false }

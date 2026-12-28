@@ -146,7 +146,7 @@ func TestAccessCredentialRestart(t *testing.T) {
 			}
 			for _, table := range []string{"identity_settings", "notification_settings"} {
 				var bodies []string
-				if err := s.DB.Table(table).Pluck("body", &bodies).Error; err != nil {
+				if err := s.DB.From(t.Context(), table).Columns("body").All(&bodies); err != nil {
 					t.Fatal(err)
 				}
 				if strings.Contains(strings.Join(bodies, ""), "fixture-") {
@@ -290,7 +290,7 @@ func TestQueueStartupAndSweep(t *testing.T) {
 			values["state"] = "sending"
 			values["locked_until"] = *lease
 		}
-		if err := s.DB.Table("email_outbox").Where("id=?", id).Updates(values).Error; err != nil {
+		if err := s.DB.From(t.Context(), "email_outbox").Where("id=?", id).Set(values).Err; err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -323,21 +323,21 @@ func TestQueueStartupAndSweep(t *testing.T) {
 		t.Fatal("unexpected sweep", count, err)
 	}
 	var retained, cleared int64
-	if err := s.DB.Table("email_outbox").Where("state IN ('pending','sending') AND ciphertext=?", msg.Ciphertext).Count(&retained).Error; err != nil || retained != 3 {
+	if err := s.DB.From(t.Context(), "email_outbox").Where("state IN ('pending','sending') AND ciphertext=?", msg.Ciphertext).Count(&retained); err != nil || retained != 3 {
 		t.Fatal("lost recoverable mail", err)
 	}
-	if err := s.DB.Table("email_outbox").Where("state='failed' AND ciphertext='' AND locked_until IS NULL").Count(&cleared).Error; err != nil || cleared != 4 {
+	if err := s.DB.From(t.Context(), "email_outbox").Where("state='failed' AND ciphertext='' AND locked_until IS NULL").Count(&cleared); err != nil || cleared != 4 {
 		t.Fatal("stale mail not cleared", err)
 	}
 	for _, id := range []string{"pending", "live-lease", "retry"} {
-		row := s.DB.Table("email_outbox").Where("id=?", id)
-		if err := row.Update("ciphertext", "").Error; err != nil {
+		row := s.DB.From(t.Context(), "email_outbox").Where("id=?", id)
+		if err := row.Set(map[string]any{"ciphertext": ""}).Err; err != nil {
 			t.Fatal(err)
 		}
 		if err := store.CheckQueuedKey(ctx, mustQueueKey(t, cfg.Database)); err == nil {
 			t.Fatal("empty live ciphertext accepted", id)
 		}
-		if err := s.DB.Table("email_outbox").Where("id=?", id).Update("ciphertext", msg.Ciphertext).Error; err != nil {
+		if err := s.DB.From(t.Context(), "email_outbox").Where("id=?", id).Set(map[string]any{"ciphertext": msg.Ciphertext}).Err; err != nil {
 			t.Fatal(err)
 		}
 	}

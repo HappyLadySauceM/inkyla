@@ -25,7 +25,7 @@ type publicCache struct {
 // publicRead 只复用当前数据库公开版本对应的不可变结果。
 func publicRead[T any](ctx context.Context, s *Store, key publicKey, load func() (T, error)) (T, error) {
 	var version int64
-	if err := s.db.WithContext(ctx).Raw("SELECT version FROM content_public_version WHERE id=1").Row().Scan(&version); err != nil {
+	if err := s.db.Read(ctx, "SELECT version FROM content_public_version WHERE id=1").Scan(&version); err != nil {
 		return load()
 	}
 	c := &s.public

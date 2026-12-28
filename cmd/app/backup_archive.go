@@ -18,8 +18,8 @@ import (
 	media "github.com/HappyLadySauceM/inkyla/internal/media/application"
 	mediacontracts "github.com/HappyLadySauceM/inkyla/internal/media/contracts"
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	sqlitemigrations "github.com/HappyLadySauceM/inkyla/sql/sqlite"
-	"gorm.io/gorm"
 )
 
 const archiveVersion = 1
@@ -33,6 +33,7 @@ type archiveFile struct {
 	Digest string `json:"sha256"`
 }
 type backupManifest struct {
+	Driver                  string                        `json:"driver,omitempty"`
 	Version                 int                           `json:"version"`
 	CreatedAt               time.Time                     `json:"created_at"`
 	Database                archiveFile                   `json:"database"`
@@ -100,7 +101,19 @@ func copyArchiveObject(ctx context.Context, bytes media.BlobStore, destination s
 
 // createSQLiteArchive writes its completion manifest last, only after the actual SQL and required bytes have been checked.
 // createSQLiteArchive 仅在实际数据库及所需字节均校验后写完成清单；调用者必须一直持有独占维护屏障。
-func createSQLiteArchive(ctx context.Context, db *gorm.DB, pool *sql.DB, bytes media.BlobStore, destination string) (resultErr error) {
+func createSQLiteArchive(ctx context.Context, db *database.DB, pool *sql.DB, bytes media.BlobStore, destination string) (resultErr error) {
+	return createArchive(ctx, db, bytes, destination, "sqlite", func(path string) error { return sqlitemigrations.Backup(ctx, pool, path) })
+}
+
+func (m backupManifest) databaseFile() string {
+	if m.Driver == "postgres" {
+		return "database.dump"
+	}
+	return "database.sqlite"
+}
+
+func createArchive(ctx context.Context, db *database.DB, bytes media.BlobStore, destination, driver string, dump func(string) error) (resultErr error) {
+	manifest := backupManifest{Driver: driver, Version: archiveVersion, CreatedAt: time.Now().UTC(), Objects: []mediacontracts.BackupObject{}, KeysProtectedSeparately: true}
 	destination, err := filepath.Abs(destination)
 	if err != nil {
 		return err
@@ -116,8 +129,8 @@ func createSQLiteArchive(ctx context.Context, db *gorm.DB, pool *sql.DB, bytes m
 	if err = os.Mkdir(filepath.Join(destination, "objects"), 0700); err != nil {
 		return err
 	}
-	databasePath := filepath.Join(destination, "database.sqlite")
-	if err = sqlitemigrations.Backup(ctx, pool, databasePath); err != nil {
+	databasePath := filepath.Join(destination, manifest.databaseFile())
+	if err = dump(databasePath); err != nil {
 		return err
 	}
 	file, err := os.OpenFile(databasePath, os.O_RDWR, 0600)
@@ -135,7 +148,7 @@ func createSQLiteArchive(ctx context.Context, db *gorm.DB, pool *sql.DB, bytes m
 	if snapshot.Size <= 0 || snapshot.Size > 1<<40 {
 		return errors.New("database snapshot exceeds supported recovery bound")
 	}
-	manifest := backupManifest{Version: archiveVersion, CreatedAt: time.Now().UTC(), Database: snapshot, Objects: []mediacontracts.BackupObject{}, KeysProtectedSeparately: true}
+	manifest.Database = snapshot
 	store := assembly.MediaBackupReader(db)
 	after := ""
 	for {
@@ -160,7 +173,12 @@ func createSQLiteArchive(ctx context.Context, db *gorm.DB, pool *sql.DB, bytes m
 			after = object.Key
 		}
 	}
-	if err = verifyRestoredInventory(ctx, databasePath, manifest); err != nil {
+	if driver == "sqlite" {
+		err = verifyRestoredInventory(ctx, databasePath, manifest)
+	} else {
+		err = verifyInventory(ctx, db, manifest)
+	}
+	if err != nil {
 		return err
 	}
 	data, err := json.MarshalIndent(manifest, "", "  ")

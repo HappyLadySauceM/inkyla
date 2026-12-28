@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage verified inkyla templates for manual import in 1Panel v2."""
+"""Stage verified inkyla V3 templates for manual import in 1Panel v2."""
 
 import argparse
 import fcntl
@@ -16,8 +16,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "HappyLadySauceM/inkyla"
-APP = "knowledge-core"
+REPO = "HappyLadySauceM/inkyla-v3"
+APP = "inkyla-v3"
+MAJOR = 3
 LIMIT = 2 * 1024 * 1024
 
 
@@ -85,10 +86,28 @@ def unpack(blob, digest, version, root):
             path.chmod(0o755 if name.endswith(".sh") else 0o644)
     if required:
         raise ValueError("Incomplete template")
+
+
+def validate_template(root, version, app):
+    if app.exists() and any(
+        re.fullmatch(r"\d+\.\d+\.\d+", p.name) and not p.name.startswith(f"{MAJOR}.")
+        for p in app.iterdir()
+    ):
+        raise ValueError("Refusing mixed template generations")
+    for meta in (root / "data.yml", app / "data.yml"):
+        if meta.is_symlink():
+            raise ValueError("Refusing linked metadata")
+        if not meta.exists():
+            continue
+        lines = meta.read_text().splitlines()
+        for key, value in (("key", APP), ("crossVersionUpdate", "false")):
+            values = [line.strip() for line in lines if line.strip().startswith(key + ":")]
+            if values != [f"{key}: {value}"]:
+                raise ValueError("Unexpected template identity")
     compose = (root / version / "docker-compose.yml").read_text()
-    repo = "knowledge-core" if tuple(map(int, version.split("."))) <= (2, 6, 0) else "inkyla"
-    image = f"image: ghcr.io/happyladysaucem/{repo}:v{version}"
-    if image not in map(str.strip, compose.splitlines()):
+    image = f"image: ghcr.io/happyladysaucem/{APP}:v{version}"
+    images = [line.strip() for line in compose.splitlines() if line.strip().startswith("image:")]
+    if images != [image]:
         raise ValueError("Unexpected image tag")
 
 
@@ -97,18 +116,18 @@ def sync(panel, release):
     if (
         release["draft"]
         or release["prerelease"]
-        or not re.fullmatch(r"v2\.\d+\.\d+", tag)
+        or not re.fullmatch(rf"v{MAJOR}\.\d+\.\d+", tag)
     ):
-        raise ValueError("Only stable 2.x templates are supported")
+        raise ValueError(f"Only stable {MAJOR}.x templates are supported")
     version = tag[1:]
-    name = f"{APP}-{tag}-1panel.tar.gz"
+    name = f"knowledge-core-{tag}-1panel.tar.gz"
     asset = next((a for a in release["assets"] if a["name"] == name), None)
     if not asset:
         raise ValueError(f"Asset missing: {name}")
     local = panel / "resource/apps/local"
     app = local / APP
     target = app / version
-    if app.is_symlink() or target.is_symlink():
+    if local.is_symlink() or app.is_symlink() or target.is_symlink():
         raise ValueError("Refusing linked template directory")
     if app.exists() and any(
         tuple(map(int, p.name.split("."))) > tuple(map(int, version.split(".")))
@@ -120,24 +139,7 @@ def sync(panel, release):
     with tempfile.TemporaryDirectory(dir=local.parent) as tmp:
         root = Path(tmp) / APP
         unpack(blob, asset.get("digest"), version, root)
-        meta = root / "data.yml"
-        data = meta.read_text()
-        # The original 2.3.0 launcher keeps the active release on disk.
-        # 旧版启动器保留当前程序，只有已完成应用升级的实例可以跨版本补齐镜像。
-        if "  crossVersionUpdate: false" in data and app.exists():
-            older = any(p.name.startswith("1.") and p.is_dir() for p in app.iterdir())
-            if older:
-                state = panel / "apps/local" / APP / APP / "updates/current.json"
-                if (
-                    tag != "v2.3.0"
-                    or json.loads(state.read_text())["build"]["version"] != tag
-                ):
-                    raise ValueError("Upgrade the running application first")
-                meta.write_text(
-                    data.replace(
-                        "  crossVersionUpdate: false", "  crossVersionUpdate: true"
-                    )
-                )
+        validate_template(root, version, app)
         if not app.exists():
             root.rename(app)
         else:

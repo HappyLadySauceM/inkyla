@@ -29,6 +29,8 @@ type ReleaseMigrations struct {
 }
 
 type ReleaseResponse struct {
+	FromEdition        string            `json:"from_edition,omitempty"`
+	Edition            string            `json:"edition,omitempty"`
 	ManifestSHA256     string            `json:"manifest_sha256"`
 	RollbackCompatible bool              `json:"rollback_compatible"`
 	Migrations         ReleaseMigrations `json:"migrations"`
@@ -56,4 +58,17 @@ type UpdateStatusResponse struct {
 	Managed    bool                `json:"managed"`
 	Jobs       []UpdateJobResponse `json:"jobs,omitempty"`
 	Combined   bool                `json:"combined"`
+}
+
+type ProUpgradeRequest struct {
+	ActivationCode string `json:"activation_code"`
+}
+
+type ProUpgradeStatus struct {
+	Configured bool   `json:"configured"`
+	Managed    bool   `json:"managed"`
+	Supported  bool   `json:"supported"`
+	Bound      bool   `json:"bound"`
+	Busy       bool   `json:"busy"`
+	Version    string `json:"version"`
 }

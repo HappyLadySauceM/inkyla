@@ -7,6 +7,7 @@ package v1
 type VersionResponse struct {
 	Name      string `json:"name"`
 	Version   string `json:"version"`
+	Edition   string `json:"edition"`
 	Commit    string `json:"commit"`
 	BuildDate string `json:"build_date"`
 	GoVersion string `json:"go_version"`

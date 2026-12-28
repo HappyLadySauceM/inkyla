@@ -4,13 +4,14 @@
 
 迁移名称必须符合 `NNN_name.sql` 格式，例如 `sql/migrations/identity/001_users.sql`。编号必须唯一；程序拒绝空文件和非法文件名。已执行迁移的内容不可修改。更新数据库结构时请新增后续迁移。
 
-开发阶段可在未共享的迁移历史中整理领域归属。本次一次性重整将发件箱建表语句从身份迁移移至通知迁移，并修改了 `identity/001_identity.sql`；本地开发库若已执行旧版迁移，必须销毁并从头重建。迁移校验和失败时不得绕过校验或手工修改迁移记录。若共享或持久化环境已经记录旧版校验和，必须停止发布并单独制定向前迁移；除上述明确记录的开发阶段例外外，共享环境已应用的迁移文件不可修改。
+V3 首次安装请准备专属空库，设置 `database.driver: postgres`，核对数据库名称、角色、连接地址和 TLS。示例配置默认使用 SQLite，以下本地 PostgreSQL 示例通过环境变量显式覆盖驱动。已有站点请保留原配置。**从 V3 完整归档恢复时，不要对目标空库执行这些初始化命令。**
 
 Windows：
 
 ```powershell
 Copy-Item configs/config-example.yaml configs/config.yaml
 docker compose up -d postgres redis
+$env:KNOWLEDGE_CORE_DATABASE_DRIVER = "postgres"
 .\sql\migrate.ps1 -config configs/config.yaml
 ```
 
@@ -19,7 +20,7 @@ Linux / macOS：
 ```bash
 cp configs/config-example.yaml configs/config.yaml
 docker compose up -d postgres redis
-bash ./sql/migrate.sh --config configs/config.yaml
+KNOWLEDGE_CORE_DATABASE_DRIVER=postgres bash ./sql/migrate.sh --config configs/config.yaml
 ```
 
 迁移命令独立加载 PostgreSQL 配置，不依赖 API 命令或其他配置域。环境变量 `KNOWLEDGE_CORE_DATABASE_*` 覆盖 YAML 中的数据库设置；迁移 CLI 接受 `--config` 与 `--dir`，不接受 API 服务 Flags。迁移操作设有 15 分钟执行期限，并在中断退出前释放 advisory lock。
@@ -62,3 +63,17 @@ SQLite 连接层保留驱动的 context 接口，并在失败 COMMIT 后执行 R
 连接使用 [SQLite file URI](https://www.sqlite.org/uri.html) 对路径中的百分号、空格及井号转义，
 Windows 驱动器路径使用 `/X:/` 形式。双方言延迟所有权校验依据
 [SQLite 延迟外键](https://www.sqlite.org/foreignkeys.html#fk_deferred) 的提交行为验证。
+
+## V3 迁移清单
+
+在项目根目录运行 `go run ./tools/migrationhash` 核对两套 Atlas 清单。新增 SQL 后，先审查数字顺序、数据兼容性和恢复策略，再执行 `go run ./tools/migrationhash -write`。把 SQL 和对应的 `atlas.sum` 一并交付。PostgreSQL 的目录按数字编号跨领域排序，需使用项目命令生成清单。SQLite 清单统一使用 LF 换行。
+
+迁移程序用内嵌清单校验本次将执行的全部 SQL，再对照数据库中已应用的历史。未知记录、缺口、校验和不符都会停止迁移。不要通过重算清单覆盖已应用的变更。恢复旧实例时请使用与备份匹配的程序和密钥，在空环境核对后切换。
+
+### V3 版本边界与后台更新
+
+V3 没有从 V2 原地升级或直接导入 V2 备份的入口。保留 V2 的数据库、媒体、版本卷、配置、授权文件和原密钥，在独立环境安装 V3。PostgreSQL 迁移器在新建的 `schema_migrations` 中设置 `baseline_major`，用于区分中断的 V3 初始化和旧迁移记录。不要手工添加标记、改写校验和或删除记录来绕过检查。
+
+[托管更新](../../docs/versioning.md#后台一键更新) 先创建包含媒体字节的[离线归档](../../docs/backup-restore.md)，并核对原库迁移记录。Free 同版换为 Pro 时，两套数据库的 SQL 文件路径和内容摘要都必须完全一致。更新到更高版本时，旧脚本须保持不变，允许追加新脚本。候选 SQLite 在启动时应用迁移。PostgreSQL 需要新迁移时由启动器运行候选包内的 `api/migrate`，数据库角色需具备相应权限。
+
+PostgreSQL 每个脚本独立提交。后续脚本失败时，前面已提交的脚本仍然生效。先保留数据库、归档和任务状态，检查实际迁移记录。禁止直接用旧程序访问已迁移的数据库。需要恢复时，在独立空库和空媒体后端使用与备份匹配的程序执行 `restore`。

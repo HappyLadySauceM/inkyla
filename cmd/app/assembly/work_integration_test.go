@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 
 	"net/url"
 	"os"
@@ -27,14 +29,11 @@ import (
 	orginfra "github.com/HappyLadySauceM/inkyla/internal/organization/infrastructure"
 	"github.com/HappyLadySauceM/inkyla/pkg/security/cryptoutil"
 	"github.com/jackc/pgx/v5"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 // testDatabase applies every real migration to an isolated disposable schema.
 // testDatabase 将全部真实迁移应用到隔离的临时 schema。
-func testDatabase(t *testing.T) (*gorm.DB, context.Context) {
+func testDatabase(t *testing.T) (*database.DB, context.Context) {
 	return testDatabaseThrough(t, true)
 }
 
@@ -72,7 +71,7 @@ func TestInitializationFailureRollsBackAccountOrganizationAndAudit(t *testing.T)
 			}
 			for _, table := range []string{"users", "password_credentials", "organizations", "memberships", "organization_topologies", "audit_events"} {
 				var count int64
-				if err := f.db.Table(table).Count(&count).Error; err != nil || count != 0 {
+				if err := f.db.From(t.Context(), table).Count(&count); err != nil || count != 0 {
 					t.Fatal("partial initialization retained", table, count, err)
 				}
 			}
@@ -90,7 +89,7 @@ func TestInitializationAcrossConnectionsHasOneOwner(t *testing.T) {
 			peer := f
 			if backend == "sqlite" {
 				var path string
-				if err := f.db.Raw("SELECT file FROM pragma_database_list WHERE name='main'").Scan(&path).Error; err != nil {
+				if err := f.db.Read(t.Context(), "SELECT file FROM pragma_database_list WHERE name='main'").Scan(&path); err != nil {
 					t.Fatal(err)
 				}
 				peer = newFixtureWithDatabase(t, openOrganizationSQLite(t, path), f.ctx)
@@ -125,7 +124,7 @@ func TestInitializationAcrossConnectionsHasOneOwner(t *testing.T) {
 			}
 			for _, table := range []string{"users", "password_credentials", "organizations", "memberships", "organization_topologies", "audit_events"} {
 				var count int64
-				if err := f.db.Table(table).Count(&count).Error; err != nil || count != 1 {
+				if err := f.db.From(t.Context(), table).Count(&count); err != nil || count != 1 {
 					t.Fatal("unexpected initialization state", table, count, err)
 				}
 			}
@@ -139,7 +138,7 @@ func TestDefaultOwnerAcrossConnectionsCreatesOnce(t *testing.T) {
 			peer := f
 			if backend == "sqlite" {
 				var path string
-				if err := f.db.Raw("SELECT file FROM pragma_database_list WHERE name='main'").Scan(&path).Error; err != nil {
+				if err := f.db.Read(t.Context(), "SELECT file FROM pragma_database_list WHERE name='main'").Scan(&path); err != nil {
 					t.Fatal(err)
 				}
 				peer = newFixtureWithDatabase(t, openOrganizationSQLite(t, path), f.ctx)
@@ -177,7 +176,7 @@ func TestDefaultOwnerAcrossConnectionsCreatesOnce(t *testing.T) {
 			}
 			for _, table := range []string{"users", "password_credentials", "organizations", "memberships", "organization_topologies", "audit_events"} {
 				var count int64
-				if err := f.db.Table(table).Count(&count).Error; err != nil || count != 1 {
+				if err := f.db.From(t.Context(), table).Count(&count); err != nil || count != 1 {
 					t.Fatal("unexpected initialization state", table, count, err)
 				}
 			}
@@ -188,7 +187,7 @@ func TestDefaultOwnerAcrossConnectionsCreatesOnce(t *testing.T) {
 	}
 }
 
-func testDatabaseThrough(t *testing.T, ddd bool) (*gorm.DB, context.Context) {
+func testDatabaseThrough(t *testing.T, ddd bool) (*database.DB, context.Context) {
 	t.Helper()
 	dsn := os.Getenv("KNOWLEDGE_CORE_NOTIFICATION_TEST_DSN")
 	if dsn == "" {
@@ -263,14 +262,11 @@ func testDatabaseThrough(t *testing.T, ddd bool) (*gorm.DB, context.Context) {
 	q := u.Query()
 	q.Set("search_path", schema)
 	u.RawQuery = q.Encode()
-	db, e := gorm.Open(postgres.Open(u.String()), &gorm.Config{TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
+	pool, e := sql.Open("pgx", u.String())
 	if e != nil {
 		t.Fatal(e)
 	}
-	pool, e := db.DB()
-	if e != nil {
-		t.Fatal(e)
-	}
+	db := database.New(pool, "postgres")
 	pool.SetMaxOpenConns(16)
 	t.Cleanup(func() {
 		if e := pool.Close(); e != nil {
@@ -317,7 +313,7 @@ func (m *mailStub) token(t *testing.T) string {
 }
 
 type fixture struct {
-	db       *gorm.DB
+	db       *database.DB
 	ctx      context.Context
 	ids      *idinfra.Store
 	orgs     *orginfra.Store
@@ -331,7 +327,7 @@ func newFixture(t *testing.T) *fixture {
 	return newFixtureWithDatabase(t, db, ctx)
 }
 
-func newFixtureWithDatabase(t *testing.T, db *gorm.DB, ctx context.Context) *fixture {
+func newFixtureWithDatabase(t *testing.T, db *database.DB, ctx context.Context) *fixture {
 	t.Helper()
 	ids := idinfra.NewStore(db, nil)
 	orgs := orginfra.NewStore(db)
@@ -529,7 +525,7 @@ func TestRegistrationTokenAndEmailOutboxCommitAtomically(t *testing.T) {
 				t.Fatal("duplicate email committed")
 			}
 			var count int64
-			if e := f.db.Table("action_tokens").Where("id=?", secondID).Count(&count).Error; e != nil || count != 0 {
+			if e := f.db.From(t.Context(), "action_tokens").Where("id=?", secondID).Count(&count); e != nil || count != 0 {
 				t.Fatal("token did not roll back", e)
 			}
 		})

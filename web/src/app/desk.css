@@ -1467,6 +1467,20 @@ a.reference-card:is(:hover, :focus-visible) {
 .agent-settings > .version-tabs {
   flex: none;
 }
+/* Keep update confirmations above the drawer without stacking two dark scrims.
+   更新确认框位于侧栏上方，避免两层深色遮罩叠加。 */
+body:has(.version-tabs) [data-slot="dialog-overlay"] {
+  z-index: 60;
+  background: rgb(0 0 0 / 24%);
+  animation: none;
+}
+body:has(.version-tabs) [data-slot="dialog-content"] {
+  z-index: 61;
+  animation: none;
+}
+body:has(.version-tabs):has([data-slot="dialog-content"]) [data-slot="sheet-overlay"] {
+  background: transparent;
+}
 .version-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

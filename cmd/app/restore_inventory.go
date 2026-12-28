@@ -37,6 +37,10 @@ func verifyRestoredInventory(ctx context.Context, path string, manifest backupMa
 	if err = verifySQLiteIntegrity(ctx, pool); err != nil {
 		return err
 	}
+	return verifyInventory(ctx, db, manifest)
+}
+
+func verifyInventory(ctx context.Context, db *database.DB, manifest backupManifest) error {
 	store := assembly.MediaBackupReader(db)
 	index := 0
 	after := ""

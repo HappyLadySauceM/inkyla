@@ -4,41 +4,41 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
 	"errors"
 	"fmt"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"time"
 
 	"github.com/HappyLadySauceM/inkyla/internal/identity/application"
 	"github.com/HappyLadySauceM/inkyla/internal/identity/domain"
 	"github.com/HappyLadySauceM/inkyla/pkg/ephemeral"
 	"github.com/HappyLadySauceM/inkyla/pkg/security/cryptoutil"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type Store struct {
-	db    *gorm.DB
+	db    *database.DB
 	cache ephemeral.Store
 }
 
 // NewStore binds persistence to a root connection or an explicit transaction.
 // NewStore 将持久化绑定到根连接或显式事务。
-func NewStore(db *gorm.DB, cache ephemeral.Store) *Store { return &Store{db: db, cache: cache} }
+func NewStore(db *database.DB, cache ephemeral.Store) *Store { return &Store{db: db, cache: cache} }
 
 // LockEmail serializes registration and confirmation for the same canonical key.
 // LockEmail 串行化同一规范邮箱的注册和确认。
 func (s *Store) LockEmail(ctx context.Context, email string) error {
-	if s.db.Dialector.Name() == "sqlite" {
-		return s.db.WithContext(ctx).Exec("UPDATE users SET security_version=security_version WHERE normalized_email=?", email).Error
+	if s.db.Name() == "sqlite" {
+		return s.db.Exec(ctx, "UPDATE users SET security_version=security_version WHERE normalized_email=?", email)
 	}
-	return s.db.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", email).Error
+	return s.db.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", email)
 }
 
 type userRow struct {
-	ID                 string `gorm:"primaryKey;type:uuid"`
+	ID                 string
 	Email              string
 	Username           *string
-	NormalizedEmail    string `gorm:"uniqueIndex;size:254"`
+	NormalizedEmail    string
 	DisplayName        string
 	Status             string
 	EmailVerifiedAt    *time.Time
@@ -49,34 +49,28 @@ type userRow struct {
 	UpdatedAt          time.Time
 }
 
-func (userRow) TableName() string { return "users" }
-
 type credentialRow struct {
-	UserID       string `gorm:"primaryKey;type:uuid"`
+	UserID       string
 	PasswordHash string
 	ChangedAt    time.Time
 }
 
-func (credentialRow) TableName() string { return "password_credentials" }
-
 type tokenRow struct {
 	Pending    string
-	ID         string  `gorm:"primaryKey;type:uuid"`
-	UserID     *string `gorm:"type:uuid"`
+	ID         string
+	UserID     *string
 	Email      string
 	Purpose    string
-	TokenHash  string `gorm:"uniqueIndex"`
+	TokenHash  string
 	ExpiresAt  time.Time
 	ConsumedAt *time.Time
 	CreatedAt  time.Time
 }
 
-func (tokenRow) TableName() string { return "action_tokens" }
-
 type sessionRow struct {
-	ID              string `gorm:"primaryKey;type:uuid"`
-	UserID          string `gorm:"type:uuid;index"`
-	TokenHash       string `gorm:"uniqueIndex"`
+	ID              string
+	UserID          string
+	TokenHash       string
 	SecurityVersion int64
 	AuthTime        time.Time
 	LastSeenAt      time.Time
@@ -86,59 +80,55 @@ type sessionRow struct {
 	CreatedAt       time.Time
 }
 
-func (sessionRow) TableName() string { return "sessions" }
-
 type identityRow struct {
-	ID        string `gorm:"primaryKey;type:uuid"`
-	UserID    string `gorm:"type:uuid;uniqueIndex:ux_external_identity_user_provider"`
-	Provider  string `gorm:"uniqueIndex:ux_external_identity_user_provider;uniqueIndex:ux_external_identity_subject"`
-	Subject   string `gorm:"uniqueIndex:ux_external_identity_subject"`
+	ID        string
+	UserID    string
+	Provider  string
+	Subject   string
 	Email     string
 	CreatedAt time.Time
 }
 
-func (identityRow) TableName() string { return "external_identities" }
-
 func (s *Store) Account(ctx context.Context, id string, lock bool) (domain.Account, error) {
 	var r userRow
-	q := s.db.WithContext(ctx)
+	q := s.db.From(ctx, "users")
 	if lock {
-		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+		q = q.Lock(es.LockUpdate)
 	}
-	if err := q.First(&r, "id=?", id).Error; err != nil {
+	if err := q.Where("id=?", id).One(&r); err != nil {
 		return domain.Account{}, missing(err)
 	}
 	return s.restoreAccount(ctx, r)
 }
 func (s *Store) AccountByEmail(ctx context.Context, email string) (domain.Account, error) {
 	var r userRow
-	if err := s.db.WithContext(ctx).First(&r, "normalized_email=?", email).Error; err != nil {
+	if err := s.db.From(ctx, "users").Where("normalized_email=?", email).One(&r); err != nil {
 		return domain.Account{}, missing(err)
 	}
 	return s.restoreAccount(ctx, r)
 }
 func (s *Store) AccountByUsername(ctx context.Context, username string) (domain.Account, error) {
 	var r userRow
-	if err := s.db.WithContext(ctx).First(&r, "username=?", username).Error; err != nil {
+	if err := s.db.From(ctx, "users").Where("username=?", username).One(&r); err != nil {
 		return domain.Account{}, missing(err)
 	}
 	return s.restoreAccount(ctx, r)
 }
 func (s *Store) AccountByExternal(ctx context.Context, provider, subject string) (domain.Account, error) {
 	var r identityRow
-	if err := s.db.WithContext(ctx).First(&r, "provider=? AND subject=?", provider, subject).Error; err != nil {
+	if err := s.db.From(ctx, "external_identities").Where("provider=? AND subject=?", provider, subject).One(&r); err != nil {
 		return domain.Account{}, missing(err)
 	}
 	return s.Account(ctx, r.UserID, false)
 }
 func (s *Store) restoreAccount(ctx context.Context, r userRow) (domain.Account, error) {
 	var c credentialRow
-	if err := s.db.WithContext(ctx).First(&c, "user_id=?", r.ID).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := s.db.From(ctx, "password_credentials").Where("user_id=?", r.ID).One(&c); err != nil && !errors.Is(err, database.ErrMissing) {
 		return domain.Account{}, err
 	}
 	var ext identityRow
 	var all []identityRow
-	if err := s.db.WithContext(ctx).Where("user_id=?", r.ID).Find(&all).Error; err != nil {
+	if err := s.db.From(ctx, "external_identities").Where("user_id=?", r.ID).All(&all); err != nil {
 		return domain.Account{}, err
 	}
 	var others [3]domain.External
@@ -175,11 +165,16 @@ func (s *Store) InsertAccount(ctx context.Context, a domain.Account) error {
 		username = &v.Username
 	}
 	r := userRow{ID: string(v.ID), Email: string(v.Email), Username: username, NormalizedEmail: string(v.Email), DisplayName: v.DisplayName, Status: string(v.Status), EmailVerifiedAt: verified, ReaderRegistration: v.ReaderRegistration, SecurityVersion: v.SecurityVersion, MustChangePassword: v.MustChangePassword, CreatedAt: now, UpdatedAt: now}
-	q := s.db.WithContext(ctx)
-	if v.Email == "" {
-		q = q.Omit("Email", "NormalizedEmail")
+	q := s.db.From(ctx, "users")
+	fields, err := database.Fields(r)
+	if err != nil {
+		return err
 	}
-	if err := q.Create(&r).Error; err != nil {
+	if v.Email == "" {
+		delete(fields, "email")
+		delete(fields, "normalized_email")
+	}
+	if err := q.Insert(fields).Err; err != nil {
 		return conflict(err)
 	}
 	return s.saveCredentials(ctx, v, now)
@@ -207,11 +202,11 @@ func (s *Store) SaveAccount(ctx context.Context, a domain.Account) (notification
 			updates["email_verified_at"] = time.Unix(*v.VerifiedAt, 0).UTC()
 		}
 	}
-	r := s.db.WithContext(ctx).Model(&userRow{}).Where("id=? AND security_version=?", v.ID, a.LoadedSecurityVersion()).Updates(updates)
-	if r.Error != nil {
-		return conflict(r.Error)
+	r := s.db.From(ctx, "users").Where("id=? AND security_version=?", v.ID, a.LoadedSecurityVersion()).Set(updates)
+	if r.Err != nil {
+		return conflict(r.Err)
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return domain.ErrConflict
 	}
 	// Profile edits leave the credential change timestamp untouched.
@@ -224,11 +219,11 @@ func (s *Store) SaveAccount(ctx context.Context, a domain.Account) (notification
 func (s *Store) saveCredentials(ctx context.Context, v domain.AccountState, now time.Time) error {
 	if v.PasswordHash != "" {
 		c := credentialRow{UserID: string(v.ID), PasswordHash: v.PasswordHash, ChangedAt: now}
-		if err := s.db.WithContext(ctx).Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}}, DoUpdates: clause.AssignmentColumns([]string{"password_hash", "changed_at"})}).Create(&c).Error; err != nil {
+		if err := s.db.From(ctx, "password_credentials").Insert(&c, es.ConflictColumns("user_id"), database.ReplaceColumns("password_hash", "changed_at")).Err; err != nil {
 			return err
 		}
 	}
-	q := s.db.WithContext(ctx).Where("user_id=?", v.ID)
+	q := s.db.From(ctx, "external_identities").Where("user_id=?", v.ID)
 	var keep []string
 	for _, x := range v.Credentials() {
 		id, err := cryptoutil.NewID()
@@ -237,7 +232,7 @@ func (s *Store) saveCredentials(ctx context.Context, v domain.AccountState, now 
 		}
 		provider, subject, email := x.Values()
 		r := identityRow{ID: id, UserID: string(v.ID), Provider: provider, Subject: subject, Email: email, CreatedAt: now}
-		if err := s.db.WithContext(ctx).Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "user_id"}, {Name: "provider"}}, DoUpdates: clause.AssignmentColumns([]string{"subject", "email"})}).Create(&r).Error; err != nil {
+		if err := s.db.From(ctx, "external_identities").Insert(&r, es.ConflictColumns("user_id", "provider"), database.ReplaceColumns("subject", "email")).Err; err != nil {
 			return conflict(err)
 		}
 		keep = append(keep, provider)
@@ -245,22 +240,22 @@ func (s *Store) saveCredentials(ctx context.Context, v domain.AccountState, now 
 	if len(keep) > 0 {
 		q = q.Where("provider NOT IN ?", keep)
 	}
-	return q.Delete(&identityRow{}).Error
+	return q.Remove().Err
 }
 func (s *Store) Session(ctx context.Context, id string, lock bool) (domain.Session, error) {
 	var r sessionRow
-	q := s.db.WithContext(ctx)
+	q := s.db.From(ctx, "sessions")
 	if lock {
-		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+		q = q.Lock(es.LockUpdate)
 	}
-	if err := q.First(&r, "id=?", id).Error; err != nil {
+	if err := q.Where("id=?", id).One(&r); err != nil {
 		return domain.Session{}, missing(err)
 	}
 	return restoreSession(r)
 }
 func (s *Store) SessionByDigest(ctx context.Context, hash string) (domain.Session, error) {
 	var r sessionRow
-	if err := s.db.WithContext(ctx).First(&r, "token_hash=?", hash).Error; err != nil {
+	if err := s.db.From(ctx, "sessions").Where("token_hash=?", hash).One(&r); err != nil {
 		return domain.Session{}, missing(err)
 	}
 	return restoreSession(r)
@@ -275,7 +270,7 @@ func restoreSession(r sessionRow) (domain.Session, error) {
 }
 func (s *Store) ActiveSessions(ctx context.Context, user string, now time.Time, idle time.Duration) ([]domain.Session, error) {
 	var rows []sessionRow
-	err := s.db.WithContext(ctx).Where("user_id=? AND revoked_at IS NULL AND expires_at>? AND last_seen_at>=? AND security_version=(SELECT security_version FROM users WHERE id=?)", user, now, now.Add(-idle), user).Order("created_at,id").Find(&rows).Error
+	err := s.db.From(ctx, "sessions").Where("user_id=? AND revoked_at IS NULL AND expires_at>? AND last_seen_at>=? AND security_version=(SELECT security_version FROM users WHERE id=?)", user, now, now.Add(-idle), user).Order("created_at,id").All(&rows)
 	if err != nil {
 		return nil, err
 	}
@@ -292,7 +287,7 @@ func (s *Store) ActiveSessions(ctx context.Context, user string, now time.Time, 
 func (s *Store) InsertSession(ctx context.Context, session domain.Session) error {
 	v := session.Snapshot()
 	r := sessionRow{ID: string(v.ID), UserID: string(v.UserID), TokenHash: string(v.TokenHash), CSRFHash: string(v.CSRFHash), SecurityVersion: v.SecurityVersion, AuthTime: time.Unix(v.AuthTime, 0).UTC(), LastSeenAt: time.Unix(v.LastSeenAt, 0).UTC(), ExpiresAt: time.Unix(v.ExpiresAt, 0).UTC(), CreatedAt: time.Unix(v.CreatedAt, 0).UTC()}
-	return conflict(s.db.WithContext(ctx).Create(&r).Error)
+	return conflict(s.db.From(ctx, "sessions").Insert(&r).Err)
 }
 func (s *Store) SaveSession(ctx context.Context, session domain.Session) (notificationErr error) {
 
@@ -302,22 +297,22 @@ func (s *Store) SaveSession(ctx context.Context, session domain.Session) (notifi
 		n := time.Unix(*v.RevokedAt, 0).UTC()
 		revoked = &n
 	}
-	r := s.db.WithContext(ctx).Model(&sessionRow{}).Where("id=?", v.ID).Updates(map[string]any{"last_seen_at": time.Unix(v.LastSeenAt, 0).UTC(), "csrf_hash": v.CSRFHash, "revoked_at": revoked})
-	if r.Error != nil {
-		return r.Error
+	r := s.db.From(ctx, "sessions").Where("id=?", v.ID).Set(map[string]any{"last_seen_at": time.Unix(v.LastSeenAt, 0).UTC(), "csrf_hash": v.CSRFHash, "revoked_at": revoked})
+	if r.Err != nil {
+		return r.Err
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return domain.ErrInvalidToken
 	}
 	return nil
 }
 func (s *Store) Token(ctx context.Context, hash string, lock bool) (domain.ActionToken, error) {
 	var r tokenRow
-	q := s.db.WithContext(ctx)
+	q := s.db.From(ctx, "action_tokens")
 	if lock {
-		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
+		q = q.Lock(es.LockUpdate)
 	}
-	if err := q.First(&r, "token_hash=?", hash).Error; err != nil {
+	if err := q.Where("token_hash=?", hash).One(&r); err != nil {
 		return domain.ActionToken{}, missing(err)
 	}
 	var uid domain.AccountID
@@ -338,30 +333,30 @@ func (s *Store) InsertToken(ctx context.Context, t domain.ActionToken) error {
 		n := string(v.UserID)
 		uid = &n
 	}
-	return conflict(s.db.WithContext(ctx).Create(&tokenRow{Pending: v.Pending, ID: string(v.ID), UserID: uid, Email: string(v.Email), Purpose: string(v.Purpose), TokenHash: string(v.Hash), ExpiresAt: time.Unix(v.ExpiresAt, 0).UTC(), CreatedAt: time.Now().UTC()}).Error)
+	return conflict(s.db.From(ctx, "action_tokens").Insert(&tokenRow{Pending: v.Pending, ID: string(v.ID), UserID: uid, Email: string(v.Email), Purpose: string(v.Purpose), TokenHash: string(v.Hash), ExpiresAt: time.Unix(v.ExpiresAt, 0).UTC(), CreatedAt: time.Now().UTC()}).Err)
 }
 func (s *Store) SaveToken(ctx context.Context, t domain.ActionToken) error {
 	v := t.Snapshot()
 	if v.ConsumedAt == nil {
 		return domain.ErrInvalidToken
 	}
-	r := s.db.WithContext(ctx).Model(&tokenRow{}).Where("id=? AND consumed_at IS NULL", v.ID).Updates(map[string]any{"consumed_at": time.Unix(*v.ConsumedAt, 0).UTC(), "pending": ""})
-	if r.Error != nil {
-		return r.Error
+	r := s.db.From(ctx, "action_tokens").Where("id=? AND consumed_at IS NULL", v.ID).Set(map[string]any{"consumed_at": time.Unix(*v.ConsumedAt, 0).UTC(), "pending": ""})
+	if r.Err != nil {
+		return r.Err
 	}
-	if r.RowsAffected != 1 {
+	if r.Affected != 1 {
 		return domain.ErrInvalidToken
 	}
 	return nil
 }
 func (s *Store) InvalidateTokens(ctx context.Context, target string, p domain.TokenPurpose, now time.Time) error {
-	q := s.db.WithContext(ctx).Model(&tokenRow{}).Where("purpose=? AND consumed_at IS NULL", p)
+	q := s.db.From(ctx, "action_tokens").Where("purpose=? AND consumed_at IS NULL", p)
 	if p == domain.PasswordReset {
 		q = q.Where("user_id=?", target)
 	} else {
 		q = q.Where("email=?", target)
 	}
-	return q.Updates(map[string]any{"consumed_at": now, "pending": ""}).Error
+	return q.Set(map[string]any{"consumed_at": now, "pending": ""}).Err
 }
 func (s *Store) SaveOAuthFlow(ctx context.Context, key string, f application.OAuthFlow) error {
 	if s.cache == nil {
@@ -394,13 +389,13 @@ func (s *Store) ConsumeOAuthFlow(ctx context.Context, key string) (application.O
 	return application.DecodeFlow(body)
 }
 func missing(err error) error {
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, database.ErrMissing) {
 		return domain.ErrNotFound
 	}
 	return err
 }
 func conflict(err error) error {
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
+	if errors.Is(err, database.ErrDuplicate) {
 		return domain.ErrConflict
 	}
 	return err
@@ -410,6 +405,6 @@ func conflict(err error) error {
 // HasAccounts 在绑定事务内检查本地初始化是否已经完成。
 func (s *Store) HasAccounts(ctx context.Context) (bool, error) {
 	var count int64
-	err := s.db.WithContext(ctx).Model(&userRow{}).Count(&count).Error
+	err := s.db.From(ctx, "users").Count(&count)
 	return count > 0, err
 }

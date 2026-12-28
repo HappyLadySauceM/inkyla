@@ -15,13 +15,13 @@
 
 | 环境 | 从这里开始 |
 | --- | --- |
-| 已有 1Panel v2 | [安装本地应用、同步新版和升级原实例](../deploy/1panel/README.md) |
+| 已有 1Panel v2 | [安装 V3 本地应用或维护已有 V3 实例](../deploy/1panel/README.md) |
 | 使用 Docker Compose | [单容器部署](#单容器部署) |
 | 需要修改源码 | [本地开发](#本地开发) |
 
 **第一次登录** 请先限制站点访问。空库的站主用户名和密码均为 `KnowledgeCore`，在 `/admin` 改密后再开放网站。建议先配置站点名称、公开地址和备份，再发布第一篇文章。
 
-已有 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
+已有 V3 的 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
 
 ## 本地开发
 
@@ -43,12 +43,19 @@ pnpm dev --experimental-https
 
 ## 运行与升级
 
-- 先离线备份数据库及媒体目录。SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。PostgreSQL 需先运行 `bash sql/migrate.sh --config configs/config.yaml`。历史迁移按校验和保留。
+- SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。首次部署 PostgreSQL 时，设置 `database.driver: postgres` 并在独立空库执行 `bash sql/migrate.sh --config configs/config.yaml`。从 V3 归档恢复时保持目标库为空，跳过初始化迁移。两种数据库都支持本地媒体和[私有 S3 兼容桶](media-storage.md)。
 - 生产环境设置 `KNOWLEDGE_CORE_IDENTITY_WEB_BASE_URL` 和 `KNOWLEDGE_CORE_WEB_ORIGIN` 为同一个 HTTPS 地址。Next.js 使用 `KNOWLEDGE_CORE_API_ORIGIN` 访问内部 API，默认值为 `http://127.0.0.1:8081`。通过 HTTPS 反向代理访问前端。
 - 公开文章使用 `/posts/{slug}`。旧文章和保留的工作区链接重定向至新路径。管理客户端需更新为 `/api/v1/admin`。后台从会话确定站点，原协作接口已移除。
 - 运行 `just api` 和 `just verify` 检查后端。前端验证见 [web](../web/README.md)。
 
-参阅 [架构](architecture.md)、[领域设计](domain-design.md)、[媒体存储](media-storage.md)、[备份与恢复](backup-restore.md)、[迁移](../sql/migrate/README.md) 和 [接口文档](../api/swagger/docs/swagger.yaml)。
+### 站主如何升级
+
+更新前先[备份数据库与附件](backup-restore.md)，单独保管原密钥、配置和站点授权。站主打开 `/admin/updates`，按目的选择入口。
+
+- **切换到 Pro**　在「许可证与权益」中输入激活码。仅受管的 V3 稳定版支持[同版本换包](versioning.md#从-free-切换同版本-pro)。RC 和普通开发服务器不能直接换版。
+- **更新当前版本**　在「系统更新」中检查[同版别更新](versioning.md#同版别更新到更高版本)。Free 使用公开更新源，Pro 使用当前绑定获取安装包。
+
+首次配置请核对[部署条件](versioning.md#部署条件)和[两种验签公钥](versioning.md#发行包与版本检查)。更新期间暂时无法访问时，先[查看启动器状态](versioning.md#维护期间排查)，不要重复提交。
 
 ## 读者账号与登录保护
 
@@ -107,7 +114,7 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 
 ## 单容器部署
 
-使用 1Panel v2 时，可从 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla/releases) 下载带 `-1panel.tar.gz` 后缀的本地应用包，按[安装指南](../deploy/1panel/README.md)配置网站地址和端口。
+V3 处于开发阶段。1Panel v2 使用独立的 [V3 本地应用](../deploy/1panel/README.md)。正式版发行后可从 [V3 下载页](https://github.com/HappyLadySauceM/inkyla-v3/releases) 下载带 `-1panel.tar.gz` 后缀的应用包。V2 站点请保留原程序和数据，使用匹配的工具[备份与恢复](backup-restore.md)。V3 需要独立空环境，当前不支持原地升级 V2 或将其备份直接导入 V3。
 
 组合镜像支持 Linux amd64。启动器在 3000 端口统一接收请求，Next.js 和 Go API 分别监听容器内的回环地址 3001 和 8081。对外配置 HTTPS 反向代理，保留原始 Host 和 Origin，转发到宿主机 `127.0.0.1:3000`。存活检查用 `/livez`，就绪检查用 `/readyz`。
 
@@ -117,17 +124,16 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 cp configs/config-example.yaml configs/config.yaml
 sudo install -d -m 0700 -o 10001 -g 10001 data backups
 export KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com
-export KC_TAG=v2.7.0
-docker compose -f docker-compose.production.yaml up -d
+export KC_TAG="$(go run ./tools/imageversion)"
+just --set image ghcr.io/happyladysaucem/inkyla-v3 build
+docker compose -f docker-compose.production.yaml up -d --pull never
 ```
 
-可将 `KC_TAG` 改为具体的稳定版本或使用默认的 `latest`。请在首次对外开放前完成改密。从 v1.0.0 迁入时需先停机备份，使用新版生产 Compose 和 v1.1.0 镜像首次启用托管启动器。之后可在后台「系统设置 → 系统更新」升级。重建时须保留版本卷，详见[更新与恢复](versioning.md)。
-
-从双容器迁入时，先在副本上检查数据路径、媒体目录及权限。停掉旧 Web 和 API 并备份后再切换，禁止新旧服务同时写入。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。使用 PostgreSQL 时保留原数据库连接并先执行迁移，外部 Redis 需显式配置驱动和地址。切换前确认网关只转发到组合容器入口。
+以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。外部数据库和 S3 的端点必须能从容器访问。通过受保护的配置或 Compose 覆盖文件向服务注入相应凭据。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
 
 ## 构建
 
-在根目录执行 `just build`，从当前源码生成组合镜像。默认使用 `node:24-alpine`，可通过 `BASE_IMAGE` 指定镜像源。CI 使用集群内 Zot。版本、发布通道和本地 PostgreSQL 部署见[版本管理](versioning.md)。
+在根目录执行 `just build`，从当前源码生成组合镜像。默认使用 `node:24-alpine`，可通过 `BASE_IMAGE` 指定镜像源。版本、发布通道和本地 PostgreSQL 部署见[版本管理](versioning.md)。
 
 ## MCP 与 AI 功能
 

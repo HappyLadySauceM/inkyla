@@ -64,7 +64,32 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 	if _, err := admin.Exec(ctx, "SET search_path TO "+quotedSchema); err != nil {
 		t.Fatalf("select isolated migration test schema: %v", err)
 	}
-	if err := runMigrationsInSchema(ctx, cfg, filepath.Join("..", "migrations"), slog.New(slog.NewJSONHandler(io.Discard, nil)), schema); err != nil {
+	baseline, err := loadMigrations(filepath.Join("..", "migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = verifyMigrations(baseline); err != nil {
+		t.Fatal(err)
+	}
+	logDiscard := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	// Simulate a pre-V3 ledger in the disposable schema, then restart from an empty schema.
+	// 在一次性测试 schema 中模拟旧账本，再从空库重新安装。
+	if _, err := admin.Exec(ctx, "CREATE TABLE schema_migrations (version text PRIMARY KEY, checksum char(64) NOT NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "INSERT INTO schema_migrations VALUES($1,$2)", baseline[0].version, baseline[0].checksum); err != nil {
+		t.Fatal(err)
+	}
+	if err := runMigrationsInSchema(ctx, cfg, baseline, logDiscard, schema); err == nil || !strings.Contains(err.Error(), "pre-V3") {
+		t.Fatal("old database not rejected", err)
+	}
+	if _, err := admin.Exec(ctx, "DROP TABLE schema_migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if err := runMigrationsInSchema(ctx, cfg, baseline[:1], logDiscard, schema); err != nil {
+		t.Fatal(err)
+	}
+	if err := runMigrationsInSchema(ctx, cfg, baseline, logDiscard, schema); err != nil {
 		t.Fatalf("apply repository SQL migrations: %v", err)
 	}
 	var notificationIndexes int
@@ -76,9 +101,16 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 		t.Fatalf("notification migration did not create its outbox table: exists=%v error=%v", outboxExists, err)
 	}
 	root := t.TempDir()
-	writeMigration(t, root, "001_probe.sql", "CREATE TABLE migration_probe (id integer PRIMARY KEY); INSERT INTO migration_probe (id) VALUES (1), (2);")
+	runProbe := func(log *slog.Logger) error {
+		probes, err := loadMigrations(root)
+		if err != nil {
+			return err
+		}
+		return runMigrationsInSchema(ctx, cfg, append(baseline[:len(baseline):len(baseline)], probes...), log, schema)
+	}
+	writeMigration(t, root, "060_probe.sql", "CREATE TABLE migration_probe (id integer PRIMARY KEY); INSERT INTO migration_probe (id) VALUES (1), (2);")
 	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
-	if err := runMigrationsInSchema(ctx, cfg, root, log, schema); err != nil {
+	if err := runProbe(log); err != nil {
 		t.Fatalf("apply multi-statement migration: %v", err)
 	}
 	var count int
@@ -91,7 +123,7 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 	for range 2 {
 		go func() {
 			<-start
-			results <- runMigrationsInSchema(ctx, cfg, root, log, schema)
+			results <- runProbe(log)
 		}()
 	}
 	close(start)
@@ -101,8 +133,8 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 		}
 	}
 
-	writeMigration(t, root, "002_rollback.sql", "CREATE TABLE should_rollback (id integer); SELECT knowledge_core_missing_test_function();")
-	if err := runMigrationsInSchema(ctx, cfg, root, log, schema); err == nil {
+	writeMigration(t, root, "061_rollback.sql", "CREATE TABLE should_rollback (id integer); SELECT knowledge_core_missing_test_function();")
+	if err := runProbe(log); err == nil {
 		t.Fatal("expected the invalid migration statement to fail")
 	}
 	var rolledBack sql.NullString
@@ -110,8 +142,8 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 		t.Fatalf("failed migration left partial DDL behind: relation=%v err=%v", rolledBack, err)
 	}
 
-	writeMigration(t, root, "001_probe.sql", "CREATE TABLE migration_probe (id integer PRIMARY KEY); INSERT INTO migration_probe (id) VALUES (1);")
-	if err := runMigrationsInSchema(ctx, cfg, root, log, schema); err == nil || !strings.Contains(err.Error(), "has changed") {
+	writeMigration(t, root, "060_probe.sql", "CREATE TABLE migration_probe (id integer PRIMARY KEY); INSERT INTO migration_probe (id) VALUES (1);")
+	if err := runProbe(log); err == nil || !strings.Contains(err.Error(), "has changed") {
 		t.Fatalf("edited applied migration was not rejected: %v", err)
 	}
 }

@@ -2,38 +2,35 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
 	"errors"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 
 	"github.com/HappyLadySauceM/inkyla/internal/organization/application"
 	"github.com/HappyLadySauceM/inkyla/internal/organization/domain"
 
 	"time"
-
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
-type Store struct{ db *gorm.DB }
+type Store struct{ db *database.DB }
 
 // NewStore binds repositories to a root connection or an explicit transaction.
 // NewStore 将仓储绑定到根连接或显式事务。
-func NewStore(db *gorm.DB) *Store { return &Store{db: db} }
+func NewStore(db *database.DB) *Store { return &Store{db: db} }
 
 type orgRow struct {
-	ID                string `gorm:"primaryKey;type:uuid"`
+	ID                string
 	Name              string
-	OwnerMembershipID *string `gorm:"type:uuid"`
+	OwnerMembershipID *string
 	Version           int64
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 }
 
-func (orgRow) TableName() string { return "organizations" }
-
 type memberRow struct {
-	ID             string `gorm:"primaryKey;type:uuid"`
-	OrganizationID string `gorm:"type:uuid;uniqueIndex:ux_membership_org_user,priority:1;uniqueIndex:ux_membership_id_org,priority:1"`
-	UserID         string `gorm:"type:uuid;uniqueIndex:ux_membership_org_user,priority:2"`
+	ID             string
+	OrganizationID string
+	UserID         string
 	Role           string
 	Status         string
 	Version        int64
@@ -41,11 +38,9 @@ type memberRow struct {
 	UpdatedAt      time.Time
 }
 
-func (memberRow) TableName() string { return "memberships" }
-
 func (s *Store) LoadOrganization(ctx context.Context, id string) (domain.Organization, error) {
 	var r orgRow
-	if err := s.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).First(&r, "id=?", id).Error; err != nil {
+	if err := s.db.From(ctx, "organizations").Lock(es.LockShare).Where("id=?", id).One(&r); err != nil {
 		return domain.Organization{}, notFound(err)
 	}
 	if r.OwnerMembershipID == nil {
@@ -57,14 +52,14 @@ func (s *Store) InsertOrganization(ctx context.Context, o domain.Organization) e
 	v := o.Snapshot()
 	owner := string(v.OwnerMembershipID)
 	now := time.Now().UTC()
-	if err := s.db.WithContext(ctx).Create(&orgRow{ID: string(v.ID), Name: v.Name, OwnerMembershipID: &owner, Version: v.Version, CreatedAt: now, UpdatedAt: now}).Error; err != nil {
+	if err := s.db.From(ctx, "organizations").Insert(&orgRow{ID: string(v.ID), Name: v.Name, OwnerMembershipID: &owner, Version: v.Version, CreatedAt: now, UpdatedAt: now}).Err; err != nil {
 		return conflict(err)
 	}
-	return s.db.WithContext(ctx).Exec("INSERT INTO organization_topologies (organization_id) VALUES (?)", v.ID).Error
+	return s.db.Exec(ctx, "INSERT INTO organization_topologies (organization_id) VALUES (?)", v.ID)
 }
 func (s *Store) MemberByUser(ctx context.Context, org, user string) (domain.Membership, error) {
 	var r memberRow
-	if err := s.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).First(&r, "organization_id=? AND user_id=?", org, user).Error; err != nil {
+	if err := s.db.From(ctx, "memberships").Lock(es.LockShare).Where("organization_id=? AND user_id=?", org, user).One(&r); err != nil {
 		return domain.Membership{}, notFound(err)
 	}
 	v := domain.MembershipState{ID: domain.MembershipID(r.ID), OrganizationID: domain.OrganizationID(r.OrganizationID), UserID: r.UserID, Role: domain.Role(r.Role), Status: domain.MembershipStatus(r.Status), Version: r.Version}
@@ -73,40 +68,37 @@ func (s *Store) MemberByUser(ctx context.Context, org, user string) (domain.Memb
 func (s *Store) InsertMembership(ctx context.Context, m domain.Membership) error {
 	v := m.Snapshot()
 	now := time.Now().UTC()
-	return conflict(s.db.WithContext(ctx).Create(&memberRow{ID: string(v.ID), OrganizationID: string(v.OrganizationID), UserID: v.UserID, Role: string(v.Role), Status: string(v.Status), Version: v.Version, CreatedAt: now, UpdatedAt: now}).Error)
+	return conflict(s.db.From(ctx, "memberships").Insert(&memberRow{ID: string(v.ID), OrganizationID: string(v.OrganizationID), UserID: v.UserID, Role: string(v.Role), Status: string(v.Status), Version: v.Version, CreatedAt: now, UpdatedAt: now}).Err)
 }
 
 // ActiveMemberships only needs a second row to detect ambiguous site access.
 // ActiveMemberships 读取至多两行即可识别站点归属不唯一的情况。
 func (s *Store) ActiveMemberships(ctx context.Context, user string) ([]application.SiteMembership, error) {
 	var out []application.SiteMembership
-	err := s.db.WithContext(ctx).Table("organizations o").
-		Select("o.id AS site_id, m.id = o.owner_membership_id AS is_owner").
-		Joins("JOIN memberships m ON m.organization_id = o.id").
-		Where("m.user_id = ? AND m.status = 'active'", user).Limit(2).Scan(&out).Error
+	err := s.db.From(ctx, "organizations o").Columns("o.id AS site_id, m.id = o.owner_membership_id AS is_owner").Join("JOIN memberships m ON m.organization_id = o.id").Where("m.user_id = ? AND m.status = 'active'", user).Limit(2).All(&out)
 	return out, err
 }
 
 func notFound(err error) error {
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, database.ErrMissing) {
 		return domain.ErrNotFound
 	}
 	return err
 }
 func conflict(err error) error {
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
+	if errors.Is(err, database.ErrDuplicate) {
 		return domain.ErrConflict
 	}
 	return err
 }
 func (s *Store) RequireEmptyDeployment(ctx context.Context) error {
-	if s.db.Dialector.Name() == "postgres" {
-		if err := s.db.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtextextended('system:organization',0))").Error; err != nil {
+	if s.db.Name() == "postgres" {
+		if err := s.db.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('system:organization',0))"); err != nil {
 			return err
 		}
 	}
 	var count int64
-	if err := s.db.WithContext(ctx).Model(&orgRow{}).Count(&count).Error; err != nil {
+	if err := s.db.From(ctx, "organizations").Count(&count); err != nil {
 		return err
 	}
 	if count != 0 {
@@ -117,7 +109,7 @@ func (s *Store) RequireEmptyDeployment(ctx context.Context) error {
 
 func (s *Store) OwnerID(ctx context.Context) (string, error) {
 	var id string
-	err := s.db.WithContext(ctx).Table("organizations o").Select("m.user_id").Joins("JOIN memberships m ON m.organization_id=o.id AND m.id=o.owner_membership_id").Where("m.status='active'").Row().Scan(&id)
+	err := s.db.From(ctx, "organizations o").Columns("m.user_id").Join("JOIN memberships m ON m.organization_id=o.id AND m.id=o.owner_membership_id").Where("m.status='active'").Scan(&id)
 	return id, err
 }
 
@@ -125,6 +117,6 @@ func (s *Store) OwnerID(ctx context.Context) (string, error) {
 // OrganizationCount 读取部署的组织数量用于启动校验，不修改组织数据。
 func (s *Store) OrganizationCount(ctx context.Context) (int64, error) {
 	var count int64
-	err := s.db.WithContext(ctx).Model(&orgRow{}).Count(&count).Error
+	err := s.db.From(ctx, "organizations").Count(&count)
 	return count, err
 }

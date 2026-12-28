@@ -15,11 +15,11 @@ func (s *Store) BackupObjects(ctx context.Context, after string, limit int) ([]c
 		return nil, errors.New("invalid backup inventory page size")
 	}
 	var assets []assetRow
-	if err := s.db.WithContext(ctx).Where("object_key > ?", after).Order("object_key").Limit(limit).Find(&assets).Error; err != nil {
+	if err := s.db.From(ctx, "media_assets").Where("object_key > ?", after).Order("object_key").Limit(limit).All(&assets); err != nil {
 		return nil, err
 	}
 	var uploads []uploadRow
-	if err := s.db.WithContext(ctx).Where("object_key > ? AND state = ? AND digest <> ''", after, "writing").Order("object_key").Limit(limit).Find(&uploads).Error; err != nil {
+	if err := s.db.From(ctx, "media_uploads").Where("object_key > ? AND state = ? AND digest <> ''", after, "writing").Order("object_key").Limit(limit).All(&uploads); err != nil {
 		return nil, err
 	}
 	out := make([]contracts.BackupObject, 0, len(assets)+len(uploads))

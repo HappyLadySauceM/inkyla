@@ -4,6 +4,8 @@ package infrastructure
 
 import (
 	"context"
+	es "entgo.io/ent/dialect/sql"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/observability"
 
@@ -13,8 +15,6 @@ import (
 
 	"github.com/HappyLadySauceM/inkyla/internal/notification/application"
 	"github.com/HappyLadySauceM/inkyla/internal/notification/domain"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 const (
@@ -25,16 +25,16 @@ const (
 // Store persists and claims email delivery rows from the configured database outbox.
 // Store 负责持久化并认领所配置数据库发件箱中的邮件任务。
 type Store struct {
-	db    *gorm.DB
+	db    *database.DB
 	bound bool
 }
 
 // NewStore creates the outbox adapter backed by the application's database connection.
 // NewStore 使用应用程序的数据库连接创建发件箱适配器。
-func NewStore(db *gorm.DB) *Store { return &Store{db: db} }
+func NewStore(db *database.DB) *Store { return &Store{db: db} }
 
 type outboxRow struct {
-	ID                                 string `gorm:"primaryKey;type:uuid"`
+	ID                                 string
 	Recipient                          string
 	Subject                            string
 	Ciphertext                         string
@@ -46,8 +46,6 @@ type outboxRow struct {
 	Traceparent, Tracestate, RequestID string
 	CreatedAt                          time.Time
 }
-
-func (outboxRow) TableName() string { return "email_outbox" }
 
 // Enqueue inserts a prepared email through the caller's transaction so business state and notification intent commit together.
 // Enqueue 使用调用方事务写入准备好的邮件，使业务状态与通知意图一同提交。
@@ -62,7 +60,7 @@ func (s *Store) Enqueue(ctx context.Context, message application.PreparedEmail) 
 	v := delivery.Snapshot()
 	source := observability.Capture(ctx)
 	row := outboxRow{Traceparent: source.Traceparent, Tracestate: source.Tracestate, RequestID: source.RequestID, ID: v.ID, Recipient: message.Recipient, Subject: message.Subject, Ciphertext: message.Ciphertext, State: string(v.State), AvailableAt: v.AvailableAt.UTC(), ExpiresAt: v.ExpiresAt.UTC(), CreatedAt: time.Now().UTC()}
-	return storeError("enqueue email", s.db.WithContext(ctx).Create(&row).Error)
+	return storeError("enqueue email", s.db.From(ctx, "email_outbox").Insert(&row).Err)
 }
 
 // Claim exclusively selects a candidate, then applies the domain transition using database time.
@@ -72,24 +70,24 @@ func (s *Store) Claim(ctx context.Context) (*application.OutboxMessage, error) {
 		return nil, application.ErrInvalidConfiguration
 	}
 	var message *application.OutboxMessage
-	err := s.within(ctx, func(tx *gorm.DB) error {
+	err := s.within(ctx, func(tx *database.DB) error {
 		var row outboxRow
-		now, err := databaseNow(tx)
+		now, err := databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if tx.Dialector.Name() == "sqlite" {
-			err = tx.Where("attempts<? AND expires_at>? AND ((state='pending' AND available_at<=?) OR (state='sending' AND locked_until<=?))", domain.MaxDeliveryAttempts, now, now, now).Order("available_at,created_at,id").First(&row).Error
+		if tx.Name() == "sqlite" {
+			err = tx.From(ctx, "email_outbox").Where("attempts<? AND expires_at>? AND ((state='pending' AND available_at<=?) OR (state='sending' AND locked_until<=?))", domain.MaxDeliveryAttempts, now, now, now).Order("available_at,created_at,id").One(&row)
 		} else {
-			err = tx.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Where(`attempts<? AND expires_at>clock_timestamp() AND ((state='pending' AND available_at<=clock_timestamp()) OR (state='sending' AND locked_until<=clock_timestamp()))`, domain.MaxDeliveryAttempts).Order("available_at,created_at,id").First(&row).Error
+			err = tx.From(ctx, "email_outbox").Lock(es.LockUpdate, es.WithLockAction(es.SkipLocked)).Where(`attempts<? AND expires_at>clock_timestamp() AND ((state='pending' AND available_at<=clock_timestamp()) OR (state='sending' AND locked_until<=clock_timestamp()))`, domain.MaxDeliveryAttempts).Order("available_at,created_at,id").One(&row)
 		}
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, database.ErrMissing) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		now, err = databaseNow(tx)
+		now, err = databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -104,14 +102,14 @@ func (s *Store) Claim(ctx context.Context) (*application.OutboxMessage, error) {
 			return err
 		}
 		v := delivery.Snapshot()
-		r := tx.Model(&outboxRow{}).Where("id=? AND attempts=?", row.ID, row.Attempts).Updates(map[string]any{"state": v.State, "attempts": v.Attempts, "locked_until": v.LockedUntil})
-		if r.Error != nil {
-			return r.Error
+		r := tx.From(ctx, "email_outbox").Where("id=? AND attempts=?", row.ID, row.Attempts).Set(map[string]any{"state": v.State, "attempts": v.Attempts, "locked_until": v.LockedUntil})
+		if r.Err != nil {
+			return r.Err
 		}
-		if r.RowsAffected != 1 {
+		if r.Affected != 1 {
 			return nil
 		}
-		measured, err := databaseNow(tx)
+		measured, err := databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -123,17 +121,17 @@ func (s *Store) Claim(ctx context.Context) (*application.OutboxMessage, error) {
 	}
 	return message, nil
 }
-func databaseNow(tx *gorm.DB) (time.Time, error) {
-	if tx.Dialector.Name() == "sqlite" {
+func databaseNow(ctx context.Context, tx *database.DB) (time.Time, error) {
+	if tx.Name() == "sqlite" {
 		var value string
-		err := tx.Raw("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')").Row().Scan(&value)
+		err := tx.Read(ctx, "SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')").Scan(&value)
 		if err != nil {
 			return time.Time{}, err
 		}
 		return time.Parse(time.RFC3339Nano, value)
 	}
 	var now time.Time
-	err := tx.Raw("SELECT clock_timestamp()").Row().Scan(&now)
+	err := tx.Read(ctx, "SELECT clock_timestamp()").Scan(&now)
 	return now, err
 }
 func restoreDelivery(row outboxRow) (domain.EmailDelivery, error) {
@@ -147,15 +145,15 @@ func (s *Store) transition(ctx context.Context, id string, attempt int, apply fu
 		return "", application.ErrInvalidCommand
 	}
 	var state domain.DeliveryState
-	err := s.within(ctx, func(tx *gorm.DB) error {
+	err := s.within(ctx, func(tx *database.DB) error {
 		var row outboxRow
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&row, "id=?", id).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+		if err := tx.From(ctx, "email_outbox").Lock(es.LockUpdate).Where("id=?", id).One(&row); err != nil {
+			if errors.Is(err, database.ErrMissing) {
 				return domain.ErrLeaseLost
 			}
 			return err
 		}
-		now, err := databaseNow(tx)
+		now, err := databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -171,17 +169,17 @@ func (s *Store) transition(ctx context.Context, id string, attempt int, apply fu
 		if v.State == domain.Sent || v.State == domain.Failed {
 			updates["ciphertext"] = ""
 		}
-		q := tx.Model(&outboxRow{})
-		if tx.Dialector.Name() == "sqlite" {
+		q := tx.From(ctx, "email_outbox")
+		if tx.Name() == "sqlite" {
 			q = q.Where("id=? AND state='sending' AND attempts=? AND locked_until>?", id, attempt, now)
 		} else {
 			q = q.Where("id=? AND state='sending' AND attempts=? AND locked_until>clock_timestamp()", id, attempt)
 		}
-		r := q.Updates(updates)
-		if r.Error != nil {
-			return r.Error
+		r := q.Set(updates)
+		if r.Err != nil {
+			return r.Err
 		}
-		if r.RowsAffected != 1 {
+		if r.Affected != 1 {
 			return domain.ErrLeaseLost
 		}
 		state = v.State
@@ -223,21 +221,21 @@ func (s *Store) Sweep(ctx context.Context, limit int) (int64, error) {
 		limit = application.MaxSweepBatch
 	}
 	var count int64
-	err := s.within(ctx, func(tx *gorm.DB) error {
+	err := s.within(ctx, func(tx *database.DB) error {
 		var rows []outboxRow
-		now, err := databaseNow(tx)
+		now, err := databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if tx.Dialector.Name() == "sqlite" {
-			err = tx.Where("(state='pending' AND (expires_at<=? OR attempts>=?)) OR (state='sending' AND locked_until<=? AND (expires_at<=? OR attempts>=?))", now, domain.MaxDeliveryAttempts, now, now, domain.MaxDeliveryAttempts).Order("expires_at,created_at,id").Limit(limit).Find(&rows).Error
+		if tx.Name() == "sqlite" {
+			err = tx.From(ctx, "email_outbox").Where("(state='pending' AND (expires_at<=? OR attempts>=?)) OR (state='sending' AND locked_until<=? AND (expires_at<=? OR attempts>=?))", now, domain.MaxDeliveryAttempts, now, now, domain.MaxDeliveryAttempts).Order("expires_at,created_at,id").Limit(limit).All(&rows)
 		} else {
-			err = tx.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).Where(`(state='pending' AND (expires_at<=clock_timestamp() OR attempts>=?)) OR (state='sending' AND locked_until<=clock_timestamp() AND (expires_at<=clock_timestamp() OR attempts>=?))`, domain.MaxDeliveryAttempts, domain.MaxDeliveryAttempts).Order("expires_at,created_at,id").Limit(limit).Find(&rows).Error
+			err = tx.From(ctx, "email_outbox").Lock(es.LockUpdate, es.WithLockAction(es.SkipLocked)).Where(`(state='pending' AND (expires_at<=clock_timestamp() OR attempts>=?)) OR (state='sending' AND locked_until<=clock_timestamp() AND (expires_at<=clock_timestamp() OR attempts>=?))`, domain.MaxDeliveryAttempts, domain.MaxDeliveryAttempts).Order("expires_at,created_at,id").Limit(limit).All(&rows)
 		}
 		if err != nil {
 			return err
 		}
-		now, err = databaseNow(tx)
+		now, err = databaseNow(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -255,11 +253,11 @@ func (s *Store) Sweep(ctx context.Context, limit int) (int64, error) {
 		if len(ids) == 0 {
 			return nil
 		}
-		result := tx.Model(&outboxRow{}).Where("id IN ?", ids).Updates(map[string]any{"state": domain.Failed, "ciphertext": "", "locked_until": nil})
-		if result.Error != nil {
-			return result.Error
+		result := tx.From(ctx, "email_outbox").Where("id IN ?", ids).Set(map[string]any{"state": domain.Failed, "ciphertext": "", "locked_until": nil})
+		if result.Err != nil {
+			return result.Err
 		}
-		count = result.RowsAffected
+		count = result.Affected
 		return nil
 	})
 	if err != nil {
@@ -274,25 +272,25 @@ func (s *Store) Stats(ctx context.Context) (application.OutboxStats, error) {
 	if s == nil || s.db == nil || ctx == nil {
 		return application.OutboxStats{}, application.ErrInvalidConfiguration
 	}
-	if s.db.Dialector.Name() == "sqlite" {
+	if s.db.Name() == "sqlite" {
 		var stats application.OutboxStats
 		var age int64
-		err := s.db.WithContext(ctx).Raw(`SELECT
+		err := s.db.Read(ctx, `SELECT
  (SELECT COUNT(*) FROM email_outbox WHERE state='pending'),
  (SELECT COUNT(*) FROM email_outbox WHERE state='sending'),
  (SELECT COUNT(*) FROM email_outbox WHERE state='failed'),
- COALESCE((SELECT CAST(MAX(0,(julianday('now')-julianday(MIN(available_at)))*86400000) AS INTEGER) FROM email_outbox WHERE state='pending'),0)`).Row().Scan(&stats.Pending, &stats.Sending, &stats.Failed, &age)
+ COALESCE((SELECT CAST(MAX(0,(julianday('now')-julianday(MIN(available_at)))*86400000) AS INTEGER) FROM email_outbox WHERE state='pending'),0)`).Scan(&stats.Pending, &stats.Sending, &stats.Failed, &age)
 		stats.OldestPendingAge = time.Duration(age) * time.Millisecond
 		return stats, storeError("read outbox stats", err)
 	}
 	var stats application.OutboxStats
 	var oldestPendingAgeMS int64
-	err := s.db.WithContext(ctx).Raw(`SELECT
+	err := s.db.Read(ctx, `SELECT
 		(SELECT COUNT(*) FROM email_outbox WHERE state = 'pending'),
 		(SELECT COUNT(*) FROM email_outbox WHERE state = 'sending'),
 		(SELECT COUNT(*) FROM email_outbox WHERE state = 'failed'),
 		COALESCE((SELECT FLOOR(EXTRACT(EPOCH FROM GREATEST(interval '0', clock_timestamp() - MIN(available_at))) * 1000)::bigint
-			FROM email_outbox WHERE state = 'pending'), 0)`).Row().Scan(&stats.Pending, &stats.Sending, &stats.Failed, &oldestPendingAgeMS)
+			FROM email_outbox WHERE state = 'pending'), 0)`).Scan(&stats.Pending, &stats.Sending, &stats.Failed, &oldestPendingAgeMS)
 	if err != nil {
 		return application.OutboxStats{}, storeError("read outbox stats", err)
 	}

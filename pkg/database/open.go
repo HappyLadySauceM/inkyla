@@ -11,10 +11,6 @@ import (
 	"strings"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
-	"github.com/glebarez/sqlite"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 // Open prepares persistent storage and a bounded pool, without running migrations.
@@ -23,7 +19,7 @@ import (
 // SQLite 初始化在 ctx 期限内打开连接；PostgreSQL 连接探测由调用方执行。
 // The caller owns the returned pool; on failure all acquired resources are closed.
 // 调用方负责关闭返回的连接池；失败时关闭已获取的资源。
-func Open(ctx context.Context, cfg config.DatabaseConfig) (*gorm.DB, *sql.DB, error) {
+func Open(ctx context.Context, cfg config.DatabaseConfig) (*DB, *sql.DB, error) {
 	if ctx == nil {
 		return nil, nil, errors.New("database context is required")
 	}
@@ -33,7 +29,6 @@ func Open(ctx context.Context, cfg config.DatabaseConfig) (*gorm.DB, *sql.DB, er
 	if err := cfg.Validate(); err != nil {
 		return nil, nil, err
 	}
-	var dialector gorm.Dialector
 	var pool *sql.DB
 	if cfg.Driver == "sqlite" {
 		absolute, err := filepath.Abs(cfg.Path)
@@ -55,7 +50,7 @@ func Open(ctx context.Context, cfg config.DatabaseConfig) (*gorm.DB, *sql.DB, er
 			path = "/" + path
 		}
 		uri := url.URL{Scheme: "file", Path: path}
-		query := url.Values{"_pragma": {"foreign_keys(1)", "journal_mode(WAL)", "busy_timeout(5000)"}, "_txlock": {"immediate"}}
+		query := url.Values{"_pragma": {"foreign_keys(1)", "journal_mode(WAL)", "busy_timeout(5000)"}, "_txlock": {"immediate"}, "_time_format": {"sqlite"}}
 		uri.RawQuery = query.Encode()
 		pool = sql.OpenDB(sqliteConnector{dsn: uri.String()})
 		pool.SetMaxOpenConns(1)
@@ -63,19 +58,12 @@ func Open(ctx context.Context, cfg config.DatabaseConfig) (*gorm.DB, *sql.DB, er
 		if err := pool.PingContext(ctx); err != nil {
 			return nil, nil, errors.Join(err, pool.Close())
 		}
-		dialector = &sqlite.Dialector{Conn: pool}
 	} else {
 		var err error
 		pool, err = sql.Open("pgx", PostgreSQLDSN(cfg))
 		if err != nil {
 			return nil, nil, fmt.Errorf("open PostgreSQL pool: %w", err)
 		}
-		dialector = postgres.New(postgres.Config{Conn: pool})
-	}
-	db, err := gorm.Open(dialector, &gorm.Config{DisableAutomaticPing: true, TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
-	if err != nil {
-		err = errors.Join(err, pool.Close())
-		return nil, nil, fmt.Errorf("open database pool: %w", err)
 	}
 	if cfg.Driver == "sqlite" {
 		pool.SetMaxOpenConns(1)
@@ -89,5 +77,5 @@ func Open(ctx context.Context, cfg config.DatabaseConfig) (*gorm.DB, *sql.DB, er
 	if err := ctx.Err(); err != nil {
 		return nil, nil, errors.Join(err, pool.Close())
 	}
-	return db, pool, nil
+	return New(pool, cfg.Driver), pool, nil
 }

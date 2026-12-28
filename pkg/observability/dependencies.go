@@ -12,75 +12,23 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
-	"gorm.io/gorm"
 )
 
-type databasePlugin struct{ runtime *Runtime }
-
-func (p databasePlugin) Name() string { return "inkyla-observability" }
-func (p databasePlugin) Initialize(db *gorm.DB) error {
-	type queryState struct {
-		parent context.Context
-		end    func(error)
-	}
-	system := db.Dialector.Name()
+// InstrumentDatabase records operation names without SQL parameters or payloads.
+// InstrumentDatabase 仅记录操作类型，不记录 SQL 参数和内容。
+func (r *Runtime) InstrumentDatabase(db interface {
+	Name() string
+	SetObserver(func(context.Context, string) (context.Context, func(error)))
+}) error {
+	system := db.Name()
 	if system == "postgres" {
 		system = "postgresql"
 	}
-	before := func(operation string) func(*gorm.DB) {
-		return func(tx *gorm.DB) {
-			parent := tx.Statement.Context
-			ctx, end := p.runtime.Start(parent, db.Dialector.Name()+"."+operation, trace.SpanKindClient, trace.WithAttributes(attribute.String("db.system.name", system), attribute.String("db.operation.name", operation)))
-			tx.Statement.Context = ctx
-			tx.InstanceSet("observability.query", queryState{parent, end})
-		}
-	}
-	after := func(tx *gorm.DB) {
-		if value, ok := tx.InstanceGet("observability.query"); ok {
-			state := value.(queryState)
-			state.end(tx.Error)
-			tx.Statement.Context = state.parent
-		}
-	}
-	if err := db.Callback().Create().Before("gorm:create").Register("observability:before", before("INSERT")); err != nil {
-		return err
-	}
-	if err := db.Callback().Create().After("gorm:create").Register("observability:after", after); err != nil {
-		return err
-	}
-	if err := db.Callback().Query().Before("gorm:query").Register("observability:before", before("SELECT")); err != nil {
-		return err
-	}
-	if err := db.Callback().Query().After("gorm:query").Register("observability:after", after); err != nil {
-		return err
-	}
-	if err := db.Callback().Update().Before("gorm:update").Register("observability:before", before("UPDATE")); err != nil {
-		return err
-	}
-	if err := db.Callback().Update().After("gorm:update").Register("observability:after", after); err != nil {
-		return err
-	}
-	if err := db.Callback().Delete().Before("gorm:delete").Register("observability:before", before("DELETE")); err != nil {
-		return err
-	}
-	if err := db.Callback().Delete().After("gorm:delete").Register("observability:after", after); err != nil {
-		return err
-	}
-	if err := db.Callback().Raw().Before("gorm:raw").Register("observability:before", before("EXECUTE")); err != nil {
-		return err
-	}
-	if err := db.Callback().Raw().After("gorm:raw").Register("observability:after", after); err != nil {
-		return err
-	}
-	if err := db.Callback().Row().Before("gorm:row").Register("observability:before", before("SELECT")); err != nil {
-		return err
-	}
-	return db.Callback().Row().After("gorm:row").Register("observability:after", after)
+	db.SetObserver(func(ctx context.Context, operation string) (context.Context, func(error)) {
+		return r.Start(ctx, db.Name()+"."+operation, trace.SpanKindClient, trace.WithAttributes(attribute.String("db.system.name", system), attribute.String("db.operation.name", operation)))
+	})
+	return nil
 }
-
-// InstrumentDatabase registers parameter-free GORM callbacks; duplicate registration returns an error.
-// InstrumentDatabase 注册不采集参数的 GORM 回调；重复注册返回错误。
-func (r *Runtime) InstrumentDatabase(db *gorm.DB) error { return db.Use(databasePlugin{r}) }
 
 type cacheHook struct{ runtime *Runtime }
 

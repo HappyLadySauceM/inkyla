@@ -4319,6 +4319,97 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/updates/pro": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "查看同版 Pro 升级条件",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.ProUpgradeStatus"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "激活并切换至同版本 Pro",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "CSRF token",
+                        "name": "X-CSRF-Token",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "首次激活提交激活码，已绑定可提交空对象重试",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.ProUpgradeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.UpdateJobResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/common.BaseResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/uploads": {
             "post": {
                 "security": [
@@ -9255,6 +9346,37 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.ProUpgradeRequest": {
+            "type": "object",
+            "properties": {
+                "activation_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.ProUpgradeStatus": {
+            "type": "object",
+            "properties": {
+                "bound": {
+                    "type": "boolean"
+                },
+                "busy": {
+                    "type": "boolean"
+                },
+                "configured": {
+                    "type": "boolean"
+                },
+                "managed": {
+                    "type": "boolean"
+                },
+                "supported": {
+                    "type": "boolean"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "v1.ProfileFields": {
             "type": "object",
             "properties": {
@@ -9498,6 +9620,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "commit": {
+                    "type": "string"
+                },
+                "edition": {
+                    "type": "string"
+                },
+                "from_edition": {
                     "type": "string"
                 },
                 "manifest_sha256": {
@@ -10372,6 +10500,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "commit": {
+                    "type": "string"
+                },
+                "edition": {
                     "type": "string"
                 },
                 "go_version": {

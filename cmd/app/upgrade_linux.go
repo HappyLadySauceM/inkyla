@@ -23,10 +23,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/mod/semver"
 	"golang.org/x/sys/unix"
 
 	appoptions "github.com/HappyLadySauceM/inkyla/cmd/app/options"
+	"github.com/HappyLadySauceM/inkyla/cmd/app/svc"
 	"github.com/HappyLadySauceM/inkyla/pkg/config"
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"github.com/HappyLadySauceM/inkyla/pkg/version"
@@ -166,15 +166,37 @@ func (j *journal) load(ctx context.Context) error {
 	return nil
 }
 
+type updateProgress struct {
+	id, phase        string
+	downloaded, size int64
+}
+
 type maintenanceGate struct {
-	mu      sync.Mutex
-	open    bool
-	active  sync.WaitGroup
-	handler http.Handler
+	progress updateProgress
+	mu       sync.Mutex
+	open     bool
+	active   sync.WaitGroup
+	handler  http.Handler
+}
+
+func (g *maintenanceGate) report(p updateProgress) {
+	g.mu.Lock()
+	g.progress = p
+	g.mu.Unlock()
 }
 
 func (g *maintenanceGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.mu.Lock()
+	// The API stops during backup. Expose only transient progress for a known job, never the journal or its result.
+	// 备份时 API 暂停，仅向持有任务 ID 的请求提供临时进度，日志及最终结果仍需后台鉴权。
+	p := g.progress
+	if p.id != "" && r.Method == http.MethodGet && r.URL.Path == "/api/v1/admin/updates" && r.Header.Get("X-Inkyla-Job") == p.id {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Inkyla-Update-Phase", p.phase)
+		if p.size > 0 {
+			w.Header().Set("X-Inkyla-Download", fmt.Sprintf("%d/%d", p.downloaded, p.size))
+		}
+	}
 	if !g.open && r.URL.Path != "/livez" {
 		g.mu.Unlock()
 		w.Header().Set("Retry-After", "5")
@@ -199,11 +221,38 @@ type manager struct {
 	gate   maintenanceGate
 }
 
+func (m *manager) phase(phase string) error {
+	if err := m.journal.phase(phase); err != nil {
+		return err
+	}
+	m.reportPhase()
+	return nil
+}
+
+func (m *manager) reportPhase() {
+	if m.active() {
+		m.gate.report(updateProgress{id: m.Jobs[0].ID, phase: m.Jobs[0].Phase})
+	} else {
+		m.gate.report(updateProgress{})
+	}
+}
+
+func (m *manager) localPaths() []string {
+	var paths []string
+	if m.cfg.Database.Driver == "sqlite" {
+		paths = append(paths, m.cfg.Database.Path)
+	}
+	if m.cfg.Media.Driver == "local" {
+		paths = append(paths, m.cfg.Media.LocalRoot)
+	}
+	return paths
+}
+
 func (m *manager) supported() bool {
-	if m.cfg.Database.Driver != "sqlite" || m.cfg.Media.Driver != "local" {
+	if (m.cfg.Database.Driver != "sqlite" && m.cfg.Database.Driver != "postgres") || (m.cfg.Media.Driver != "local" && m.cfg.Media.Driver != "s3") {
 		return false
 	}
-	for _, path := range []string{m.cfg.Database.Path, m.cfg.Media.LocalRoot} {
+	for _, path := range m.localPaths() {
 		abs, err := filepath.Abs(path)
 		if err != nil || !strings.HasPrefix(abs, "/var/lib/knowledge-core/data/") {
 			return false
@@ -265,7 +314,7 @@ func probeBuild(ctx context.Context, build buildInfo) error {
 	var api struct{ Data buildInfo }
 	var web buildInfo
 	raw, err := fetchProbe(ctx, "/api/v1/version")
-	if err != nil || json.Unmarshal(raw, &api) != nil || api.Data.Version != build.Version || api.Data.Commit != build.Commit[:7] {
+	if err != nil || json.Unmarshal(raw, &api) != nil || api.Data.Version != build.Version || api.Data.Edition != build.Edition || api.Data.Commit != build.Commit[:7] {
 		return errors.New("API version probe failed")
 	}
 	raw, err = fetchProbe(ctx, "/build-info.json")
@@ -352,14 +401,25 @@ func (m *manager) backup(ctx context.Context, dir string) error {
 	if err := backup.Run(); err != nil {
 		return err
 	}
-	_, root, err := readBackupArchive(ctx, path)
+	manifest, root, err := readBackupArchive(ctx, path)
 	if err != nil {
 		return err
+	}
+	if manifest.Driver != m.cfg.Database.Driver {
+		return errors.Join(root.Close(), errors.New("backup driver mismatch"))
 	}
 	return root.Close()
 }
 
 func (m *manager) schemaMatches(ctx context.Context, dir string) bool {
+	if m.cfg.Database.Driver == "postgres" {
+		pool, err := sql.Open("pgx", database.PostgreSQLDSN(m.cfg.Database))
+		if err != nil {
+			return false
+		}
+		defer pool.Close()
+		return checkSchema(ctx, pool, dir, "postgres")
+	}
 	path := m.cfg.Database.Path
 	for _, ext := range []string{"-wal", "-journal"} {
 		if stat, err := os.Stat(path + ext); !os.IsNotExist(err) && (err != nil || stat.Size() != 0) {
@@ -371,14 +431,22 @@ func (m *manager) schemaMatches(ctx context.Context, dir string) bool {
 		return false
 	}
 	defer pool.Close()
-	return checkSchema(ctx, pool, dir)
+	return checkSchema(ctx, pool, dir, "sqlite")
 }
-func checkSchema(ctx context.Context, pool *sql.DB, dir string) bool {
-	want, err := releaseMigrations(dir)
+func checkSchema(ctx context.Context, pool *sql.DB, dir, driver string) bool {
+	var want map[string]string
+	var err error
+	query := "SELECT name,checksum FROM schema_migrations"
+	if driver == "postgres" {
+		want, err = migrationFiles(filepath.Join(dir, "sql", "migrations"), false)
+		query = "SELECT version || '.sql', checksum FROM public.schema_migrations"
+	} else {
+		want, err = releaseMigrations(dir)
+	}
 	if err != nil {
 		return false
 	}
-	rows, err := pool.QueryContext(ctx, "SELECT name,checksum FROM schema_migrations")
+	rows, err := pool.QueryContext(ctx, query)
 	if err != nil {
 		return false
 	}
@@ -394,22 +462,48 @@ func checkSchema(ctx context.Context, pool *sql.DB, dir string) bool {
 	return rows.Err() == nil && maps.Equal(want, actual)
 }
 
+func validCandidate(active, next buildInfo, job version.Job) bool {
+	if job.From != active.Version || job.Version != next.Version {
+		return false
+	}
+	if version.CanAdvance(active.Version, next.Version) {
+		return active.Edition == next.Edition
+	}
+	return active.Version == next.Version && next.Edition == "pro" && job.Actor != "1panel" && version.CanStage(active.info(), job.Target)
+}
+
 func (m *manager) verify(ctx context.Context, compatible bool) error {
 	job := m.Jobs[0]
 	dir := updatesDir + "/" + job.ID
 	old := updatesDir + "/" + m.Current
 	info, err := readBuild(dir)
-	if err != nil || info.Version != job.Version || (m.Pending != nil && *m.Pending != info) {
+	if err != nil || !validCandidate(m.Build, info, job) || (m.Pending != nil && *m.Pending != info) {
 		return errors.New("invalid staged release")
 	}
-	if stat, err := os.Stat(m.cfg.Database.Path); err != nil || !stat.Mode().IsRegular() || stat.Size() == 0 {
-		return errors.New("missing database during activation")
+	if m.cfg.Database.Driver == "sqlite" {
+		if stat, err := os.Stat(m.cfg.Database.Path); err != nil || !stat.Mode().IsRegular() || stat.Size() == 0 {
+			return errors.New("missing database during activation")
+		}
 	}
 	m.Pending = &info
 	if err := m.phase("verifying"); err != nil {
 		return err
 	}
-	activate, err := m.start(ctx, dir, true)
+	// Edition swaps cannot change either catalog. Only signed forward updates can need DDL.
+	// 同版切换禁止变更迁移，只有跨版本更新才可能需要执行新的 SQL。
+	var activate *os.File
+	if m.cfg.Database.Driver == "postgres" && m.Build.Version != info.Version && !m.schemaMatches(ctx, dir) {
+		args := []string{"--dir", filepath.Join(dir, "sql", "migrations")}
+		if m.config != "" {
+			args = append(args, "--config", m.config)
+		}
+		cmd := exec.CommandContext(ctx, filepath.Join(dir, "api", "migrate"), args...)
+		asUser(cmd, 10001)
+		err = cmd.Run()
+	}
+	if err == nil {
+		activate, err = m.start(ctx, dir, true)
+	}
 	if err != nil {
 		log.Printf("candidate failed: %v", err)
 
@@ -497,7 +591,7 @@ func (m *manager) upgrade(ctx context.Context, compatible bool) error {
 }
 
 func (m *manager) accept(req version.Request) (version.Reply, bool, error) {
-	reply := version.Reply{Jobs: m.Jobs}
+	reply := version.Reply{Jobs: m.Jobs, ProReady: m.supported() && version.ProDownloadsReady()}
 	if req.Actor == "" {
 		return reply, false, nil
 	}
@@ -505,11 +599,11 @@ func (m *manager) accept(req version.Request) (version.Reply, bool, error) {
 		reply.Conflict = m.Jobs[0].Target != req.Target
 		return reply, false, nil
 	}
-	_, err := readBuild(updatesDir + "/" + m.Current)
-	if err != nil {
-		return reply, false, err
+	active, err := readBuild(updatesDir + "/" + m.Current)
+	if err != nil || active != m.Build {
+		return reply, false, errors.New("active release changed")
 	}
-	if !m.supported() || req.Version == "" || len(req.ManifestSHA256) != 64 || len(req.Actor) > 128 {
+	if !m.supported() || !version.CanStage(active.info(), req.Target) || len(req.Actor) > 128 || req.Actor == "1panel" {
 		reply.Conflict = true
 		return reply, false, nil
 	}
@@ -526,14 +620,14 @@ func (m *manager) begin(actor string, target version.Target) error {
 	}
 	job := version.Job{ID: fmt.Sprintf("%x", id), Target: target, Actor: actor, From: m.Build.Version, Started: time.Now().UTC(), Phase: "preparing"}
 	m.Jobs = append([]version.Job{job}, m.Jobs[:min(9, len(m.Jobs))]...)
-	return m.save()
+	return m.phase("preparing")
 }
 
 // Only a newer panel image can supersede a persisted release. Do not repeat
 // a failed migration on every restart or downgrade a newer in-app update.
 // 仅使用更高版本的面板镜像，避免重启时重复失败的迁移或降级后台已安装的版本。
 func (j *journal) needsPanelImage(target string) bool {
-	if !semver.IsValid(target) || semver.Prerelease(target) != "" || semver.Compare(target, j.Build.Version) <= 0 {
+	if !version.CanAdvance(j.Build.Version, target) {
 		return false
 	}
 	for _, job := range j.Jobs {
@@ -551,6 +645,10 @@ func (m *manager) startInstalled(ctx context.Context) error {
 		image, err := readBuild(seedDir)
 		if err != nil || image.Version != target {
 			return errors.New("panel template does not match image")
+		}
+		if image.Edition != m.Build.Edition {
+			_, err = m.start(ctx, old, false)
+			return err
 		}
 		if err = m.begin("1panel", version.Target{Version: target}); err != nil {
 			return err
@@ -582,15 +680,28 @@ func (m *manager) stageImage(ctx context.Context, old string) (bool, error) {
 			return false, errors.New("applied migration changed")
 		}
 	}
+	beforePG, err := migrationFiles(filepath.Join(old, "sql", "migrations"), false)
+	if err != nil {
+		return false, err
+	}
+	afterPG, err := migrationFiles(filepath.Join(seedDir, "sql", "migrations"), false)
+	if err != nil {
+		return false, err
+	}
+	for name, hash := range beforePG {
+		if afterPG[name] != hash {
+			return false, errors.New("applied PostgreSQL migration changed")
+		}
+	}
 	if err = copySeed(ctx, updatesDir+"/"+m.Jobs[0].ID); err != nil {
 		return false, err
 	}
-	return maps.Equal(before, after), m.precheck(ctx)
+	return maps.Equal(before, after) && maps.Equal(beforePG, afterPG), m.precheck(ctx)
 }
 
 func (m *manager) precheck(ctx context.Context) error {
 	var size int64
-	for _, path := range []string{m.cfg.Database.Path, m.cfg.Media.LocalRoot} {
+	for _, path := range m.localPaths() {
 		err := filepath.WalkDir(path, func(_ string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -613,6 +724,9 @@ func (m *manager) precheck(ctx context.Context) error {
 	}
 	if err := checkSpace(backupDir, size); err != nil {
 		return err
+	}
+	if m.cfg.Database.Driver == "postgres" {
+		return nil
 	}
 	return checkSpace(filepath.Dir(m.cfg.Database.Path), size)
 }
@@ -658,6 +772,7 @@ func (m *manager) run(ctx context.Context, retry bool) error {
 			m.pair.stop()
 		}
 	}()
+	m.reportPhase()
 	m.gate.handler = gateway(apiOrigin, webOrigin)
 	server := &http.Server{Addr: ":3000", Handler: &m.gate, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	defer server.Close()
@@ -674,7 +789,7 @@ func (m *manager) run(ctx context.Context, retry bool) error {
 			return err
 		}
 		root.Close()
-		if err = m.verify(ctx, false); err != nil {
+		if err = m.verify(ctx, m.Pending.Version == m.Build.Version && m.Pending.Edition == "pro" && m.Build.Edition == "free"); err != nil {
 			return err
 		}
 	} else if err := m.startInstalled(ctx); err != nil {
@@ -733,7 +848,7 @@ func (m *manager) run(ctx context.Context, retry bool) error {
 				preparing.Go(func() {
 					prepare, end := context.WithTimeout(ctx, 20*time.Minute)
 					defer end()
-					compatible, err := prepareRelease(prepare, old, job)
+					compatible, err := prepareRelease(prepare, old, job, m.gate.report)
 					if err == nil {
 						err = m.precheck(prepare)
 					}
@@ -764,6 +879,9 @@ func runManaged(ctx context.Context, configPath string, retry bool) error {
 	}
 	cfg, err := loadManagedConfig(configPath)
 	if err != nil {
+		return err
+	}
+	if err := svc.RegisterProDownloads(cfg.Database); err != nil {
 		return err
 	}
 	m := &manager{config: configPath, cfg: cfg}
@@ -848,7 +966,7 @@ func (m *manager) checkConfig() error {
 	if err != nil {
 		return err
 	}
-	if cfg.Database.Driver != m.cfg.Database.Driver || cfg.Database.Path != m.cfg.Database.Path || cfg.Media.Driver != m.cfg.Media.Driver || cfg.Media.LocalRoot != m.cfg.Media.LocalRoot {
+	if cfg.Database != m.cfg.Database || cfg.Media != m.cfg.Media {
 		return errors.New("storage configuration changed")
 	}
 	return nil

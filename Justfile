@@ -47,6 +47,7 @@ tidy:
 # Generate API docs first, then run quality checks in order.
 # 先生成 API 文档，再依次执行质量检查。
 verify: api
+    go run ./tools/migrationhash
     go mod tidy
     go vet ./...
     go test ./...

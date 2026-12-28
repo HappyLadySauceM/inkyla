@@ -11,6 +11,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"io"
+	"io/fs"
 	"math/rand/v2"
 	"net/http"
 	"os"
@@ -18,29 +19,39 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/mod/semver"
 )
 
-const latestRelease = "https://api.github.com/repos/HappyLadySauceM/inkyla/releases/latest"
-const releaseAssets = "https://github.com/HappyLadySauceM/inkyla/releases/download/"
 const releaseKey = "/opt/knowledge-core/seed/release.pub"
+
+const releaseRepository = "HappyLadySauceM/inkyla-v3"
+const releaseAssets = "https://github.com/" + releaseRepository + "/releases/download/"
 
 var stableVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
+var shortCommitPattern = regexp.MustCompile(`^[a-f0-9]{7}$`)
 var commitPattern = regexp.MustCompile(`^[a-f0-9]{40}$`)
+
+// Migration identifies one signed SQL file relative to its database directory.
+// Migration 记录一份已签名 SQL 文件的数据库目录相对路径与摘要。
+type Migration struct {
+	Name   string `json:"name"`
+	SHA256 string `json:"sha256"`
+}
 
 // Release contains signed metadata for a single stable archive.
 // Release 保存单个稳定发行包的已签名元数据。
 type Release struct {
+	FromEdition        string `json:"from_edition,omitempty"`
+	Edition            string `json:"edition,omitempty"`
 	ManifestSHA256     string `json:"manifest_sha256"`
 	RollbackCompatible bool   `json:"rollback_compatible"`
 	Migrations         struct {
-		SQLite []struct {
-			Name   string `json:"name"`
-			SHA256 string `json:"sha256"`
-		} `json:"sqlite"`
+		SQLite   []Migration `json:"sqlite"`
+		Postgres []Migration `json:"postgres,omitempty"`
 	} `json:"migrations"`
 	SourceBranch string    `json:"source_branch"`
 	Version      string    `json:"version"`
@@ -70,13 +81,37 @@ type UpdateStatus struct {
 	Combined   bool       `json:"combined"`
 }
 
+// ProSource authorizes both reads independently. No credential is sent to the public release host.
+// ProSource 对两次读取分别授权。公开发行站点不会收到下载凭据。
+type ProSource interface {
+	Manifest(ctx context.Context, current Info) (raw, signatureBase64 []byte, err error)
+	Archive(ctx context.Context, current Info, target Target) (io.ReadCloser, error)
+}
+
+// ErrNoProAccess keeps ordinary Free updates available without granting a package switch.
+// ErrNoProAccess 允许继续检查普通免费版更新，不授予商业换包权限。
+var ErrNoProAccess = errors.New("Pro downloads not authorized")
+
+var registeredProSource atomic.Pointer[ProSource]
+
+// RegisterProSource installs one trusted provider during startup, before creating any checkers.
+// RegisterProSource 在创建检查器之前注册一次可信下载服务。
+func RegisterProSource(source ProSource) error {
+	if source == nil || !registeredProSource.CompareAndSwap(nil, &source) {
+		return errors.New("missing or duplicate Pro source")
+	}
+	return nil
+}
+
 // Checker shares one bounded check between the scheduler and administrator.
 // Checker 供定时任务与站主共用，限制同一时间仅运行一次检查。
 type Checker struct {
-	mu     sync.Mutex
-	status UpdateStatus
-	key    *ecdsa.PublicKey
-	client *http.Client
+	mu       sync.Mutex
+	status   UpdateStatus
+	key      *ecdsa.PublicKey
+	client   *http.Client
+	pro      ProSource
+	launcher bool
 }
 
 // NewChecker loads only deployment-provided settings. Missing trust roots disable networking.
@@ -87,6 +122,9 @@ func NewChecker() *Checker {
 		State:    "unchecked",
 		Combined: os.Getenv("KNOWLEDGE_CORE_COMBINED") == "1",
 	}}
+	if source := registeredProSource.Load(); source != nil {
+		c.pro = *source
+	}
 	if strings.EqualFold(os.Getenv("KNOWLEDGE_CORE_UPDATE_CHECK"), "false") {
 		c.status.State = "disabled"
 		return c
@@ -182,7 +220,26 @@ func (c *Checker) readOnce(ctx context.Context, endpoint string) ([]byte, int) {
 }
 
 func (c *Checker) fetch(ctx context.Context) (*Release, string) {
-	source, code := c.read(ctx, latestRelease)
+	current := c.status.Current
+	if semver.Major(current.Version) != "v3" {
+		return nil, "external"
+	}
+	if c.pro != nil {
+		raw, sig, err := c.pro.Manifest(ctx, current)
+		if err == nil {
+			return c.verify(raw, sig, "", true)
+		}
+		if !errors.Is(err, ErrNoProAccess) {
+			return nil, "unavailable"
+		}
+		if c.launcher {
+			return nil, "no_pro_access"
+		}
+	}
+	if current.Edition != "free" {
+		return nil, "no_pro_access"
+	}
+	source, code := c.read(ctx, "https://api.github.com/repos/"+releaseRepository+"/releases/latest")
 	if code == 404 {
 		return nil, "no_release"
 	}
@@ -198,7 +255,7 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 		return nil, "invalid_manifest"
 	}
 	target := latest.Tag
-	if !stableVersion.MatchString(target) || !semver.IsValid(target) {
+	if !stableVersion.MatchString(target) || semver.Major(target) != "v3" {
 		return nil, "invalid_manifest"
 	}
 	base := releaseAssets + target + "/"
@@ -213,24 +270,90 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 	if code != 200 {
 		return nil, "unavailable"
 	}
+	return c.verify(raw, data, target, false)
+}
+
+func validMigrations(items []Migration) bool {
+	seen := map[string]bool{}
+	for _, item := range items {
+		if !fs.ValidPath(item.Name) || !strings.HasSuffix(item.Name, ".sql") || !digestPattern.MatchString(item.SHA256) || seen[item.Name] {
+			return false
+		}
+		seen[item.Name] = true
+	}
+	return len(items) > 0
+}
+
+// CanAdvance allows only newer stable V3 releases.
+// CanAdvance 只允许更新到更高的 V3 稳定版。
+func CanAdvance(current, target string) bool {
+	return semver.Major(current) == "v3" && semver.Major(target) == "v3" &&
+		stableVersion.MatchString(target) && semver.Compare(target, current) > 0
+}
+
+// CanStage checks the active build before the launcher records a job. The signed manifest remains mandatory.
+// CanStage 在启动器记录任务前核对正在运行的版本，后续仍须独立验证签名清单。
+func CanStage(current Info, target Target) bool {
+	if !digestPattern.MatchString(target.ManifestSHA256) || (current.Edition != "free" && current.Edition != "pro") {
+		return false
+	}
+	if current.Version != target.Version {
+		return CanAdvance(current.Version, target.Version) && (current.Edition != "pro" || registeredProSource.Load() != nil)
+	}
+	return current.Edition == "free" && semver.Major(current.Version) == "v3" && stableVersion.MatchString(current.Version) && registeredProSource.Load() != nil
+}
+
+func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, string) {
+	if len(raw) > 64<<10 || len(data) > 64<<10 || c.key == nil {
+		return nil, "invalid_manifest"
+	}
 	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(data)))
 	sum := sha256.Sum256(raw)
 	if err != nil || !ecdsa.VerifyASN1(c.key, sum[:], sig) {
 		return nil, "invalid_signature"
 	}
 	var r Release
-	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || r.Version != target ||
-		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !semver.IsValid(r.MinVersion) || r.MinLauncher < 1 ||
+	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || semver.Major(r.Version) != "v3" || (!pro && r.Version != target) ||
+		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != "v3" || r.MinLauncher < 1 ||
 		r.Size <= 0 || r.Size >= 2<<30 || !digestPattern.MatchString(r.SHA256) ||
-		r.Runtime == "" || r.Archive != "knowledge-core-"+r.Version+"-linux-amd64.tar.gz" || r.Platform != "linux/amd64" {
+		r.Runtime == "" || r.Platform != "linux/amd64" {
+		return nil, "invalid_manifest"
+	}
+	current := c.status.Current
+	archive := "knowledge-core-" + r.Version + "-linux-amd64.tar.gz"
+	if pro {
+		archive = "inkyla-pro-" + r.Version + "-linux-amd64.tar.gz"
+	}
+	if r.Archive != archive {
 		return nil, "invalid_manifest"
 	}
 	r.ManifestSHA256 = hex.EncodeToString(sum[:])
-	if semver.Compare(r.Version, c.status.Current.Version) <= 0 {
+	if semver.Major(current.Version) != "v3" {
+		return &r, "external"
+	}
+	if r.FromEdition != current.Edition || (current.Edition != "free" && current.Edition != "pro") ||
+		(pro && r.Edition != "pro") || (!pro && (r.Edition != "free" || current.Edition != "free")) ||
+		!validMigrations(r.Migrations.SQLite) || !validMigrations(r.Migrations.Postgres) {
+		return nil, "invalid_manifest"
+	}
+	swap := pro && current.Edition == "free"
+	managed := c.launcher || os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1"
+	if swap {
+		// API builds expose a short commit. The launcher must independently match the complete installed revision.
+		// API 构建只暴露短提交号。启动器必须独立核对已安装版本的完整提交号。
+		if current.Commit != r.Commit && (c.launcher || !shortCommitPattern.MatchString(current.Commit) || !strings.HasPrefix(r.Commit, current.Commit)) {
+			return nil, "invalid_manifest"
+		}
+		if c.pro == nil || current.Version != r.Version || !r.RollbackCompatible || !managed {
+			return &r, "external"
+		}
+	} else if semver.Compare(r.Version, current.Version) <= 0 {
 		return &r, "current"
+	} else if !CanAdvance(current.Version, r.Version) {
+		return &r, "external"
 	}
 	if !c.status.Combined || runtime.GOOS+"/"+runtime.GOARCH != r.Platform || r.Runtime != "node24-musl" ||
-		r.MinLauncher > 2 || (r.MinLauncher < 2 && os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1") || semver.Compare(c.status.Current.Version, r.MinVersion) < 0 {
+		r.MinLauncher != 3 || semver.Compare(current.Version, r.MinVersion) < 0 {
 		return &r, "external"
 	}
 	return &r, "available"
@@ -267,34 +390,78 @@ func (c *Checker) Start(parent context.Context) func() {
 	return func() { cancel(); <-done }
 }
 
-// Download revalidates the selected release using the launcher's own trust root and active version.
-// Download 由启动器使用自身信任根和实际运行版本重新验证所选发行包。
-func Download(ctx context.Context, current string, target Target, file *os.File) (*Release, error) {
+// DownloadFor binds a fresh check to the installed build, which may differ from the image seed.
+// DownloadFor 按版本卷中的实际安装信息重新验签，不能假定其版别与镜像种子相同。
+func DownloadFor(ctx context.Context, current Info, target Target, file *os.File) (*Release, error) {
+	return DownloadWithProgress(ctx, current, target, file, nil)
+}
+
+// DownloadWithProgress reports bytes written against the signed size, not verification success.
+// DownloadWithProgress 按签名清单中的大小报告写入量，下载完成不代表校验成功。
+func DownloadWithProgress(ctx context.Context, current Info, target Target, file *os.File, progress func(int64, int64)) (*Release, error) {
+	if !CanStage(current, target) {
+		return nil, errors.New("upgrade target unavailable")
+	}
 	c := NewChecker()
-	c.status.Current.Version = current
+	c.status.Current = current
+	if current.Edition == "free" && target.Version != current.Version {
+		c.pro = nil
+	}
 	c.status.Combined = true
+	c.launcher = true
+	return c.download(ctx, target, file, progress)
+}
+
+type downloadMeter struct {
+	written, size int64
+	report        func(int64, int64)
+}
+
+func (m *downloadMeter) Write(p []byte) (int, error) {
+	m.written += int64(len(p))
+	m.report(m.written, m.size)
+	return len(p), nil
+}
+
+func (c *Checker) download(ctx context.Context, target Target, file *os.File, progress func(int64, int64)) (*Release, error) {
 	status := c.Check(ctx)
 	if !status.Matches(target) {
 		return nil, errors.New("release no longer available or trusted: " + status.State)
 	}
 	r := status.Latest
-	if r.MinLauncher != 2 {
-		return nil, errors.New("release lacks candidate activation protocol")
+	var body io.ReadCloser
+	if r.Edition == "pro" {
+		if c.pro == nil {
+			return nil, ErrNoProAccess
+		}
+		stream, err := c.pro.Archive(ctx, status.Current, target)
+		if err != nil || stream == nil {
+			return nil, ErrNoProAccess
+		}
+		body = stream
+	} else {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, releaseAssets+r.Version+"/"+r.Archive, nil)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.client.Do(req)
+		if err != nil {
+			return nil, errors.New("archive download failed")
+		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return nil, errors.New("archive unavailable")
+		}
+		body = resp.Body
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, releaseAssets+r.Version+"/"+r.Archive, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return nil, errors.New("archive download failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, errors.New("archive unavailable")
-	}
+	defer body.Close()
 	hash := sha256.New()
-	n, err := io.Copy(io.MultiWriter(file, hash), io.LimitReader(resp.Body, r.Size+1))
+	dst := io.MultiWriter(file, hash)
+	if progress != nil {
+		progress(0, r.Size)
+		dst = io.MultiWriter(dst, &downloadMeter{size: r.Size, report: progress})
+	}
+	n, err := io.Copy(dst, io.LimitReader(body, r.Size+1))
 	if err != nil || n != r.Size || hex.EncodeToString(hash.Sum(nil)) != r.SHA256 {
 		return nil, errors.New("archive integrity check failed")
 	}

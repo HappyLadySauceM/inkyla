@@ -36,7 +36,7 @@ var sqlTables = regexp.MustCompile(`(?i)\b(?:from|join|update|into|references|tr
 var sqlComments = regexp.MustCompile(`(?s)/\*.*?\*/|--[^\r\n]*`)
 var sqlCTEs = regexp.MustCompile(`(?i)(?:\bwith(?:\s+recursive)?|,)\s+("?[a-z_][a-z0-9_]*"?)\s+as\s*\(`)
 var snapshotTypes = map[string]bool{"ExtractionConfigurationState": true, "QuietWindowState": true, "ExtractionState": true, "FeedbackState": true, "DomainState": true, "SourceState": true, "ContentState": true, "FragmentState": true, "EntryState": true, "VersionState": true, "BaseState": true, "AppliedState": true, "CandidateState": true, "AutomaticChecks": true, "KnowledgePinState": true, "SkillState": true, "GroupState": true, "MessageState": true, "Participant": true, "ReferenceState": true, "TaskState": true, "DelegationState": true, "RunState": true, "ScheduleState": true, "TimingState": true, "ConnectionState": true, "AgentState": true, "AssetState": true, "PageState": true, "PageRevisionState": true, "ArticleState": true, "AccountState": true, "SessionState": true, "TokenState": true, "OrganizationState": true, "MembershipState": true, "DepartmentState": true, "InvitationState": true, "DeliverySnapshot": true, "Event": true, "EmailCommand": true}
-var adapterTags = regexp.MustCompile(`(?:gorm|json|binding):`)
+var adapterTags = regexp.MustCompile(`(?:db|json|binding):`)
 var assemblyPackages = map[string]bool{module + "cmd/app/svc": true, module + "cmd/app/assembly": true}
 
 const transactionAssembly = module + "cmd/app/assembly"
@@ -89,12 +89,12 @@ func inspect(path string, f *ast.File, info *types.Info) []string {
 		if layer == "contracts" && strings.Contains(strings.Split(target, "/")[0], ".") {
 			fail("contract external dependency: " + target)
 		}
-		if layer == "application" && (target == "database/sql" || target == "net/http" || strings.HasPrefix(target, "go.opentelemetry.io/") || target == module+"pkg/observability" || otherLayer == "infrastructure" || target == "gorm.io/gorm" || strings.Contains(target, "gin-gonic") || strings.Contains(target, "go-redis")) {
+		if layer == "application" && (target == "database/sql" || target == "net/http" || strings.HasPrefix(target, "go.opentelemetry.io/") || target == module+"pkg/observability" || otherLayer == "infrastructure" || target == module+"pkg/database" || strings.HasPrefix(target, "entgo.io/ent") || strings.Contains(target, "gin-gonic") || strings.Contains(target, "go-redis")) {
 			fail("application infrastructure dependency: " + target)
 		}
 		if strings.HasPrefix(path, module+"cmd/app/routes/") || path == module+"cmd/app/middleware" {
 			redisRateAdapter := path == module+"cmd/app/middleware"
-			if target == "gorm.io/gorm" || (strings.Contains(target, "go-redis") && !redisRateAdapter) || target == "database/sql" {
+			if target == module+"pkg/database" || strings.HasPrefix(target, "entgo.io/ent") || (strings.Contains(target, "go-redis") && !redisRateAdapter) || target == "database/sql" {
 				fail("HTTP persistence dependency: " + target)
 			}
 			if other != "" && otherLayer != "application" && otherLayer != "contracts" {
@@ -165,12 +165,6 @@ func inspect(path string, f *ast.File, info *types.Info) []string {
 					fail("dynamic, foreign or unknown model table: " + table)
 				}
 			}
-		case *ast.SelectorExpr:
-			if (ctx != "" || path == transactionAssembly || strings.HasPrefix(path, module+"pkg/")) && info != nil && v.Sel.Name == "ConnPool" {
-				if obj := info.Uses[v.Sel]; obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "gorm.io/gorm" {
-					fail("direct GORM connection access: ConnPool")
-				}
-			}
 		case *ast.CallExpr:
 			if info == nil {
 				break
@@ -181,78 +175,50 @@ func inspect(path string, f *ast.File, info *types.Info) []string {
 			}
 			name := sel.Sel.Name
 			obj := info.Uses[sel.Sel]
-			if obj != nil && obj.Pkg() != nil && strings.HasPrefix(path, module+"pkg/") && (obj.Pkg().Path() == "database/sql" || strings.HasPrefix(obj.Pkg().Path(), "github.com/jackc/pgx")) {
-				switch name {
-				case "Exec", "ExecContext", "Query", "QueryContext", "QueryRow", "QueryRowContext", "Prepare", "PrepareContext", "CopyFrom", "SendBatch":
-					fail("technical adapter bypasses checked GORM storage: " + name)
-				}
-			}
-			if obj == nil || obj.Pkg() == nil || obj.Pkg().Path() != "gorm.io/gorm" {
+			if obj == nil || obj.Pkg() == nil {
 				break
 			}
-			if ctx == "" && path != transactionAssembly {
-				if strings.HasPrefix(path, module+"pkg/") {
-					// Check DB operations, not callback registration methods with matching names.
-					// 检查 DB 操作，不将名称相同的回调注册方法当作数据访问。
-					signature, ok := obj.Type().(*types.Signature)
-					if ok && signature.Recv() != nil {
-						receiver := signature.Recv().Type()
-						if pointer, ok := receiver.(*types.Pointer); ok {
-							receiver = pointer.Elem()
-						}
-						if named, ok := receiver.(*types.Named); ok && named.Obj().Name() == "DB" {
-							switch name {
-							case "Raw", "Exec", "Table", "Model", "Where", "Or", "Not", "Joins", "Select", "Having", "Order", "Group", "Create", "Save", "Delete", "Find", "First", "Take", "Last", "Scan", "Updates", "Update", "UpdateColumn", "UpdateColumns", "Pluck", "Count", "Migrator", "AutoMigrate", "Connection":
-								fail("unregistered technical persistence adapter: " + name)
-							case "DB":
-								if path != module+"pkg/observability" {
-									fail("unapproved technical connection access")
-								}
-							}
-						}
-					}
+			pkg := obj.Pkg().Path()
+			technical := strings.HasPrefix(path, module+"pkg/") && path != module+"pkg/database"
+			if (technical || path == transactionAssembly || ctx != "") && (pkg == "database/sql" || strings.HasPrefix(pkg, "github.com/jackc/pgx")) {
+				switch name {
+				case "Exec", "ExecContext", "Query", "QueryContext", "QueryRow", "QueryRowContext", "Prepare", "PrepareContext", "CopyFrom", "SendBatch":
+					fail("adapter bypasses checked SQL storage: " + name)
 				}
+			}
+			if pkg != module+"pkg/database" || path == pkg {
 				break
 			}
 			if path == transactionAssembly {
-				if name != "WithContext" && name != "Transaction" {
+				if name != "Atomic" && name != "Name" {
 					fail("transaction assembly performs persistence operation: " + name)
 				}
 				break
 			}
+			if ctx == "" {
+				if technical && name != "Instrument" && name != "Name" && name != "Observe" {
+					fail("unregistered technical persistence adapter: " + name)
+				}
+				break
+			}
+			// SQL source text must be statically known. Bound parameters are not SQL.
+			// 检查固定 SQL 文本和表归属，绑定参数不作为语句检查。
+			index := 0
 			switch name {
-			case "Migrator", "AutoMigrate", "DB", "Connection":
+			case "Pool", "Open", "OpenSQLiteSnapshot":
 				fail("business adapter persistence escape: " + name)
+				return true
+			case "From", "Read", "Exec", "QueryRow":
+				index = 1
+			case "Where", "Join", "Columns", "Having", "Order", "Group", "Expr", "Or", "Not":
+			default:
+				return true
+			}
+			if len(v.Args) <= index {
+				fail("missing SQL expression: " + name)
 				break
 			}
-			if len(v.Args) == 0 {
-				break
-			}
-			if name == "Model" || name == "Create" || name == "Save" {
-				model := info.TypeOf(v.Args[0])
-				for {
-					switch value := model.(type) {
-					case *types.Pointer:
-						model = value.Elem()
-					case *types.Slice:
-						model = value.Elem()
-					default:
-						goto modelResolved
-					}
-				}
-			modelResolved:
-				named, ok := model.(*types.Named)
-				if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != path {
-					fail("dynamic or foreign GORM model")
-				} else if method, _, _ := types.LookupFieldOrMethod(model, true, nil, "TableName"); method == nil {
-					fail("GORM model without explicit table ownership")
-				}
-				break
-			}
-			if name != "Table" && name != "Raw" && name != "Exec" && name != "Joins" && name != "Where" && name != "Not" && name != "Or" && name != "Select" && name != "Having" && name != "Order" && name != "Group" {
-				break
-			}
-			value := info.Types[v.Args[0]].Value
+			value := info.Types[v.Args[index]].Value
 			if value == nil || value.Kind() != constant.String {
 				fail("dynamic SQL/table expression: " + name)
 				break
@@ -272,7 +238,7 @@ func inspect(path string, f *ast.File, info *types.Info) []string {
 				filtered = append(filtered, ref)
 			}
 			refs = filtered
-			if name == "Table" {
+			if name == "From" {
 				parts := strings.Fields(s)
 				if len(parts) > 0 {
 					refs = append(refs, []string{"", parts[0]})
@@ -280,7 +246,7 @@ func inspect(path string, f *ast.File, info *types.Info) []string {
 			}
 			for _, ref := range refs {
 				table := strings.ToLower(strings.Trim(ref[1], `"`))
-				if name == "Table" {
+				if name == "From" {
 					parts := strings.Split(table, ".")
 					table = strings.Trim(parts[len(parts)-1], `"`)
 					if _, ok := owners[table]; !ok {
@@ -391,24 +357,24 @@ func TestDomainLeakageFixtures(t *testing.T) {
 // TestSQLViolationFixtures 使用类型信息检查 SQL 字符串，包括动态表达式。
 func TestSQLViolationFixtures(t *testing.T) {
 	fs := token.NewFileSet()
-	gormFile, err := parser.ParseFile(fs, "gorm.go", `package gorm; type DB struct{ConnPool any};func(*DB)Raw(string){};func(*DB)Where(any){};func(*DB)Table(string){};func(*DB)Model(any){};func(*DB)Migrator(){};func(*DB)DB(){};func(*DB)Or(any){}`, 0)
+	dbFile, err := parser.ParseFile(fs, "database.go", `package database; type DB struct{}; func(*DB)Read(any,string){};func(*DB)Exec(any,string){};func(*DB)QueryRow(any,string){};func(*DB)Where(any){};func(*DB)From(any,string){};func(*DB)Pool(){};func(*DB)Or(any){};func(*DB)Columns(any){};func(*DB)Join(any){};func(*DB)Order(any){}`, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	gormPkg, err := (&types.Config{}).Check("gorm.io/gorm", fs, []*ast.File{gormFile}, nil)
+	dbPkg, err := (&types.Config{}).Check(module+"pkg/database", fs, []*ast.File{dbFile}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, query := range []string{`db.Raw("SELECT * FROM users")`, `db.Raw("SELECT * FROM public.users")`, `db.Raw("SELECT * FROM \"public\".\"users\"")`, `db.Where("EXISTS(SELECT 1 FROM users)")`, `db.Table("users")`, `db.Table(name)`, `db.Raw("SELECT * FROM "+name)`, `db.Raw("SELECT * FROM /* comment */ users")`, `db.Raw("SELECT * FROM unregistered_records")`, `var q any = "EXISTS(SELECT 1 FROM users)";db.Where(q)`, `db.Or(opaque)`, `db.Model(opaque)`, `db.Model(&unmapped{})`, `db.Migrator()`, `db.DB()`, `_ = db.ConnPool`} {
+	for _, query := range []string{`db.Read(nil,"SELECT * FROM users")`, `db.Read(nil,"SELECT * FROM public.users")`, `db.Read(nil,"SELECT * FROM \"public\".\"users\"")`, `db.Where("EXISTS(SELECT 1 FROM users)")`, `db.From(nil,"users")`, `db.From(nil,name)`, `db.Read(nil,"SELECT * FROM "+name)`, `db.Read(nil,"SELECT * FROM /* comment */ users")`, `db.Read(nil,"SELECT * FROM unregistered_records")`, `var q any = "EXISTS(SELECT 1 FROM users)";db.Where(q)`, `db.Or(opaque)`, `db.Columns(opaque)`, `db.Join("JOIN users ON true")`, `db.Exec(nil,"delete from users")`, `db.QueryRow(nil,"SELECT * FROM users")`, `db.Order(name)`, `db.Pool()`} {
 		t.Run(query, func(t *testing.T) {
-			source := `package infrastructure; import "gorm.io/gorm";type unmapped struct{};func bad(db *gorm.DB,name string,opaque any){` + query + `}`
+			source := `package infrastructure; import "` + module + `pkg/database";type unmapped struct{};func bad(db *database.DB,name string,opaque any){` + query + `}`
 			fs := token.NewFileSet()
 			f, e := parser.ParseFile(fs, "fixture.go", source, 0)
 			if e != nil {
 				t.Fatal(e)
 			}
 			info := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object)}
-			if _, e := (&types.Config{Importer: fixtureImporter{gormPkg}}).Check(module+"internal/organization/infrastructure", fs, []*ast.File{f}, info); e != nil {
+			if _, e := (&types.Config{Importer: fixtureImporter{dbPkg}}).Check(module+"internal/organization/infrastructure", fs, []*ast.File{f}, info); e != nil {
 				t.Fatal(e)
 			}
 			if len(inspect(module+"internal/organization/infrastructure", f, info)) == 0 {
@@ -425,16 +391,16 @@ func TestSQLViolationFixtures(t *testing.T) {
 		})
 	}
 	for _, body := range []string{
-		`type row struct{};func(row)TableName()string{return "memberships"};func good(db *gorm.DB){db.Model(&row{});db.Where("organization_id=?")}`,
+		`type row struct{};func(row)TableName()string{return "memberships"};func good(db *database.DB){db.From(nil,"memberships");db.Where("organization_id=?")}`,
 		`type unrelated struct{};func(unrelated)Where(any){};func good(db unrelated,q any){db.Where(q)}`,
 	} {
 		fs := token.NewFileSet()
-		f, err := parser.ParseFile(fs, "valid.go", `package infrastructure;import "gorm.io/gorm";var _ *gorm.DB;`+body, 0)
+		f, err := parser.ParseFile(fs, "valid.go", `package infrastructure;import "`+module+`pkg/database";var _ *database.DB;`+body, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
 		info := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue), Defs: make(map[*ast.Ident]types.Object), Uses: make(map[*ast.Ident]types.Object)}
-		if _, err := (&types.Config{Importer: fixtureImporter{gormPkg}}).Check(module+"internal/organization/infrastructure", fs, []*ast.File{f}, info); err != nil {
+		if _, err := (&types.Config{Importer: fixtureImporter{dbPkg}}).Check(module+"internal/organization/infrastructure", fs, []*ast.File{f}, info); err != nil {
 			t.Fatal(err)
 		}
 		if failures := inspect(module+"internal/organization/infrastructure", f, info); len(failures) != 0 {
@@ -515,9 +481,9 @@ func TestInvalidFixtures(t *testing.T) {
 	fixtures := []struct{ layer, source string }{
 		{"domain", `package domain; import "github.com/HappyLadySauceM/inkyla/pkg/observability"`},
 		{"application", `package application; import "go.opentelemetry.io/otel/trace"`},
-		{"domain", `package domain; import "gorm.io/gorm"; type Account struct { ID string ` + "`json:\"id\"`" + `; DB *gorm.DB }`},
+		{"domain", `package domain; import "` + module + `pkg/database"; type Account struct { ID string ` + "`json:\"id\"`" + `; DB *database.DB }`},
 		{"application", `package application; import other "github.com/HappyLadySauceM/inkyla/internal/identity/infrastructure"; var _ = other.NewStore`},
-		{"contracts", `package contracts; import "gorm.io/gorm"; type Request struct { DB *gorm.DB }`},
+		{"contracts", `package contracts; import "` + module + `pkg/database"; type Request struct { DB *database.DB }`},
 		{"infrastructure", `package infrastructure; type row struct{}; func(row)TableName()string{return "users"}`},
 		{"infrastructure", `package infrastructure; type row struct{};var table string;func(row)TableName()string{return table}`},
 		{"application", `package application; import "github.com/HappyLadySauceM/inkyla/tools/architecture"`},

@@ -6,11 +6,13 @@ import (
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +29,12 @@ const cacheDir = "/var/lib/knowledge-core/cache"
 
 type buildInfo struct {
 	Version string `json:"version"`
+	Edition string `json:"edition,omitempty"`
 	Commit  string `json:"commit"`
+}
+
+func (b buildInfo) info() version.Info {
+	return version.Info{Name: "inkyla", Version: b.Version, Edition: b.Edition, Commit: b.Commit}
 }
 
 func readBuild(dir string) (buildInfo, error) {
@@ -36,8 +43,12 @@ func readBuild(dir string) (buildInfo, error) {
 	if err != nil {
 		return build, err
 	}
-	if json.Unmarshal(raw, &build) != nil || !semver.IsValid(build.Version) || len(build.Commit) != 40 {
+	if json.Unmarshal(raw, &build) != nil || semver.Major(build.Version) != "v3" || len(build.Commit) != 40 {
 		return build, errors.New("invalid build metadata")
+	}
+	if _, err = hex.DecodeString(build.Commit); err != nil ||
+		(build.Edition != "free" && build.Edition != "pro") {
+		return build, errors.New("invalid build identity")
 	}
 	var web buildInfo
 	raw, err = os.ReadFile(dir + "/web/public/build-info.json")
@@ -121,17 +132,40 @@ func unpackRelease(ctx context.Context, src io.Reader, dir string) error {
 }
 
 func releaseMigrations(dir string) (map[string]string, error) {
-	files, err := filepath.Glob(dir + "/sql/sqlite/*.sql")
-	if err != nil || len(files) == 0 {
-		return nil, errors.New("missing SQLite migrations")
-	}
+	return migrationFiles(filepath.Join(dir, "sql", "sqlite"), true)
+}
+
+func migrationFiles(root string, normalize bool) (map[string]string, error) {
 	hashes := map[string]string{}
-	for _, file := range files {
-		data, err := os.ReadFile(file)
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return nil, err
+			return err
 		}
-		hashes[filepath.Base(file)] = fmt.Sprintf("%x", sha256.Sum256(bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))))
+		if entry.IsDir() {
+			return nil
+		}
+		if !entry.Type().IsRegular() {
+			return errors.New("invalid migration file")
+		}
+		if !strings.HasSuffix(path, ".sql") {
+			return nil
+		}
+		name, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if normalize {
+			data = bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
+		}
+		hashes[filepath.ToSlash(name)] = fmt.Sprintf("%x", sha256.Sum256(data))
+		return nil
+	})
+	if err != nil || len(hashes) == 0 {
+		return nil, errors.New("missing release migrations")
 	}
 	return hashes, nil
 }
@@ -202,7 +236,11 @@ func copySeed(ctx context.Context, dest string) error {
 	return publishDir(dir, dest)
 }
 
-func prepareRelease(ctx context.Context, old string, job version.Job) (bool, error) {
+func prepareRelease(ctx context.Context, old string, job version.Job, report func(updateProgress)) (bool, error) {
+	active, err := readBuild(old)
+	if err != nil || active.Version != job.From {
+		return false, errors.New("active release changed")
+	}
 	file, err := os.CreateTemp(updatesDir, ".archive-")
 	if err != nil {
 		return false, err
@@ -211,10 +249,13 @@ func prepareRelease(ctx context.Context, old string, job version.Job) (bool, err
 	if err = os.Remove(file.Name()); err != nil {
 		return false, err
 	}
-	r, err := version.Download(ctx, job.From, job.Target, file)
+	r, err := version.DownloadWithProgress(ctx, active.info(), job.Target, file, func(n, size int64) {
+		report(updateProgress{id: job.ID, phase: "preparing", downloaded: n, size: size})
+	})
 	if err != nil {
 		return false, err
 	}
+	report(updateProgress{id: job.ID, phase: "unpacking"})
 	if err = checkSpace(updatesDir, r.Size*4); err != nil {
 		return false, err
 	}
@@ -229,31 +270,57 @@ func prepareRelease(ctx context.Context, old string, job version.Job) (bool, err
 	if err = unpackRelease(ctx, file, dir); err != nil {
 		return false, err
 	}
-	build, err := readBuild(dir)
-	if err != nil || build.Version != r.Version || build.Commit != r.Commit {
-		return false, errors.New("release build mismatch")
-	}
-	hashes, err := releaseMigrations(dir)
-	if err != nil || len(hashes) != len(r.Migrations.SQLite) {
-		return false, errors.New("invalid migration inventory")
-	}
-	for _, m := range r.Migrations.SQLite {
-		if hashes[m.Name] == "" || hashes[m.Name] != m.SHA256 {
-			return false, errors.New("migration checksum mismatch")
-		}
-		delete(hashes, m.Name)
-	}
-	previous, err := releaseMigrations(old)
-	if err != nil {
+	if err = validateRelease(old, dir, active, r); err != nil {
 		return false, err
 	}
-	for _, m := range r.Migrations.SQLite {
-		if previous[m.Name] == m.SHA256 {
-			delete(previous, m.Name)
+	return r.RollbackCompatible, publishDir(dir, updatesDir+"/"+job.ID)
+}
+
+// The archive, signed manifest and current installation must describe the same transition.
+// 归档、已签名清单和实际安装状态必须指向同一次版本或版别变更。
+func validateRelease(old, dir string, active buildInfo, r *version.Release) error {
+	build, err := readBuild(dir)
+	if err != nil || build.Version != r.Version || build.Commit != r.Commit || build.Edition != r.Edition || r.FromEdition != active.Edition {
+		return errors.New("release build mismatch")
+	}
+	swap := active.Version == r.Version
+	if swap {
+		if active.Commit != build.Commit || semver.Major(active.Version) != "v3" || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
+			return errors.New("invalid edition transition")
+		}
+	} else if !version.CanAdvance(active.Version, build.Version) || active.Edition != build.Edition {
+		return errors.New("unsupported release transition")
+	}
+	if err := checkInventory(old, dir, "sqlite", r.Migrations.SQLite, swap); err != nil {
+		return err
+	}
+	return checkInventory(old, dir, "migrations", r.Migrations.Postgres, swap)
+}
+
+// Replacing an edition must not add migrations, even if the local database is SQLite.
+// 同版换包不得新增迁移，使用 SQLite 的实例也要核对 PostgreSQL 清单。
+func checkInventory(old, dir, folder string, expected []version.Migration, exact bool) error {
+	previous, err := migrationFiles(filepath.Join(old, "sql", folder), false)
+	if err != nil {
+		return err
+	}
+	next, err := migrationFiles(filepath.Join(dir, "sql", folder), false)
+	if err != nil || len(next) != len(expected) {
+		return errors.New("invalid migration inventory")
+	}
+	if exact && !maps.Equal(previous, next) {
+		return errors.New("edition switch changes migration history")
+	}
+	for name, hash := range previous {
+		if next[name] != hash {
+			return errors.New("applied migration changed")
 		}
 	}
-	if len(previous) != 0 {
-		return false, errors.New("applied migration changed")
+	for _, m := range expected {
+		if next[m.Name] == "" || next[m.Name] != m.SHA256 {
+			return errors.New("migration checksum mismatch")
+		}
+		delete(next, m.Name)
 	}
-	return r.RollbackCompatible, publishDir(dir, updatesDir+"/"+job.ID)
+	return nil
 }

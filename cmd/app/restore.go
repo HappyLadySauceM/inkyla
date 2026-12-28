@@ -21,13 +21,13 @@ import (
 func newRestoreCommand() *cobra.Command {
 	options := appoptions.NewOptions()
 	var source string
-	command := &cobra.Command{Use: "restore", Short: "Restore a verified SQLite/object archive into an empty environment", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) (resultErr error) {
+	command := &cobra.Command{Use: "restore", Short: "Restore a trusted database/object archive into an empty environment", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) (resultErr error) {
 		cfg, _, err := options.Load(cmd)
 		if err != nil {
 			return err
 		}
-		if cfg.Database.Driver != "sqlite" {
-			return errors.New("restore requires SQLite; PostgreSQL needs its coordinated external database procedure")
+		if cfg.Database.Driver == "postgres" {
+			return restorePostgres(cmd.Context(), cfg, source)
 		}
 		lease, err := database.AcquireSQLiteMaintenance(cfg.Database.Path, true)
 		if err != nil {
@@ -39,6 +39,9 @@ func newRestoreCommand() *cobra.Command {
 			return err
 		}
 		defer func() { resultErr = errors.Join(resultErr, root.Close()) }()
+		if manifest.Driver == "postgres" {
+			return errors.New("expected a SQLite archive")
+		}
 		bytes, err := openBackupBytes(cmd.Context(), cfg.Media)
 		if err != nil {
 			return err
@@ -94,11 +97,11 @@ func readBackupArchive(ctx context.Context, path string) (manifest backupManifes
 		resultErr = errors.New("recovery manifest contains trailing data")
 		return
 	}
-	if manifest.Version != archiveVersion || manifest.CreatedAt.IsZero() || !manifest.KeysProtectedSeparately || manifest.Database.Size <= 0 || manifest.Database.Size > 1<<40 || len(manifest.Objects) > maxArchiveObjects {
+	if (manifest.Driver != "" && manifest.Driver != "sqlite" && manifest.Driver != "postgres") || manifest.Version != archiveVersion || manifest.CreatedAt.IsZero() || !manifest.KeysProtectedSeparately || manifest.Database.Size <= 0 || manifest.Database.Size > 1<<40 || len(manifest.Objects) > maxArchiveObjects {
 		resultErr = errors.New("unsupported or incomplete recovery manifest")
 		return
 	}
-	if err = verifyArchiveFile(ctx, root, "database.sqlite", manifest.Database); err != nil {
+	if err = verifyArchiveFile(ctx, root, manifest.databaseFile(), manifest.Database); err != nil {
 		resultErr = err
 		return
 	}
@@ -190,20 +193,8 @@ func restoreSQLiteArchive(ctx context.Context, root *os.Root, manifest backupMan
 	if err = verifyRestoredInventory(ctx, temporary, manifest); err != nil {
 		return err
 	}
-	for _, object := range manifest.Objects {
-		source, err := root.Open("objects/" + object.Key)
-		if err != nil {
-			return err
-		}
-		written = append(written, object.Key)
-		info, writeErr := bytes.Put(ctx, object.Key, "restored.bin", object.Size, source)
-		err = errors.Join(writeErr, source.Close())
-		if err != nil {
-			return err
-		}
-		if info.Size != object.Size || info.Digest != object.Digest {
-			return errors.New("restored object SHA-256 mismatch")
-		}
+	if err = restoreObjects(ctx, root, manifest, bytes, &written); err != nil {
+		return err
 	}
 	// A same-filesystem hard link publishes atomically and fails if another file exists; Rename could overwrite it.
 	// 同文件系统硬链接原子发布且遇到既有文件必失败；普通 Rename 可能覆盖既有目标。
@@ -229,6 +220,25 @@ func copyVerifiedArchiveFile(ctx context.Context, target io.Writer, source io.Re
 	}
 	if count != expected.Size || hex.EncodeToString(hash.Sum(nil)) != expected.Digest {
 		return errors.New("recovery file SHA-256 mismatch")
+	}
+	return nil
+}
+
+func restoreObjects(ctx context.Context, root *os.Root, manifest backupManifest, bytes recoveryBytes, written *[]string) error {
+	for _, object := range manifest.Objects {
+		source, err := root.Open("objects/" + object.Key)
+		if err != nil {
+			return err
+		}
+		*written = append(*written, object.Key)
+		info, writeErr := bytes.Put(ctx, object.Key, "restored.bin", object.Size, source)
+		err = errors.Join(writeErr, source.Close())
+		if err != nil {
+			return err
+		}
+		if info.Size != object.Size || info.Digest != object.Digest {
+			return errors.New("restored object SHA-256 mismatch")
+		}
 	}
 	return nil
 }

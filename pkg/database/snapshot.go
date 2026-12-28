@@ -7,15 +7,11 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
-
-	"github.com/glebarez/sqlite"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 // OpenSQLiteSnapshot reads a completed standalone snapshot without migrations, journaling changes or sidecars.
 // OpenSQLiteSnapshot 只读已完成的独立快照，不迁移、不改变日志模式、不产生旁路文件；调用者保证文件在读取期间不可变。
-func OpenSQLiteSnapshot(ctx context.Context, path string) (*gorm.DB, *sql.DB, error) {
+func OpenSQLiteSnapshot(ctx context.Context, path string) (*DB, *sql.DB, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return nil, nil, err
@@ -32,9 +28,5 @@ func OpenSQLiteSnapshot(ctx context.Context, path string) (*gorm.DB, *sql.DB, er
 	if err = pool.PingContext(ctx); err != nil {
 		return nil, nil, errors.Join(err, pool.Close())
 	}
-	db, err := gorm.Open(&sqlite.Dialector{Conn: pool}, &gorm.Config{DisableAutomaticPing: true, TranslateError: true, Logger: logger.Default.LogMode(logger.Silent)})
-	if err != nil {
-		return nil, nil, errors.Join(err, pool.Close())
-	}
-	return db, pool, nil
+	return New(pool, "sqlite"), pool, nil
 }

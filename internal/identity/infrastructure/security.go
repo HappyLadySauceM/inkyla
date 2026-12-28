@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	app "github.com/HappyLadySauceM/inkyla/internal/identity/application"
-	"gorm.io/gorm"
+	"github.com/HappyLadySauceM/inkyla/pkg/database"
 	"time"
 )
 
@@ -14,11 +14,10 @@ type setting struct {
 	Version int64
 }
 
-func (setting) TableName() string { return "identity_settings" }
 func (s *Store) LoadSetting(ctx context.Context, k string, out any) (int64, error) {
 	var row setting
-	e := s.db.WithContext(ctx).Where("name=?", k).Take(&row).Error
-	if e == gorm.ErrRecordNotFound {
+	e := s.db.From(ctx, "identity_settings").Where("name=?", k).One(&row)
+	if e == database.ErrMissing {
 		return 0, nil
 	}
 	if e != nil {
@@ -31,16 +30,16 @@ func (s *Store) SaveSetting(ctx context.Context, k string, in any, v int64) erro
 	if e != nil {
 		return e
 	}
-	q := s.db.WithContext(ctx)
+	q := s.db
 	row := setting{k, string(b), v + 1}
 	if v == 0 {
-		return conflict(q.Create(&row).Error)
+		return conflict(q.From(ctx, "identity_settings").Insert(&row).Err)
 	}
-	r := q.Model(&setting{}).Where("name=? AND version=?", k, v).Updates(&row)
-	if r.Error != nil {
-		return r.Error
+	r := q.From(ctx, "identity_settings").Where("name=? AND version=?", k, v).SetFields(&row)
+	if r.Err != nil {
+		return r.Err
 	}
-	if r.RowsAffected == 0 {
+	if r.Affected == 0 {
 		return app.ErrConflict
 	}
 	return nil
@@ -61,17 +60,16 @@ type eventRow struct {
 	DeviceKey string
 }
 
-func (eventRow) TableName() string { return "identity_security_events" }
 func (s *Store) RecordEvent(ctx context.Context, v app.SecurityEvent, days int) error {
 	row := eventRow(v)
-	db := s.db.WithContext(ctx)
-	if e := db.Create(&row).Error; e != nil {
+	db := s.db
+	if e := db.From(ctx, "identity_security_events").Insert(&row).Err; e != nil {
 		return e
 	}
-	return db.Where("id IN (?)", db.Model(&eventRow{}).Select("id").Where("created < ? AND until_at <= ?", v.Created-int64(days)*86400, v.Created).Limit(100)).Delete(&eventRow{}).Error
+	return db.From(ctx, "identity_security_events").Where("id IN (?)", db.From(ctx, "identity_security_events").Columns("id").Where("created < ? AND until_at <= ?", v.Created-int64(days)*86400, v.Created).Limit(100)).Remove().Err
 }
 func (s *Store) Events(ctx context.Context, f app.EventFilter) ([]app.SecurityEvent, error) {
-	q := s.db.WithContext(ctx).Model(&eventRow{})
+	q := s.db.From(ctx, "identity_security_events")
 	if f.User != "" {
 		q = q.Where("user_id=?", f.User)
 	}
@@ -85,10 +83,10 @@ func (s *Store) Events(ctx context.Context, f app.EventFilter) ([]app.SecurityEv
 		q = q.Where("ip=?", f.IP)
 	}
 	if f.Query != "" {
-		q = q.Where("ip=? OR user_id=? OR user_id IN (?)", f.Query, f.Query, s.db.Model(&userRow{}).Select("CAST(id AS text)").Where("username=?", f.Query))
+		q = q.Where("ip=? OR user_id=? OR user_id IN (?)", f.Query, f.Query, s.db.From(ctx, "users").Columns("CAST(id AS text)").Where("username=?", f.Query))
 	}
 	out := []app.SecurityEvent{}
-	e := q.Order("created DESC,id DESC").Offset(f.Offset).Limit(50).Find(&out).Error
+	e := q.Order("created DESC,id DESC").Offset(f.Offset).Limit(50).All(&out)
 	return out, e
 }
 func (s *Store) Overview(ctx context.Context) (map[string]int64, error) {
@@ -99,7 +97,7 @@ func (s *Store) Overview(ctx context.Context) (map[string]int64, error) {
 		Total  int64
 		Active int64
 	}
-	e := s.db.WithContext(ctx).Model(&eventRow{}).Select("kind,count(*) AS total,sum(case when until_at>? then 1 else 0 end) AS active", now).Where("created>=? OR until_at>?", now-86400, now).Group("kind").Scan(&rows).Error
+	e := s.db.From(ctx, "identity_security_events").Columns("kind,count(*) AS total,sum(case when until_at>? then 1 else 0 end) AS active", now).Where("created>=? OR until_at>?", now-86400, now).Group("kind").All(&rows)
 	for _, r := range rows {
 		out[r.Kind] = r.Total
 		if r.Kind == "source" || r.Kind == "manual" {
@@ -112,39 +110,39 @@ func (s *Store) Overview(ctx context.Context) (map[string]int64, error) {
 }
 func (s *Store) Blocked(ctx context.Context, ip string) (int64, error) {
 	var end int64
-	e := s.db.WithContext(ctx).Model(&eventRow{}).Select("COALESCE(MAX(until_at),0)").Where("kind='manual' AND ip=? AND until_at>?", ip, time.Now().Unix()).Scan(&end).Error
+	e := s.db.From(ctx, "identity_security_events").Columns("COALESCE(MAX(until_at),0)").Where("kind='manual' AND ip=? AND until_at>?", ip, time.Now().Unix()).Scan(&end)
 	return end, e
 }
 func (s *Store) Restriction(ctx context.Context, id string) (app.SecurityEvent, error) {
 	var r eventRow
-	e := s.db.WithContext(ctx).Where("id=? AND until_at>?", id, time.Now().Unix()).Take(&r).Error
+	e := s.db.From(ctx, "identity_security_events").Where("id=? AND until_at>?", id, time.Now().Unix()).One(&r)
 	return app.SecurityEvent(r), missing(e)
 }
 func (s *Store) Release(ctx context.Context, id, uid string) error {
-	q := s.db.WithContext(ctx).Model(&eventRow{}).Where("until_at>?", time.Now().Unix())
+	q := s.db.From(ctx, "identity_security_events").Where("until_at>?", time.Now().Unix())
 	if id != "" {
 		q = q.Where("id=?", id)
 	} else {
 		q = q.Where("user_id=?", uid)
 	}
-	return q.Update("until_at", 0).Error
+	return q.Set(map[string]any{"until_at": 0}).Err
 }
 func (s *Store) SessionEvents(ctx context.Context, ids []string) ([]app.SecurityEvent, error) {
 	var out []app.SecurityEvent
-	e := s.db.WithContext(ctx).Model(&eventRow{}).Where("session_id IN ?", ids).Order("created DESC").Find(&out).Error
+	e := s.db.From(ctx, "identity_security_events").Where("session_id IN ?", ids).Order("created DESC").All(&out)
 	return out, e
 }
 func (s *Store) KnownDevice(ctx context.Context, id, key string) (bool, error) {
 	var n int64
-	e := s.db.WithContext(ctx).Model(&eventRow{}).Where("user_id=? AND device_key=? AND kind='login'", id, key).Count(&n).Error
+	e := s.db.From(ctx, "identity_security_events").Where("user_id=? AND device_key=? AND kind='login'", id, key).Count(&n)
 	return n > 0, e
 }
 func (s *Store) Affected(ctx context.Context, off, on []string) (int64, error) {
 	var n int64
-	q := s.db.WithContext(ctx).Table("external_identities").Where("provider IN ? AND user_id NOT IN (?)", off, s.db.Model(&credentialRow{}).Select("user_id"))
+	q := s.db.From(ctx, "external_identities").Where("provider IN ? AND user_id NOT IN (?)", off, s.db.From(ctx, "password_credentials").Columns("user_id"))
 	if len(on) > 0 {
-		q = q.Where("user_id NOT IN (?)", s.db.Model(&identityRow{}).Select("user_id").Where("provider IN ?", on))
+		q = q.Where("user_id NOT IN (?)", s.db.From(ctx, "external_identities").Columns("user_id").Where("provider IN ?", on))
 	}
-	e := q.Distinct("user_id").Count(&n).Error
+	e := q.Columns("COUNT(DISTINCT user_id)").Scan(&n)
 	return n, e
 }

@@ -4,9 +4,14 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/version"
@@ -50,7 +55,7 @@ func TestUnpackRelease(t *testing.T) {
 }
 
 func TestActiveUpgrade(t *testing.T) {
-	target := version.Target{Version: "v2.0.0", ManifestSHA256: "digest"}
+	target := version.Target{Version: "v3.0.0", ManifestSHA256: "digest"}
 	m := manager{journal: journal{Jobs: []version.Job{{ID: "a", Target: target, Phase: "preparing"}}}}
 	for _, digest := range []string{"digest", "other"} {
 		target.ManifestSHA256 = digest
@@ -82,18 +87,43 @@ func TestMaintenanceGate(t *testing.T) {
 	}
 }
 
+func TestMaintenanceProgress(t *testing.T) {
+	g := maintenanceGate{handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })}
+	const path = "/api/v1/admin/updates"
+	read := func(method, url, id string, code int, phase, download string) {
+		t.Helper()
+		req := httptest.NewRequest(method, url, nil)
+		req.Header.Set("X-Inkyla-Job", id)
+		res := httptest.NewRecorder()
+		g.ServeHTTP(res, req)
+		if res.Code != code || res.Header().Get("X-Inkyla-Update-Phase") != phase || res.Header().Get("X-Inkyla-Download") != download {
+			t.Fatalf("unexpected progress %d %v", res.Code, res.Header())
+		}
+	}
+	g.report(updateProgress{id: "job", phase: "backup"})
+	read("GET", path, "", 503, "", "")
+	read("GET", path, "other", 503, "", "")
+	read("POST", path, "job", 503, "", "")
+	read("GET", "/", "job", 503, "", "")
+	read("GET", path, "job", 503, "backup", "")
+	g.set(true)
+	g.report(updateProgress{id: "next", phase: "preparing", downloaded: 10, size: 42})
+	read("GET", path, "job", 200, "", "")
+	read("GET", path, "next", 200, "preparing", "10/42")
+}
+
 func TestPanelImagePriority(t *testing.T) {
-	j := journal{Build: buildInfo{Version: "v2.3.0"}}
-	for _, v := range []string{"", "v2.2.9", "v2.3.0", "v2.4.0-rc.1", "latest"} {
+	j := journal{Build: buildInfo{Version: "v3.3.0"}}
+	for _, v := range []string{"", "v3.2.9", "v3.3.0", "v3.4.0-rc.1", "latest"} {
 		if j.needsPanelImage(v) {
 			t.Errorf("unexpected image activation %s", v)
 		}
 	}
-	if !j.needsPanelImage("v2.10.0") {
+	if !j.needsPanelImage("v3.10.0") {
 		t.Fatal("newer stable image was ignored")
 	}
-	j.Jobs = []version.Job{{Actor: "1panel", Target: version.Target{Version: "v2.10.0"}, From: "v2.3.0", Phase: "failed"}}
-	if j.needsPanelImage("v2.10.0") || !j.needsPanelImage("v2.10.1") {
+	j.Jobs = []version.Job{{Actor: "1panel", Target: version.Target{Version: "v3.10.0"}, From: "v3.3.0", Phase: "failed"}}
+	if j.needsPanelImage("v3.10.0") || !j.needsPanelImage("v3.10.1") {
 		t.Fatal("retry policy did not distinguish image versions")
 	}
 }
@@ -105,7 +135,7 @@ func TestManagedBuildExecutables(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	metadata := []byte(`{"version":"v2.0.0","commit":"0123456789012345678901234567890123456789"}`)
+	metadata := []byte(`{"version":"v3.0.0","edition":"free","commit":"0123456789012345678901234567890123456789"}`)
 	for _, name := range []string{"/manifest.json", "/web/public/build-info.json", "/web/server.js"} {
 		if err := os.WriteFile(dir+name, metadata, 0644); err != nil {
 			t.Fatal(err)
@@ -136,5 +166,133 @@ func TestManagedBuildExecutables(t *testing.T) {
 	}
 	if _, err := readBuild(dir); err == nil {
 		t.Fatal("ignored an invalid new entry point")
+	}
+}
+
+func TestV3PanelBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		source  string
+		edition string
+		target  string
+		want    bool
+	}{
+		{"v2.6.0", "free", "v2.7.0", false},
+		{"v2.7.0", "", "v3.0.0", false},
+		{"v2.7.0", "", "v2.7.0", false},
+		{"v3.0.0", "free", "v3.0.0", false},
+		{"v3.0.0", "pro", "v3.0.1", true},
+		{"v3.0.1", "pro", "v3.0.0", false},
+	} {
+		j := journal{Build: buildInfo{Version: tc.source, Edition: tc.edition}}
+		if j.needsPanelImage(tc.target) != tc.want {
+			t.Fatalf("panel image decision %+v", tc)
+		}
+		job := version.Job{Actor: "1panel", From: tc.source, Target: version.Target{Version: tc.target}}
+		next := buildInfo{Version: tc.target, Edition: tc.edition}
+		if validCandidate(j.Build, next, job) != tc.want {
+			t.Fatalf("recovery accepted wrong version %+v", tc)
+		}
+		next.Edition = "free"
+		if tc.edition == "free" {
+			next.Edition = "pro"
+		}
+		if validCandidate(j.Build, next, job) {
+			t.Fatalf("panel changed editions %+v", tc)
+		}
+	}
+}
+
+func TestValidateEditionPackage(t *testing.T) {
+	const sql = "SELECT 1;\n"
+	checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(sql)))
+	active := buildInfo{Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)}
+	candidate := buildInfo{Version: active.Version, Edition: "pro", Commit: active.Commit}
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	build := func(info buildInfo) string {
+		dir := t.TempDir()
+		meta, err := json.Marshal(info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{"/manifest.json", "/web/public/build-info.json", "/web/server.js", "/api/inkyla"} {
+			write(dir+f, string(meta))
+		}
+		write(dir+"/sql/sqlite/001.sql", sql)
+		write(dir+"/sql/migrations/core/001.sql", sql)
+		return dir
+	}
+	old := build(active)
+	for _, tc := range []struct {
+		name   string
+		change func(string, *version.Release)
+	}{
+		{"valid", nil},
+		{"unsigned build edition", func(dir string, _ *version.Release) {
+			meta, _ := json.Marshal(buildInfo{Version: candidate.Version, Commit: candidate.Commit})
+			write(dir+"/manifest.json", string(meta))
+			write(dir+"/web/public/build-info.json", string(meta))
+		}},
+		{"web edition", func(dir string, _ *version.Release) {
+			info := candidate
+			info.Edition = "free"
+			meta, _ := json.Marshal(info)
+			write(dir+"/web/public/build-info.json", string(meta))
+		}},
+		{"wrong source edition", func(_ string, r *version.Release) { r.FromEdition = "pro" }},
+		{"wrong target edition", func(_ string, r *version.Release) { r.Edition = "free" }},
+		{"wrong commit", func(_ string, r *version.Release) { r.Commit = strings.Repeat("2", 40) }},
+		{"non-reversible", func(_ string, r *version.Release) { r.RollbackCompatible = false }},
+		{"sqlite changed", func(dir string, r *version.Release) {
+			write(dir+"/sql/sqlite/001.sql", "SELECT 2;\n")
+			r.Migrations.SQLite[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte("SELECT 2;\n")))
+		}},
+		{"extra postgres", func(dir string, r *version.Release) {
+			write(dir+"/sql/migrations/core/002.sql", sql)
+			r.Migrations.Postgres = append(r.Migrations.Postgres, version.Migration{Name: "core/002.sql", SHA256: checksum})
+		}},
+		{"postgres signed digest mismatch", func(_ string, r *version.Release) { r.Migrations.Postgres[0].SHA256 = active.Commit }},
+		{"sqlite signed digest mismatch", func(_ string, r *version.Release) { r.Migrations.SQLite[0].SHA256 = active.Commit }},
+		{"sqlite line endings changed", func(dir string, _ *version.Release) { write(dir+"/sql/sqlite/001.sql", "SELECT 1;\r\n") }},
+		{"postgres absent", func(_ string, r *version.Release) { r.Migrations.Postgres = nil }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := build(candidate)
+			r := &version.Release{Version: active.Version, Edition: candidate.Edition, FromEdition: active.Edition, Commit: candidate.Commit, RollbackCompatible: true}
+			r.Migrations.SQLite = []version.Migration{{Name: "001.sql", SHA256: checksum}}
+			r.Migrations.Postgres = []version.Migration{{Name: "core/001.sql", SHA256: checksum}}
+			if tc.change != nil {
+				tc.change(dir, r)
+			}
+			if err := validateRelease(old, dir, active, r); (err == nil) != (tc.change == nil) {
+				t.Fatalf("unexpected installation decision: %v", err)
+			}
+		})
+	}
+}
+
+func TestManagedStorageCombinations(t *testing.T) {
+	for _, db := range []string{"sqlite", "postgres", "unknown"} {
+		for _, media := range []string{"local", "s3", "unknown"} {
+			var m manager
+			m.cfg.Database.Driver, m.cfg.Media.Driver = db, media
+			m.cfg.Database.Path = "/var/lib/knowledge-core/data/blog.db"
+			m.cfg.Media.LocalRoot = "/var/lib/knowledge-core/data/media"
+			if m.supported() != (db != "unknown" && media != "unknown") {
+				t.Fatalf("storage %s, %s", db, media)
+			}
+			m.cfg.Database.Path = "/var/lib/knowledge-core/data/../outside"
+			m.cfg.Media.LocalRoot = "/var/lib/knowledge-core/data-other/media"
+			if m.supported() != (db == "postgres" && media == "s3") {
+				t.Fatalf("local path validation %s, %s", db, media)
+			}
+		}
 	}
 }

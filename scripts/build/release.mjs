@@ -1,3 +1,4 @@
+import { buildEdition, delivery } from "./edition.mjs";
 import { stableNotes } from "./release-notes.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -6,7 +7,9 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { strict as assert } from "node:assert";
 
 const seed = "bin/.seed";
-const { version, commit } = JSON.parse(await readFile(seed + "/manifest.json"));
+const build = JSON.parse(await readFile(seed + "/manifest.json"));
+const { version, commit, edition } = build;
+assert.equal(edition, buildEdition(".", commit));
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 assert.match(version, /^v\d+\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
 assert.equal(version, process.env.RELEASE_VERSION);
@@ -17,9 +20,20 @@ const {
   PREVIOUS_RELEASE: previous,
   GITHUB_REPOSITORY: repo,
 } = process.env;
+assert.equal(repo, "HappyLadySauceM/inkyla-v3");
+const first = !base && !previous;
+if (first) {
+  assert.match(version, /^v3\.0\.0(-rc\.[1-9]\d*)?$/);
+  assert.equal(git("tag", "-l", "v3.*").split("\n").filter(t => /^v3\.\d+\.\d+$/.test(t)).length, 0);
+} else {
+  for (const tag of [base, previous]) {
+    assert.match(tag || "", /^v3\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
+    git("merge-base", "--is-ancestor", tag, commit);
+  }
+}
 const url = "https://github.com/" + repo;
-const range = previous + "..HEAD";
-const compare = `[完整变更 · ${previous} → ${version}](${url}/compare/${previous}...${version})`;
+const range = first ? "HEAD" : previous + "..HEAD";
+const compare = first ? "" : `[完整变更 · ${previous} → ${version}](${url}/compare/${previous}...${version})`;
 
 function changes() {
   return git("log", "-50", "--format=%h %s", range)
@@ -39,17 +53,23 @@ async function releaseNotes() {
 
 - **版本** \`${version}\`
 - **来源** main @ [\`${commit}\`](${url}/commit/${commit})
-- **基准正式版** [${base}](${url}/releases/tag/${base})
+${first ? "### V3 首个发行基线" : `- **基准正式版** [${base}](${url}/releases/tag/${base})
 - **上次发布** [${previous}](${url}/releases/tag/${previous})
 
-### 自 ${previous} 以来的变更
+### 自 ${previous} 以来的变更`}
 
 ${changes()}`;
   }
   return stableNotes(version);
 }
 const notes = (await releaseNotes()) + "\n\n" + compare;
-const archive = "knowledge-core-" + version + "-linux-amd64.tar.gz";
+const inventory = {
+  sqlite: await migrations("sqlite"),
+  postgres: await migrations("migrations"),
+};
+const { FREE_BUILD_MANIFEST: freePath } = process.env;
+const channel = delivery(build, inventory, freePath ? JSON.parse(await readFile(freePath)) : undefined);
+const { archive } = channel;
 await mkdir("dist", { recursive: true });
 const path = "dist/" + archive;
 execFileSync("tar", [
@@ -90,16 +110,10 @@ const manifest = {
   published_at: new Date().toISOString(),
   platform: "linux/amd64",
   runtime: "node24-musl",
-  min_launcher: 2,
-  min_version: "v0.1.0-rc.1",
-  rollback_compatible: false,
-  archive,
+  ...channel,
   size,
   sha256: hash.digest("hex"),
-  migrations: {
-    sqlite: await migrations("sqlite"),
-    postgres: await migrations("migrations"),
-  },
+  migrations: inventory,
 };
 const raw = JSON.stringify(manifest, null, 2) + "\n";
 assert.ok(Buffer.byteLength(raw) <= 65536);
