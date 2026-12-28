@@ -3,6 +3,7 @@
 import { createMotion } from "@site/home-motion";
 import { previewSettings, type MotionConfig } from "@/motion/settings";
 import { verifiedMotion } from "@site/motion-registry";
+import { splitLanguage } from "@/lib/i18n/reading";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
@@ -38,7 +39,7 @@ export function HomeHero({
   intro: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const { path: pathname } = splitLanguage(usePathname());
   const enabled =
     pathname === "/" ||
     pathname === "/categories" ||
@@ -62,7 +63,7 @@ export function HomeHero({
     let generation = 0;
     let feed =
       container.hasAttribute("data-docked") ||
-      location.pathname !== "/" ||
+      splitLanguage(location.pathname).path !== "/" ||
       !!location.hash ||
       history.state?.kcFeed === performance.timeOrigin;
     let lastWheel = -Infinity;

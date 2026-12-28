@@ -981,7 +981,7 @@ test("Obsidian 笔记附件往返及发布", async ({ page: p }) => {
   await test.step("封面和说明在入场结束后完整显示", async () => {
     await p.setViewportSize({ width: 1200, height: 320 });
     await p.goto("/#feed");
-    const card = p.locator('.issue[href="/posts/notebook-demo"]');
+    const card = p.locator('.issue[href="/zh-CN/posts/notebook-demo"]');
     await expect(card).toHaveAttribute("data-queued", "");
     await expect(card).toHaveCSS("opacity", "0");
     const layout = () =>
@@ -1098,7 +1098,7 @@ test("站主改名、注销和重新登录", async ({ page: p }) => {
   await expect(p).toHaveURL(/\/account$/);
   await expect(p.getByRole("heading", { name: "个人中心" })).toBeVisible();
   await p.getByRole("button", { name: "退出登录" }).click();
-  await expect(p).toHaveURL("/");
+  await expect(p).toHaveURL("/zh-CN");
   await p.goto("/admin");
   await expect(p).toHaveURL(/login/);
 });
@@ -1275,12 +1275,12 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await expect(p.locator("header .menu-pop a")).toHaveCount(2);
   await expect(p.locator("header nav").getByText("介绍")).toHaveAttribute(
     "href",
-    "/pages/profile",
+    "/zh-CN/pages/profile",
   );
   await expect(p.locator(".profile h2")).toHaveText("林间");
-  await expect(p.locator('footer a[href="/rss.xml"]')).toBeVisible();
+  await expect(p.locator('footer a[href="/zh-CN/rss.xml"]')).toBeVisible();
   await expect(
-    p.locator('footer .footer-base a[href="/pages/profile"]'),
+    p.locator('footer .footer-base a[href="/zh-CN/pages/profile"]'),
   ).toHaveText("关于本站");
   await expect(
     p.locator('footer a[href="/admin"], footer a[href="/sitemap.xml"]'),
@@ -1776,8 +1776,13 @@ test("Claude 爬虫只能读取抓取规则，其他搜索引擎可访问公开�
     "Baiduspider",
     "Mozilla/5.0",
     "NotClaudeBot",
-  ])
-    expect((await get("/", agent)).status()).toBe(200);
+  ]) {
+    const entry=await get("/",agent);
+    expect(entry.status()).toBe(307);
+    const location=new URL(entry.headers().location);
+    expect(location.pathname).toBe("/zh-CN");
+    expect((await get(location.pathname,agent)).status()).toBe(200);
+  }
   expect((await get("/admin/posts", "Mozilla/5.0")).status()).toBe(307);
 });
 
@@ -2029,10 +2034,11 @@ test("更新与授权保持同宽，权益随动效入场且锁可直接打开�
       await expect(
         sheet.locator(".feature-list canvas, .feature-list [data-unexpected-canvas]"),
       ).toHaveCount(0);
-    await expect(sheet.locator(".feature-list .feature-row")).toHaveCount(4);
+    await expect(sheet.locator(".feature-list .feature-row")).toHaveCount(5);
+    await expect(sheet.locator('.feature-list [data-feature="ai.translate"]')).toContainText("AI 翻译");
     await expect(
       sheet.locator('.feature-list [data-unlocked="' + pro + '"]'),
-    ).toHaveCount(4);
+    ).toHaveCount(5);
     await expect.poll(positions).toEqual(start);
     expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
       true,
@@ -2769,7 +2775,7 @@ test("后台标题仅在进入时播放动效，切换配置不重播并尊重�
   const tabs = p
     .getByRole("navigation", { name: "站点设置" })
     .getByRole("button");
-  await expect(tabs).toHaveCount(8);
+  await expect(tabs).toHaveCount(9);
   const positions = () =>
     tabs.evaluateAll((items) =>
       items.map((el) => {

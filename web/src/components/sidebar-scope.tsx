@@ -1,5 +1,6 @@
 "use client";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { splitLanguage } from "@/lib/i18n/reading";
 export function SidebarScope({
   exclude,
   children,
@@ -7,6 +8,6 @@ export function SidebarScope({
   exclude: string[];
   children: React.ReactNode;
 }) {
-  const page = useSelectedLayoutSegment() ?? "home";
+  const page = splitLanguage(usePathname()).path.split("/")[1] || "home";
   return exclude.includes(page) ? null : children;
 }

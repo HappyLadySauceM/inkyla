@@ -59,6 +59,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   expect(detected.headers().location).toMatch(/\/en$/);
   expect((await api.get("/ja/posts/polyglot")).status()).toBe(404);
   await page.goto("/en");
+  await page.locator(".home-stage[data-ready] .hero-down").click();
   await expect(page.locator(".journal.with-hero")).toBeVisible();
   await expect(
     page.locator('a[href="/en/posts/polyglot"]').first(),

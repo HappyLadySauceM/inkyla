@@ -58,7 +58,16 @@ export function SiteFooter({
   function renderLink(link: SiteLink, i: number) {
     const url = link.url;
     const anchor = (
-      <a key={i} href={preview ? undefined : localPath(locale, url)}>
+      <a
+        key={i}
+        href={
+          preview
+            ? undefined
+            : link.page_id || url === "/rss.xml"
+              ? localPath(locale, url)
+              : url
+        }
+      >
         {link.label}
       </a>
     );
@@ -184,7 +193,16 @@ export function SiteFooter({
         {!!site.bottom_links?.length && (
           <div className="flex flex-wrap justify-center gap-5 text-sm">
             {site.bottom_links.map((l, i) => (
-              <a key={i} href={preview ? undefined : l.url}>
+              <a
+                key={i}
+                href={
+                  preview
+                    ? undefined
+                    : l.page_id || l.url === "/rss.xml"
+                      ? localPath(locale, l.url)
+                      : l.url
+                }
+              >
                 {l.label}
               </a>
             ))}

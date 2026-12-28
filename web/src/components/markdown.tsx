@@ -1,4 +1,6 @@
 "use client";
+import { usePathname } from "next/navigation";
+import { splitLanguage, localPath } from "@/lib/i18n/reading";
 import { Children, isValidElement, useState, type ReactNode } from "react";
 import ReactMarkdown, {
   defaultUrlTransform,
@@ -238,6 +240,7 @@ export function Markdown({
   friendBlock?: ReactNode;
   posts?: { title: string; slug: string }[];
 }) {
+  const { locale } = splitLanguage(usePathname());
   const { outline, refs } = inspectNote(source);
   const body = replaceRefs(source, refs, (r) => {
     if (!r.wiki) return;
@@ -303,7 +306,9 @@ export function Markdown({
                 {children || "下载附件"}
               </a>
             ) : (
-              <a href={href}>{children}</a>
+              <a href={href ? localPath(locale, href) : undefined}>
+                {children}
+              </a>
             ),
           blockquote: ({ children, node, ...attrs }) => {
             void node;
