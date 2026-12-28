@@ -113,7 +113,7 @@ func TestStableUpdateCheck(t *testing.T) {
 					return
 				}
 				switch req.URL.Path {
-				case "/repos/HappyLadySauceM/inkyla-v3/releases/latest":
+				case "/repos/HappyLadySauceM/inkyla/releases/latest":
 					if req.Host != "api.github.com" {
 						t.Errorf("unexpected release host %q", req.Host)
 					}
@@ -122,13 +122,13 @@ func TestStableUpdateCheck(t *testing.T) {
 						return
 					}
 					_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": tc.version, "draft": tc.name == "draft", "prerelease": tc.name == "prerelease"})
-				case "/HappyLadySauceM/inkyla-v3/releases/download/" + tc.version + "/manifest.json":
+				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.json":
 					if tc.name == "missing manifest" {
 						http.NotFound(w, req)
 						return
 					}
 					_, _ = w.Write(raw)
-				case "/HappyLadySauceM/inkyla-v3/releases/download/" + tc.version + "/manifest.sig":
+				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.sig":
 					_, _ = w.Write([]byte(base64.StdEncoding.EncodeToString(sig)))
 				default:
 					http.NotFound(w, req)
@@ -414,13 +414,13 @@ func TestV3PublicUpdateChannel(t *testing.T) {
 	target := pkg.sign(t, key, r)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		switch req.URL.Path {
-		case "/repos/HappyLadySauceM/inkyla-v3/releases/latest":
+		case "/repos/HappyLadySauceM/inkyla/releases/latest":
 			fmt.Fprint(w, `{"tag_name":"v3.1.0"}`)
-		case "/HappyLadySauceM/inkyla-v3/releases/download/v3.1.0/manifest.json":
+		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/manifest.json":
 			w.Write(pkg.raw)
-		case "/HappyLadySauceM/inkyla-v3/releases/download/v3.1.0/manifest.sig":
+		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/manifest.sig":
 			w.Write(pkg.signature)
-		case "/HappyLadySauceM/inkyla-v3/releases/download/v3.1.0/" + r.Archive:
+		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/" + r.Archive:
 			fmt.Fprint(w, "pro")
 		default:
 			t.Errorf("unexpected path %s", req.URL.Path)

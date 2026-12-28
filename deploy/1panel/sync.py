@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "HappyLadySauceM/inkyla-v3"
+REPO = "HappyLadySauceM/inkyla"
 APP = "inkyla-v3"
 MAJOR = 3
 LIMIT = 2 * 1024 * 1024

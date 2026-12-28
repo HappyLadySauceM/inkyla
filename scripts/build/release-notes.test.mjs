@@ -10,7 +10,7 @@ test("current release follows the publishing contract", async () => {
 test("reject incomplete, duplicated or non-public release notes", async () => {
   const version = "v3.0.0";
   const text = await stableNotes(version);
-  const withPR = text.replace(/^- .+$/m, "- 修复显示问题。[#78](https://github.com/HappyLadySauceM/inkyla-v3/pull/78)");
+  const withPR = text.replace(/^- .+$/m, "- 修复显示问题。[#78](https://github.com/HappyLadySauceM/inkyla/pull/78)");
   validateNotes(withPR, version);
   for (const invalid of [
     text.replace("⚠️ ", ""),
@@ -19,7 +19,7 @@ test("reject incomplete, duplicated or non-public release notes", async () => {
     withPR.replace(/\[#78\]\([^)]+\)/, ""),
     text.replace("github.com", "example.org"),
     text.replace("/blob/v3.0.0/", "/blob/main/"),
-    text.replace("inkyla-v3/", "inkyla/"),
+    text.replace("inkyla/", "inkyla-v3/"),
     text + "\n完整变更",
   ]) assert.throws(() => validateNotes(invalid, version));
 });

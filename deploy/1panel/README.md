@@ -6,7 +6,7 @@
 
 **V3 必须安装到新的空目录。** 应用键为 `inkyla-v3`，与 V2 的 `knowledge-core` 相互独立。若保留旧站，请为新站另选实例名和未占用的端口，禁止复用旧站的配置、目录或挂载。V3 安装脚本检查 `data/`、`updates/` 和 `backups/`，发现已有内容或符号链接会停止。不要为通过检查而删除旧站文件。跨代迁移需另行安排，模板不会转换 V2 数据。
 
-1. 从 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla-v3/releases) 下载正式版的 `knowledge-core-v3.Y.Z-1panel.tar.gz`。在 1Panel 文件管理中将其解压到目标节点的本地应用目录，默认是 `/opt/1panel/resource/apps/local/`。确认其下直接存在 `inkyla-v3/data.yml` 和 `inkyla-v3/3.Y.Z/docker-compose.yml`，版本号不带 v。自定义安装路径时替换 /opt。
+1. 从 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla/releases) 下载正式版的 `knowledge-core-v3.Y.Z-1panel.tar.gz`。在 1Panel 文件管理中将其解压到目标节点的本地应用目录，默认是 `/opt/1panel/resource/apps/local/`。确认其下直接存在 `inkyla-v3/data.yml` 和 `inkyla-v3/3.Y.Z/docker-compose.yml`，版本号不带 v。自定义安装路径时替换 /opt。
 2. 在应用商店同步本地应用，找到 inkyla V3，创建全新实例。保留安装脚本执行权限，若面板提供生命周期脚本选项，请启用。使用 Docker 默认的 root 身份映射。不要勾选对外开放端口。
 3. 将网站访问地址替换为自己的 HTTPS 源地址，例如 `https://blog.example.com`，不含路径或末尾斜杠。HTTP 端口默认 3000，可换成其他未占用的宿主机端口。该端口只用于反向代理。
 4. 在 1Panel 网站中创建 HTTPS 反向代理。宿主机网络的代理指向 `http://127.0.0.1:3000`（按实际端口替换）；若代理容器也在 1panel-network，可使用 `http://实际容器名:3000`。保留原始 Host、Origin 和 HTTPS 协议信息。先限制访问，仅允许管理员连接。
@@ -18,7 +18,7 @@
 
 ### 准备脚本
 
-目标节点需有 Python 3.9+、GNU timeout，并能访问 GitHub。将 `inkyla-v3/sync.py` 复制为 `/usr/local/sbin/inkyla-v3-sync.py`，仅允许 root 写入。此脚本只读取 [inkyla-v3 发行仓库](https://github.com/HappyLadySauceM/inkyla-v3/releases)，不会替换自身。保留 V2 的同步脚本及任务，二者不要共用文件名。
+目标节点需有 Python 3.9+、GNU timeout，并能访问 GitHub。将 `inkyla-v3/sync.py` 复制为 `/usr/local/sbin/inkyla-v3-sync.py`，仅允许 root 写入。此脚本只读取 [inkyla-v3 发行仓库](https://github.com/HappyLadySauceM/inkyla/releases)，不会替换自身。保留 V2 的同步脚本及任务，二者不要共用文件名。
 
 ### 创建计划任务
 
@@ -62,7 +62,7 @@ curl -fsS http://127.0.0.1:3000/api/v1/version
 ## 维护
 
 - 应用实例目录中的 `data/` 保存 SQLite 和媒体，`configs/config.yaml` 为只读挂载，`backups/` 保存离线归档，`updates/` 保存程序及任务。后两者应预留完整归档和多个程序版本的空间。首次安装时脚本设置 data 和 backups 为 10001:10001、0700，updates 为 root:root、0755。启动器降权运行 API 和 Web。
-- 在 inkyla V3 的「系统设置 → 系统更新」安装新版本。检查默认开启，安装需站主确认。升级时会短暂停机。迁移后验证失败可能需要人工恢复，详见[升级和恢复说明](https://github.com/HappyLadySauceM/inkyla-v3/blob/main/docs/versioning.md)。
+- 在 inkyla V3 的「系统设置 → 系统更新」安装新版本。检查默认开启，安装需站主确认。升级时会短暂停机。迁移后验证失败可能需要人工恢复，详见[升级和恢复说明](https://github.com/HappyLadySauceM/inkyla/blob/main/docs/versioning.md)。
 - 1Panel 显示基础镜像版本，实际应用版本以后台为准。更换基础镜像时先完成备份，同步新版模板并升级原实例，保留上述目录。不要与后台升级同时操作。重建容器仍使用已安装的程序。卸载应用前先把备份、配置和密钥保存到实例目录之外。
 - 诊断时可在容器终端执行 `inkyla launcher --status`，或在宿主机检查 `http://127.0.0.1:3000/readyz`。服务维护期间就绪探针返回 503。
 
