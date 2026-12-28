@@ -26,3 +26,15 @@ test("reject incomplete, duplicated or non-public release notes", async () => {
     text + "\n完整变更",
   ]) assert.throws(() => validateNotes(invalid, version));
 });
+
+test("each language has a linked quick start with valid local references", async () => {
+  const names = JSON.parse(await readFile("web/src/lib/i18n/locales.json", "utf8"));
+  const guide = await readFile("docs/guide.md", "utf8");
+  for (const [code, name] of Object.entries(names)) {
+    assert.ok(guide.includes("[" + name + "](i18n/" + code + ".md)"));
+    const doc = await readFile("docs/i18n/" + code + ".md", "utf8");
+    assert.ok(doc.includes("/" + code + "/rss.xml") && doc.includes("/motion-sdk/kit.zip"));
+    for (const [, link] of doc.matchAll(/\]\(([^)]+)\)/g))
+      await readFile("docs/i18n/" + link);
+  }
+});

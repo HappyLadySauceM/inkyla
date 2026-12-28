@@ -1,5 +1,7 @@
 # inkyla 使用指南
 
+[简体中文](i18n/zh-CN.md) · [繁體中文](i18n/zh-TW.md) · [English](i18n/en.md) · [日本語](i18n/ja.md) · [한국어](i18n/ko.md) · [Français](i18n/fr.md) · [Deutsch](i18n/de.md) · [Español](i18n/es.md) · [Português](i18n/pt.md) · [Русский](i18n/ru.md)
+
 [返回项目首页](../README.md) · [快速安装](../README.md#快速安装) · [1Panel 安装](../deploy/1panel/README.md)
 
 - **部署与维护**　[单容器部署](#单容器部署) · [运行与升级](#运行与升级) · [读者账号与登录保护](#读者账号与登录保护)
