@@ -215,8 +215,7 @@ func (s *Store) articles(ctx context.Context, in application.ArticleQuery) *data
 		q = q.Where("owner_id=? OR visibility='organization'", in.ActorID)
 	}
 	if in.Search != "" {
-		term := "%" + escapeLike(strings.ToLower(in.Search)) + "%"
-		q = q.Where("LOWER(title) LIKE ? ESCAPE '!' OR LOWER(body) LIKE ? ESCAPE '!'", term, term)
+		s.matchArticles(q, in.Search, true, false)
 	}
 	if in.Category != "" {
 		q = q.Where("category=?", in.Category)
@@ -352,16 +351,7 @@ func (s *Store) articleResults(ctx context.Context, in application.ArticleQuery,
 		q = q.Where("r.slug<>?", exclude)
 	}
 	if search != "" {
-		term := "%" + escapeLike(strings.ToLower(search)) + "%"
-		if in.Locale != "" {
-			q.Where(`LOWER(COALESCE(x.title,r.title)) LIKE ? ESCAPE '!' OR LOWER(COALESCE(x.body,r.body)) LIKE ? ESCAPE '!' OR LOWER(r.category) LIKE ? ESCAPE '!' OR LOWER(r.tags) LIKE ? ESCAPE '!' OR LOWER(COALESCE(x.summary,r.summary)) LIKE ? ESCAPE '!'
- OR EXISTS (SELECT 1 FROM content_terms t WHERE LOWER(t.name) LIKE ? ESCAPE '!' AND
- ((t.kind='categories' AND t.slug=r.category) OR (t.kind='tags' AND r.tags LIKE ('%"' || t.slug || '"%'))))`, term, term, term, term, term, term)
-		} else {
-			q.Where(`LOWER(r.title) LIKE ? ESCAPE '!' OR LOWER(r.body) LIKE ? ESCAPE '!' OR LOWER(r.category) LIKE ? ESCAPE '!' OR LOWER(r.tags) LIKE ? ESCAPE '!' OR LOWER(r.summary) LIKE ? ESCAPE '!'
- OR EXISTS (SELECT 1 FROM content_terms t WHERE LOWER(t.name) LIKE ? ESCAPE '!' AND
- ((t.kind='categories' AND t.slug=r.category) OR (t.kind='tags' AND r.tags LIKE ('%"' || t.slug || '"%'))))`, term, term, term, term, term, term)
-		}
+		s.matchArticles(q, search, false, in.Locale != "")
 	}
 	q = q.Where("NOT EXISTS (SELECT 1 FROM content_provenance p WHERE p.organization_id = a.organization_id AND p.article_id = a.id AND (p.slot = 'published' OR p.slot = ('revision:' || CAST(r.revision AS TEXT))))")
 	articleProjection(q, in)

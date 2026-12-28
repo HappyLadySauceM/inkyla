@@ -2,6 +2,7 @@ package assembly_test
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -138,6 +139,88 @@ func TestLocalizedPublicVersions(t *testing.T) {
 			must(e)
 			if _, e = s.LocalizedPages(ctx, "about", "ja"); !errors.Is(e, content.ErrNotFound) {
 				t.Fatal(e)
+			}
+		})
+	}
+}
+
+func TestLanguageSelectionBeforePagination(t *testing.T) {
+	for _, driver := range []string{"sqlite", "postgres"} {
+		t.Run(driver, func(t *testing.T) {
+			f := organizationFixture(t, driver)
+			org, actor := organizationOwner(t, f)
+			s := content.New(assembly.NewContentWork(f.db), contentinfra.NewStore(f.db))
+			owner := content.PageOwner{Org: org, Actor: actor}
+			ctx := f.ctx
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			settings, err := s.Languages(ctx)
+			must(err)
+			settings.Enabled = []string{"zh-CN", "en"}
+			must(s.SaveLanguages(ctx, owner, settings))
+			for i := range 100 {
+				slug := fmt.Sprintf("entry-%03d", i)
+				post, err := s.Create(ctx, content.ArticleCommand{ActorID: actor, OrganizationID: org, Title: slug, Slug: slug, Body: "中文原文", Visibility: "private"})
+				must(err)
+				must(s.Publish(ctx, content.PublishCommand{ActorID: actor, OrganizationID: org, ID: post.ID, ExpectedRevision: 1}))
+				if i >= 12 {
+					continue
+				}
+				c := content.TranslationChange{TranslationKey: content.TranslationKey{Kind: "article", ID: post.ID, Locale: "en"}, Action: "save", SourceRevision: 1, TranslationText: content.TranslationText{Title: "Москва École", Body: "東京 서울 100%_!*[?] Σσς"}}
+				draft, err := s.ChangeTranslation(ctx, owner, c)
+				must(err)
+				c.Action = "publish"
+				c.Revision = draft.Revision
+				c.Version = draft.Version
+				_, err = s.ChangeTranslation(ctx, owner, c)
+				must(err)
+			}
+			count := func(search string, expanded, feed bool, want, translated int) {
+				t.Helper()
+				ids := map[string]bool{}
+				n := 0
+				for offset := 0; offset <= 100; offset += 7 {
+					rows, err := s.Browse(ctx, content.ArticleQuery{Locale: "en", Limit: 7, Offset: offset, Compact: true, Expanded: expanded, Feed: feed, Search: search}, false, "")
+					must(err)
+					for _, v := range rows {
+						if ids[v.ID] {
+							t.Fatal("duplicate", v.ID)
+						}
+						ids[v.ID] = true
+						if v.ResolvedLocale == "en" {
+							n++
+						}
+					}
+					if len(rows) < 7 {
+						break
+					}
+				}
+				if len(ids) != want || n != translated {
+					t.Errorf("policy=%s search=%q expanded=%v feed=%v got %d/%d want %d/%d", settings.Missing, search, expanded, feed, len(ids), n, want, translated)
+				}
+			}
+			count("", false, false, 12, 12)
+			count("", true, false, 100, 12)
+			count("中文原文", true, false, 88, 0)
+			for _, query := range []string{"москва", "ÉCOLE", "école", "東京", "서울", "100%_!*[?]", "ςσΣ"} {
+				count(query, false, false, 12, 12)
+			}
+			count("100%_!x", false, false, 0, 0)
+			for _, mode := range []string{"include", "separate"} {
+				settings.Missing = mode
+				settings.Version++
+				must(s.SaveLanguages(ctx, owner, settings))
+				want := 12
+				if mode == "include" {
+					want = 100
+				}
+				count("", false, false, want, 12)
+				count("", true, false, want, 12)
+				count("", true, true, 12, 12)
 			}
 		})
 	}
