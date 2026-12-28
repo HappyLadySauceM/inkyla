@@ -203,7 +203,7 @@ function Models({ config, mark }: Mark & { config: Config }) {
                 <DeskText>{ui("摘要提示词")}</DeskText>
                 <textarea
                   rows={3}
-                  placeholder={ui("默认生成 100～200 字中文摘要")}
+                  placeholder={ui("默认用文章语言生成简短摘要")}
                   value={v.Prompt}
                   onChange={(e) => update({ Prompt: e.target.value })}
                 />

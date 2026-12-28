@@ -27,3 +27,22 @@ test("dynamic values remain literal and are never translated", () => {
   expect(text("en")("constructor")).toBe("constructor");
   expect(interfaceText(reader)("en")("评论正文")).toBe("Comment text");
 });
+
+test("translated controls keep units, limits and technical identifiers", () => {
+  const normalize = (value: string) =>
+    value.toLowerCase().replace(/(\d)[,.\s](?=\d{3}\b)/gu, "$1");
+  for (const catalog of [controls, reader, common]) {
+    for (const [source, phrases] of Object.entries(catalog)) {
+      const tokens = normalize(source).match(
+        /\d+|mib|utf-8|markdown|webassembly|asset:|\{\{friends\}\}|google analytics|codex|\b(?:pro|mcp|rss|json|zip|api|seo|geo|pdf|html)\b/g,
+      );
+      for (const [locale, value] of Object.entries(phrases)) {
+        const message = source + " / " + locale;
+        expect(value, message).not.toMatch(/[�⁇]|<unk>/);
+        for (const token of tokens ?? []) {
+          expect(normalize(value), message).toContain(token);
+        }
+      }
+    }
+  }
+});
