@@ -57,7 +57,7 @@ export async function BlogShell({
           <div className="grid h-10 w-13 shrink-0 place-items-center">
             <ReaderMenu signedIn={signedIn} />
           </div>
-          <Chat slug={slug} />
+          <Chat key={locale} locale={locale} slug={slug} />
           <QuickSearch />
           {locale && settings.enabled.length > 1 && (
             <ReadingLanguage

@@ -41,6 +41,27 @@ type Label = {
   revision: number;
   source_locale: Locale;
 };
+function displayField(id: string) {
+  const labels: Record<string, string> = {
+    title: "标题",
+    description: "说明",
+    nickname: "昵称",
+    bio: "简介",
+    slogan: "标语",
+    subtitle: "副标题",
+    announcement: "公告",
+    copyright: "版权",
+    seo_title: "SEO 标题",
+    seo_description: "SEO 描述",
+    markdown: "Markdown",
+    alt: "图片说明",
+    button: "按钮",
+    link: "链接",
+  };
+  return id.startsWith("sidebar-")
+    ? "侧栏 · " + labels[id.split("-")[1]]
+    : (labels[id] ?? id);
+}
 type Original = ((Article | PageData) & { kind: "article" | "page" }) | Label;
 const isLabel = (v: Original): v is Label =>
   v.kind !== "article" && v.kind !== "page";
@@ -213,7 +234,8 @@ function Translations({
             {items.map((v) => (
               <option key={v.kind + v.id} value={v.kind + v.id}>
                 {kinds[v.kind]}
-                {v.kind === "site" ? " · " + v.id : ""} · {v.title}
+                {v.kind === "site" ? " · " + displayField(v.id) : ""} ·{" "}
+                {v.title}
               </option>
             ))}
           </select>

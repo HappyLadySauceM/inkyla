@@ -228,5 +228,5 @@ export type SidebarItem = {
   exclude?: string[];
   hide?: string[];
   tags?: string[];
-  links?: { label: string; url: string }[];
+  links?: { id?: string; label: string; url: string }[];
 };

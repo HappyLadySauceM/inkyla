@@ -723,6 +723,7 @@ function Editor({ initial }: { initial?: Article }) {
                       <small>{value.summary.length}/500</small>
                     </label>
                     <Summary
+                      locale={initial?.source_locale}
                       title={value.title}
                       body={value.body}
                       current={value.summary}

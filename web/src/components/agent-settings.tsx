@@ -522,6 +522,7 @@ function Access({ mark }: Mark) {
   );
 }
 export function Summary({
+  locale,
   title,
   body,
   current,
@@ -529,6 +530,7 @@ export function Summary({
 }: {
   title: string;
   body: string;
+  locale?: string;
   current: string;
   apply: (s: string) => void;
 }) {
@@ -550,7 +552,7 @@ export function Summary({
     try {
       const text = await api<string>("/admin/ai/summary", {
         method: "POST",
-        body: { Title: title, Body: body },
+        body: { Title: title, Body: body, Locale: locale },
         signal: abort.signal,
       });
       if (!abort.signal.aborted) set({ text, body, title, current });
