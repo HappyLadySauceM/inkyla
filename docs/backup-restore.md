@@ -21,7 +21,7 @@ inkyla backup --sqlite-path /srv/knowledge/data/knowledge-core.db \
   --destination /secure-backups/knowledge-2026-10-18
 ```
 
-PostgreSQL 使用相同命令，源配置的 `database.driver` 应为 `postgres`。备份需要与数据库兼容的 `pg_dump` 和 `pg_restore`，恢复需要 `pg_restore`。V3 组合镜像按数据库服务端版本选择工具。PostgreSQL 16 及以下使用 16 客户端，17 和 18 使用 18 客户端。不要只用 18 客户端为 PostgreSQL 16 制作恢复归档。自行部署时请核对备份端与恢复端的工具版本，并用相同目标主版本的空库完成恢复演练。工具选择规则不代表所有数据库版本均已验证。
+PostgreSQL 使用相同命令，源配置的 `database.driver` 应为 `postgres`。备份需要与数据库兼容的 `pg_dump` 和 `pg_restore`，恢复需要 `pg_restore`。V3 组合镜像按数据库服务端版本选择工具。PostgreSQL 16 及以下使用 16 客户端，17 和 18 使用 18 客户端。PostgreSQL 18 客户端生成的部分设置对 16 服务端不兼容。原生部署请在 `PATH` 中提供兼容的客户端，核对备份端与恢复端的工具版本，并用相同目标主版本的空库完成恢复演练。工具选择规则不代表所有数据库版本均已验证。
 
 ```sh
 inkyla backup --config /etc/knowledge-core/source.yaml \
@@ -36,7 +36,9 @@ inkyla backup --config /etc/knowledge-core/source.yaml \
 
 不复制已退休且不可读的垃圾代次、未完成的上传字节；相关 SQL 清理记录仍保留，恢复后按正常过期/垃圾回收释放额度。已校验暂存对象必须复制，否则已持久化操作可能引用缺失字节。
 
-每个对象都会核对实际大小与 SHA-256。SQLite 另查快照完整性、外键和对象清单。PostgreSQL 在可重复读事务中对 `public.media_assets`、`public.media_uploads` 和 `public.schema_migrations` 申请共享表锁，冲突立即失败。程序将导出的快照交给 `pg_dump`，再用 `pg_restore` 解读归档并核对数据库中的对象清单。该检查不代替空库恢复演练。普通失败删除本次新目录并释放屏障，可明确重试；崩溃残留目录没有有效完整清单时禁止恢复，检查后移走或选择新目录，绝不覆盖既有归档。目录权限 `0700`，文件 `0600`；完成后由运维另行加密并搬至独立备份介质。
+每个对象都会核对实际大小与 SHA-256。SQLite 另查快照完整性、外键和对象清单。PostgreSQL 在可重复读事务中对 `public.media_assets`、`public.media_uploads` 和 `public.schema_migrations` 申请共享表锁，冲突立即失败。程序将导出的快照交给 `pg_dump`，再用 `pg_restore` 解读归档并核对数据库中的对象清单。该检查不代替空库恢复演练。
+
+备份失败时会尝试清理本次新目录。进程崩溃后若残留目录缺少完整清单，请保留现场，选择新目录重试。禁止恢复不完整的归档。备份目录权限为 `0700`，文件为 `0600`。完成后请另行加密并转存到独立备份介质。
 
 当前格式有界：最多 100000 个所需代次、清单 32 MiB、单对象 1 GiB、数据库快照文件 1 TiB。超界显式失败，不截断清单。SHA-256 用于损坏检查，不是来源认证；只恢复可信且访问受控的归档。
 
