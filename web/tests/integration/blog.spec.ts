@@ -465,6 +465,9 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
   await guest.getByRole("button", { name: "保存个人资料" }).click();
   await expect(guest.getByText("个人资料已保存")).toBeVisible();
   await guest.goto(article);
+  await expect(
+    guest.locator(".comment-identity a.comment-avatar"),
+  ).toHaveAttribute("href", "/u/riverbank");
   await guest.getByLabel("评论正文").fill("注册读者留言");
   await guest.getByText("提交评论").click();
   await expect(guest.getByText(/已提交/)).toBeVisible();
@@ -1646,7 +1649,10 @@ test("自动草稿仅保留最新一份，手动版本可对比，块色跨模�
   ]);
 });
 
-test("代码块语言与深浅主题在编辑和阅读中保持一致", async ({ page: p }) => {
+test("代码块语言与深浅主题在编辑和阅读中保持一致", async ({
+  page: p,
+  browserName,
+}) => {
   await login(p);
   const mode = (name: string) =>
     p.getByRole("button", { name, exact: true }).click();
@@ -1654,13 +1660,26 @@ test("代码块语言与深浅主题在编辑和阅读中保持一致", async ({
   await p.locator(".cm-content").fill("```js\nconst answer = 42;\n```");
   await mode("块编辑");
   const block = p.locator('.bn-editor [data-content-type="codeBlock"]');
-  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (browserName === "chromium")
+    await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  else
+    // Record only writes that succeeded through the real user gesture.
+    // WebKit 不支持预授予写入权限，只记录点击后成功写入的内容。
+    await p.evaluate(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+      navigator.clipboard.writeText = async (text) => {
+        await write(text);
+        document.body.dataset.copied = text;
+      };
+    });
+  const copiedText = () =>
+    browserName === "chromium"
+      ? p.evaluate(() => navigator.clipboard.readText())
+      : p.evaluate(() => document.body.dataset.copied);
   const language = block.getByRole("button", { name: "代码语言" });
   await expect(language).toHaveText("JavaScript");
   await block.getByRole("button", { name: "复制代码" }).click();
-  await expect
-    .poll(() => p.evaluate(() => navigator.clipboard.readText()))
-    .toBe("const answer = 42;");
+  await expect.poll(copiedText).toBe("const answer = 42;");
   await expect(block.locator(".hljs-keyword")).toHaveText("const");
   await block.locator(".hljs-keyword").click();
   await p.keyboard.press(
@@ -1669,9 +1688,7 @@ test("代码块语言与深浅主题在编辑和阅读中保持一致", async ({
   await p.keyboard.insertText(" // 最新");
   await expect(block.locator("code")).toHaveText("const answer = 42; // 最新");
   await block.getByRole("button", { name: "复制代码" }).click();
-  await expect
-    .poll(() => p.evaluate(() => navigator.clipboard.readText()))
-    .toBe("const answer = 42; // 最新");
+  await expect.poll(copiedText).toBe("const answer = 42; // 最新");
   await language.click();
   const search = p.getByRole("textbox", { name: "搜索语言" });
   await search.fill("ts");
@@ -1828,6 +1845,7 @@ test("切换管理页复用短期列表缓存", async ({ page }) => {
 test("文章与媒体库切页复用缩略图，私有副本重新鉴权", async ({
   page,
   request,
+  browserName,
 }) => {
   await login(page);
   const token = (await (await page.request.get("/api/v1/auth/csrf")).json())
@@ -1869,16 +1887,29 @@ test("文章与媒体库切页复用缩略图，私有副本重新鉴权", async
   await go("友链管理");
   await go("媒体库");
   await expect(tile).toHaveJSProperty("naturalWidth", 640);
-  const transfers = await page.evaluate(
-    (url) =>
-      (performance.getEntriesByName(url) as PerformanceResourceTiming[]).map(
-        (entry) => entry.transferSize,
-      ),
-    privateURL,
-  );
-  // A 304 counts as 300 bytes of headers in Chromium Resource Timing.
-  // Chromium 对 304 只计入 300 字节的响应头。
-  expect(transfers.filter((bytes) => bytes > 300)).toHaveLength(1);
+  const networkBodies = async (src: string): Promise<number[]> => {
+    const url = new URL(src);
+    const result = await request.get("/__test/thumbnail-transfers", {
+      params: { path: url.pathname + url.search },
+    });
+    expect(result.ok()).toBe(true);
+    return result.json();
+  };
+  if (browserName === "chromium") {
+    const transfers = await page.evaluate(
+      (url) =>
+        (performance.getEntriesByName(url) as PerformanceResourceTiming[]).map(
+          (entry) => entry.transferSize,
+        ),
+      privateURL,
+    );
+    // A 304 counts as 300 bytes of headers in Chromium Resource Timing.
+    // Chromium 对 304 只计入 300 字节的响应头。
+    expect(transfers.filter((bytes) => bytes > 300)).toHaveLength(1);
+  }
+  const privateBodies = await networkBodies(privateURL);
+  expect(privateBodies).toHaveLength(1);
+  expect(privateBodies[0]).toBeGreaterThan(0);
   expect(
     (
       await page.request.patch(file, {
@@ -1928,6 +1959,16 @@ test("文章与媒体库切页复用缩略图，私有副本重新鉴权", async
     if (width === 640) await go(name);
     const read = async () => {
       await expect(locator).toHaveJSProperty("naturalWidth", width);
+      if (browserName !== "chromium") {
+        const src = await locator.evaluate(async (el: HTMLImageElement) => {
+          await el.decode();
+          return el.src;
+        });
+        return (await networkBodies(src)).map((bytes) => ({
+          bytes,
+          transfer: bytes,
+        }));
+      }
       return locator.evaluate(async (el: HTMLImageElement) => {
         await el.decode();
         return (
