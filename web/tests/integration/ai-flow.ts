@@ -159,7 +159,7 @@ export async function agentFlow(p: Page) {
   await expect(p.frameLocator("iframe").locator("h1")).toHaveText("隔离运行");
   await expect(p.locator("footer").getByText("页面入口")).toHaveAttribute(
     "href",
-    "/pages/custom",
+    "/zh-CN/pages/custom",
   );
   expect((await tool("site")).Title).toBe(before.Title);
   await tool("update_site", {
@@ -230,6 +230,45 @@ export async function agentFlow(p: Page) {
     Body: "测试知识文档",
   });
   await tool("publish", { ID: article.ID, ExpectedRevision: article.Revision });
+  const languages = await tool("languages");
+  await tool("save_languages", { ...languages, Enabled: ["zh-CN", "en"] });
+  const english = await tool("save_draft", {
+    ID: article.ID,
+    Slug: "agent-demo",
+    Title: "An example",
+    Body: "Public sample",
+    locale: "en",
+    source_revision: article.Revision,
+    ExpectedVersion: 0,
+    ExpectedRevision: 0,
+  });
+  expect(english.Body).toBeUndefined();
+  const readEnglish = await tool("article", { ID: article.ID, locale: "en" });
+  expect(readEnglish.Body).toBe("Public sample");
+  const localized = {
+    ID: article.ID,
+    ExpectedRevision: english.revision,
+    ExpectedVersion: english.version,
+    locale: "en",
+    source_revision: article.Revision,
+  };
+  await tool("publish", localized);
+  const translated = await p.request.get(
+    "/api/v1/blog/articles/agent-demo?locale=en",
+  );
+  expect((await translated.json()).data.body).toBe("Public sample");
+  await tool("unpublish", {
+    ...localized,
+    ExpectedVersion: english.version + 1,
+  });
+  const original = await p.request.get(
+    "/api/v1/blog/articles/agent-demo?locale=en",
+  );
+  expect((await original.json()).data.body).toBe("测试知识文档");
+  await tool("save_languages", {
+    ...languages,
+    Version: languages.Version + 1,
+  });
   const next = await tool("save_draft", {
     ID: article.ID,
     ExpectedRevision: article.Revision,

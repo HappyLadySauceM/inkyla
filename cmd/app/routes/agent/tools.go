@@ -103,9 +103,12 @@ func (p Page) limit() int {
 
 type resource struct{ ID string }
 type draft struct {
-	SEOTitle       *string `json:"seo_title,omitempty"`
-	SEODescription *string `json:"seo_description,omitempty"`
-	NoIndex        *bool   `json:"no_index,omitempty"`
+	Locale          string  `json:"locale,omitempty"`
+	SourceRevision  int64   `json:"source_revision,omitempty"`
+	ExpectedVersion int64   `json:"ExpectedVersion,omitempty"`
+	SEOTitle        *string `json:"seo_title,omitempty"`
+	SEODescription  *string `json:"seo_description,omitempty"`
+	NoIndex         *bool   `json:"no_index,omitempty"`
 
 	ID                string `json:"ID,omitempty"`
 	Title, Slug, Body string
@@ -120,6 +123,9 @@ type draft struct {
 	Closed            bool     `json:"Closed,omitempty"`
 }
 type change struct {
+	Locale         string `json:"locale,omitempty"`
+	SourceRevision int64  `json:"source_revision,omitempty"`
+
 	ID               string
 	ExpectedRevision int64 `json:"ExpectedRevision,omitempty"`
 	ExpectedVersion  int64 `json:"ExpectedVersion,omitempty"`
@@ -164,7 +170,15 @@ func (a *access) server() *mcp.Server {
 		}
 		return map[string]any{"items": rows, "total": n}, e
 	})
-	add(s, a, "read", "article", "读取完整草稿和版本号", func(ctx context.Context, p resource) (any, error) { return c.Get(ctx, query(p.ID)) })
+	add(s, a, "read", "article", "读取完整草稿和版本号。传 locale 读取指定语言的译文，可用 revision 读取历史译文。", func(ctx context.Context, p articleRead) (any, error) {
+		if p.Locale != "" {
+			return a.translation(ctx, "article", p.ID, p.Locale, p.Revision)
+		}
+		if p.Revision != 0 {
+			return nil, content.ErrInvalid
+		}
+		return c.Get(ctx, query(p.ID))
+	})
 	add(s, a, "read", "revisions", "分页查看历史版本，指定 Revision 读取单一版本", func(ctx context.Context, p struct {
 		Page
 		ID       string
@@ -202,7 +216,20 @@ func (a *access) server() *mcp.Server {
 	}) (any, error) {
 		return nil, c.DeleteRevisions(ctx, query(p.ID), p.Revisions)
 	})
-	add(s, a, "write", "save_draft", "创建 Markdown 草稿，或传入 ID 和 ExpectedRevision 完整替换已有草稿。更新前先读取并保留属性和标签。seo_title、seo_description、no_index 省略则保留，发布后生效。", func(ctx context.Context, p draft) (any, error) {
+	add(s, a, "write", "save_draft", "创建 Markdown 草稿，或传入 ID 和 ExpectedRevision 完整替换已有草稿。更新前先读取并保留属性和标签。seo_title、seo_description、no_index 省略则保留，发布后生效。传 locale 编辑已发布文章的译文，另传 source_revision、ExpectedRevision 和 ExpectedVersion，首次两个预期值为 0。", func(ctx context.Context, p draft) (any, error) {
+		if p.Locale != "" {
+			text := content.TranslationText{Title: p.Title, Body: p.Body, Summary: p.Summary}
+			if p.SEOTitle != nil {
+				text.SEOTitle = *p.SEOTitle
+			}
+			if p.SEODescription != nil {
+				text.SEODescription = *p.SEODescription
+			}
+			return a.changeTranslation(ctx, "article", p.ID, p.Locale, "update", p.ExpectedRevision, p.ExpectedVersion, p.SourceRevision, text)
+		}
+		if p.SourceRevision != 0 {
+			return nil, content.ErrInvalid
+		}
 		in := content.ArticleCommand{ActorID: actor, OrganizationID: org, Visibility: "private", ID: p.ID, ExpectedRevision: p.ExpectedRevision, Title: p.Title, Slug: p.Slug, Body: p.Body, Category: p.Category, Tags: p.Tags, Cover: p.Cover, Summary: p.Summary, Properties: p.Properties, SEOTitle: p.SEOTitle, SEODescription: p.SEODescription, NoIndex: p.NoIndex, CoverPosition: p.CoverPosition, Featured: p.Featured, Closed: p.Closed}
 		if p.ID == "" && p.ExpectedRevision == 0 {
 			return c.Create(ctx, in)
@@ -216,8 +243,15 @@ func (a *access) server() *mcp.Server {
 		scope, name, desc string
 		do                func(context.Context, content.PublishCommand) error
 	}{
-		{"publish", "publish", "发布，需 ExpectedRevision", c.Publish}, {"withdraw", "unpublish", "撤回，需 ExpectedVersion", c.Unpublish}, {"delete", "delete_article", "永久删除文章，需 ExpectedVersion", c.Delete}} {
+		{"publish", "publish", "发布，需 ExpectedRevision。译文另传 locale、ExpectedVersion、source_revision", c.Publish}, {"withdraw", "unpublish", "撤回，需 ExpectedVersion。单独撤回译文另传 locale 和 ExpectedRevision", c.Unpublish}, {"delete", "delete_article", "永久删除文章，需 ExpectedVersion", c.Delete}} {
 		run := func(ctx context.Context, p change) error {
+			if p.Locale != "" {
+				_, err := a.changeTranslation(ctx, "article", p.ID, p.Locale, op.name, p.ExpectedRevision, p.ExpectedVersion, p.SourceRevision, content.TranslationText{})
+				return err
+			}
+			if p.SourceRevision != 0 {
+				return content.ErrInvalid
+			}
 			return op.do(ctx, content.PublishCommand{ID: p.ID, ActorID: actor, OrganizationID: org, ExpectedRevision: p.ExpectedRevision, ExpectedVersion: p.ExpectedVersion})
 		}
 		add(s, a, op.scope, op.name, op.desc, func(ctx context.Context, p change) (any, error) { return nil, run(ctx, p) })
@@ -311,6 +345,7 @@ func (a *access) server() *mcp.Server {
 	})
 	add(s, a, "summary", "summarize", "生成文章摘要建议，不写入文章", func(ctx context.Context, p ai.Draft) (any, error) { return a.AI.Summarize(ctx, p) })
 	a.pageTools(s)
+	a.languageTools(s)
 	a.mediaTools(s)
 	for _, extension := range a.Extensions {
 		if extension.Tools != nil {

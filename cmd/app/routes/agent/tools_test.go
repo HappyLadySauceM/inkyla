@@ -35,6 +35,9 @@ func TestToolScopes(t *testing.T) {
 		for _, tool := range result.Tools {
 			names[tool.Name] = true
 		}
+		if !names["languages"] || names["save_languages"] != (scope != "read") {
+			t.Fatal(names)
+		}
 		if names["draft_check"] != (scope != "read") || !names["get_page"] || names["create_page"] != (scope != "read") || names["publish_page"] != (scope != "read") || names["update_site"] != (scope != "read") || !names["articles"] || names["publish"] != (scope != "read") || names["upload"] != (scope != "read") {
 			t.Fatal(names)
 		}
