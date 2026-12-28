@@ -78,7 +78,7 @@ func fail(c *gin.Context, err error) {
 }
 func article(v application.ArticleView) v1.ArticleResponse {
 	count := max(v.BodyLength, utf8.RuneCountInString(v.Body))
-	return v1.ArticleResponse{WordCount: count, Autosave: v.Autosave, Minutes: max(1, (count+449)/450), Cover: v.Cover, Summary: v.Summary, Properties: v.Properties, SEOTitle: v.SEOTitle, SEODescription: v.SEODescription, NoIndex: v.NoIndex, CoverPosition: v.CoverPosition, Featured: v.Featured, Closed: v.Closed, PublishedAt: v.PublishedAt, ID: v.ID, Title: v.Title, Slug: v.Slug, Body: v.Body, Category: v.Category, Tags: v.Tags, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version}
+	return v1.ArticleResponse{LanguageInfo: v1.LanguageInfo(v.LanguageInfo), WordCount: count, Autosave: v.Autosave, Minutes: max(1, (count+449)/450), Cover: v.Cover, Summary: v.Summary, Properties: v.Properties, SEOTitle: v.SEOTitle, SEODescription: v.SEODescription, NoIndex: v.NoIndex, CoverPosition: v.CoverPosition, Featured: v.Featured, Closed: v.Closed, PublishedAt: v.PublishedAt, ID: v.ID, Title: v.Title, Slug: v.Slug, Body: v.Body, Category: v.Category, Tags: v.Tags, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version}
 }
 func articles(rows []application.ArticleView) []v1.ArticleResponse {
 	out := make([]v1.ArticleResponse, 0, len(rows))
@@ -118,7 +118,7 @@ func (h handler) published(c *gin.Context) {
 	if directory {
 		limit = 1000
 	}
-	rows, err := h.service.Browse(c.Request.Context(), application.ArticleQuery{Directory: directory, Compact: c.Query("compact") == "1", Search: c.Query("q"), Category: c.Query("category"), Tag: c.Query("tag"), Offset: offset, Limit: limit}, c.Query("featured") == "1", c.Query("exclude"))
+	rows, err := h.service.Browse(c.Request.Context(), application.ArticleQuery{Locale: c.Query("locale"), Feed: c.Query("feed") == "1", Expanded: c.Query("expanded") == "1", Directory: directory, Compact: c.Query("compact") == "1", Search: c.Query("q"), Category: c.Query("category"), Tag: c.Query("tag"), Offset: offset, Limit: limit}, c.Query("featured") == "1", c.Query("exclude"))
 	if err != nil {
 		fail(c, err)
 		return
@@ -130,7 +130,7 @@ func (h handler) published(c *gin.Context) {
 	common.Success(c, out)
 }
 func (h handler) publishedOne(c *gin.Context) {
-	v, err := h.service.PublishedBySlug(c.Request.Context(), c.Param("slug"))
+	v, err := h.service.LocalizedArticle(c.Request.Context(), c.Param("slug"), c.Query("locale"))
 	if err != nil {
 		fail(c, err)
 		return

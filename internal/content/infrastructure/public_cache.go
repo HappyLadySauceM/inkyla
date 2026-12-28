@@ -67,7 +67,7 @@ func publicRead[T any](ctx context.Context, s *Store, key publicKey, load func()
 
 func (s *Store) Browse(ctx context.Context, in application.ArticleQuery, featured bool, exclude string) ([]application.ArticleView, error) {
 	load := func() ([]application.ArticleView, error) { return s.browse(ctx, in, featured, exclude) }
-	if (!in.Compact && !in.Directory) || in.Search != "" || featured || exclude != "" || len(in.Category)+len(in.Tag) > 256 {
+	if in.Locale != "" || (!in.Compact && !in.Directory) || in.Search != "" || featured || exclude != "" || len(in.Category)+len(in.Tag) > 256 {
 		return load()
 	}
 	return publicRead(ctx, s, publicKey{kind: "list", category: in.Category, tag: in.Tag, offset: in.Offset, limit: in.Limit, directory: in.Directory}, load)

@@ -60,6 +60,7 @@ type PageInput struct {
 	SEODescription string `json:"seo_description,omitempty"`
 }
 type PageView struct {
+	LanguageInfo
 	PageInput
 	ID                string    `json:"id"`
 	Revision          int64     `json:"revision"`
@@ -226,6 +227,9 @@ func (s *Service) ChangePage(ctx context.Context, o PageOwner, action string, c 
 			in = v.PageInput
 			slot = "published"
 		case "unpublish":
+			if e := withdrawTranslations(ctx, tx, o, "page", c.ID); e != nil {
+				return e
+			}
 			if e := p.Withdraw(); e != nil {
 				return e
 			}

@@ -76,7 +76,7 @@ func (q *Query) Lock(strength es.LockStrength, opts ...es.LockOption) *Query {
 	return q
 }
 
-func (q *Query) Join(join string) *Query {
+func (q *Query) Join(join string, args ...any) *Query {
 	head, condition, ok := strings.Cut(join, " ON ")
 	if !ok {
 		panic("invalid static join")
@@ -95,7 +95,7 @@ func (q *Query) Join(join string) *Query {
 	} else {
 		q.sel.Join(table)
 	}
-	q.sel.OnP(es.ExprP(condition))
+	q.sel.OnP(es.P(func(b *es.Builder) { bind(b, condition, args) }))
 	return q
 }
 

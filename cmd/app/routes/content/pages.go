@@ -10,11 +10,11 @@ import (
 
 func pageRoutes(public, admin *gin.RouterGroup, s *application.Service) {
 	public.GET("/pages", func(c *gin.Context) {
-		v, e := s.PublicPages(c.Request.Context(), "")
+		v, e := s.LocalizedPages(c.Request.Context(), "", c.Query("locale"))
 		common.Result(c, fail, common.MapSlice(v, pageResponse), e)
 	})
 	public.GET("/pages/:slug", func(c *gin.Context) {
-		v, e := s.PublicPages(c.Request.Context(), c.Param("slug"))
+		v, e := s.LocalizedPages(c.Request.Context(), c.Param("slug"), c.Query("locale"))
 		if e != nil {
 			fail(c, e)
 			return
@@ -184,5 +184,5 @@ func restorePageContract() {}
 func resetPageContract() {}
 
 func pageResponse(v application.PageView) v1.PageResponse {
-	return v1.PageResponse{PageFields: v1.PageFields(v.PageInput), ID: v.ID, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version, CreatedAt: v.CreatedAt}
+	return v1.PageResponse{LanguageInfo: v1.LanguageInfo(v.LanguageInfo), PageFields: v1.PageFields(v.PageInput), ID: v.ID, Revision: v.Revision, PublishedRevision: v.PublishedRevision, Version: v.Version, CreatedAt: v.CreatedAt}
 }

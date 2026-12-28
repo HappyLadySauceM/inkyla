@@ -18,6 +18,7 @@ var ErrNotFound = domain.ErrNotFound
 // ArticleView is a detached result; it contains no persistence model.
 // ArticleView 是独立结果，不包含持久化模型。
 type ArticleView struct {
+	LanguageInfo
 	BodyLength     int
 	SEOTitle       string
 	SEODescription string
@@ -54,6 +55,8 @@ type ArticleCommand struct {
 	ExpectedRevision                                                     int64
 }
 type ArticleQuery struct {
+	Locale                            string
+	Feed, Expanded                    bool
 	Directory                         bool
 	Compact                           bool
 	Revision                          int64
@@ -168,6 +171,7 @@ func (s Site) HomeBackgroundID() string {
 type ResourceTitles struct{ Articles, Pages map[string]string }
 
 type Repository interface {
+	TranslationRepository
 	Titles(context.Context, string, []string, []string) (ResourceTitles, error)
 	PageRepository
 	SourceGroups(context.Context, string, string, string) ([]string, error)
@@ -198,6 +202,7 @@ type UnitOfWork interface {
 	Within(context.Context, func(Transaction) error) error
 }
 type PublicReader interface {
+	LocalizedReader
 	PublicPages
 	Overview(context.Context, string) (Dashboard, error)
 	CommentPage(context.Context, string, string, int, int) ([]Comment, int64, error)

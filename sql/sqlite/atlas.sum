@@ -1,4 +1,4 @@
-h1:/w0QSR9VmmZpfQvgz98xK9pTWG2S2k3IhY+vOrjI6iI=
+h1:R+mcfxNkSJfFxXfc3kLYKiiX6sOiko7XshUm/HHsbXo=
 001_foundation.sql h1:/jgCh4zPoO/mfT1fm4HBbWXCi6F96wjUNhGr1ujw1uk=
 002_content.sql h1:m0hN3awBbZIhTdMDpwAHpjUxHHBQ6Jud82t4k3odlp4=
 003_primary_identity.sql h1:KzDlr3XHEC4AmPxc0IunwVXxqTAnUVsQOMxcTovvxF0=
@@ -50,3 +50,4 @@ h1:/w0QSR9VmmZpfQvgz98xK9pTWG2S2k3IhY+vOrjI6iI=
 049_home_animations.sql h1:txuoYV65OcNkqvUADrZiXENCMlTKPo9W6aDX1M3nohU=
 050_home_motion.sql h1:5qnBZg4xs7Woi0/NUbYxSJcDqB089YVmq+6kwAyLL4E=
 051_home_background.sql h1:KutRaXgIYwV38q3x1MgLZlHN6CHDSHtRzAes8EV3V8M=
+052_languages.sql h1:y1XDQta+z8Z1xxgbeMuBrPHMX52ReX9ll5GqLoo2seM=

@@ -243,6 +243,9 @@ func (s *Service) Unpublish(ctx context.Context, in PublishCommand) error {
 		if err = tx.Media.Replace(ctx, media.ReferenceSet{OrganizationID: in.OrganizationID, ActorID: in.ActorID, Kind: "article", ConsumerID: in.ID, Slot: "published:cover"}); err != nil {
 			return err
 		}
+		if err = withdrawTranslations(ctx, tx, PageOwner{in.OrganizationID, in.ActorID}, "article", in.ID); err != nil {
+			return err
+		}
 		if err = a.Unpublish(in.ExpectedVersion); err != nil {
 			return err
 		}

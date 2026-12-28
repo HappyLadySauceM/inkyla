@@ -15,6 +15,7 @@ import (
 func blogRoutes(public, admin *gin.RouterGroup, s *application.Service, limiter *middleware.IdentityLimiter, origin string, auth *identity.Service) {
 	linkRoutes(public, admin, s, limiter, origin)
 	pageRoutes(public, admin, s)
+	languageRoutes(public, admin, s)
 	public.GET("/terms", func(c *gin.Context) {
 		v, e := s.Terms(c.Request.Context())
 		common.Result(c, fail, common.MapSlice(v, func(t application.Term) v1.TermResponse { return v1.TermResponse(t) }), e)
