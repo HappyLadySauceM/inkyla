@@ -6,7 +6,7 @@ import { api } from "@/lib/api/client";
 import type { Article, PageData } from "@/lib/api/types";
 import { localeNames, locales, type Locale } from "@/lib/i18n/locale";
 import { localPath, type Languages } from "@/lib/i18n/reading";
-import { TranslationControls } from "@site/translation";
+import { TranslationControls, TranslationSuggestion } from "@site/translation";
 import { FeatureHint } from "./feature-hint";
 import { LoadingRows, useAction, useData } from "./desk-data";
 import { Markdown } from "./page-renderers";
@@ -339,6 +339,19 @@ function TranslationEditor({
         <p role="status">
           原文已有更新。请核对差异后保存新版，当前公开译文保持不变。
         </p>
+      )}
+      {changed && !draft && (
+        <TranslationSuggestion
+          kind={source.kind}
+          id={source.id}
+          locale={locale}
+          version={v.version}
+          revision={revision}
+          apply={(value) => {
+            setDraft({ ...v, ...value });
+            mark(true);
+          }}
+        />
       )}
       {draft && saved.data?.version !== draft.version && (
         <p role="alert">

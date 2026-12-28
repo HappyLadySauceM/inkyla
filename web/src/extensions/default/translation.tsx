@@ -20,3 +20,16 @@ export const TranslationControls: ComponentType<TranslationOptions> = () => (
   <FeatureHint feature="ai.translate" />
 );
 export const TranslationVisit: ComponentType<Visit> = () => null;
+
+export type SuggestionProps = Visit & {
+  version: number;
+  revision: number;
+  apply: (value: {
+    title: string;
+    summary: string;
+    body: string;
+    seo_title: string;
+    seo_description: string;
+  }) => void;
+};
+export const TranslationSuggestion: ComponentType<SuggestionProps> = () => null;
