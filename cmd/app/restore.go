@@ -20,8 +20,7 @@ import (
 
 func newRestoreCommand() *cobra.Command {
 	options := appoptions.NewOptions()
-	var source, destination string
-	var fromV270 bool
+	var source string
 	command := &cobra.Command{Use: "restore", Short: "Restore a verified SQLite/object archive into an empty environment", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) (resultErr error) {
 		cfg, _, err := options.Load(cmd)
 		if err != nil {
@@ -29,19 +28,6 @@ func newRestoreCommand() *cobra.Command {
 		}
 		if cfg.Database.Driver != "sqlite" {
 			return errors.New("restore requires SQLite; PostgreSQL needs its coordinated external database procedure")
-		}
-		if fromV270 {
-			if destination == "" || cmd.Flags().Changed("sqlite-path") || cfg.Media.Driver != "local" {
-				return errors.New("--from-v2.7.0 requires --destination, local media and no --sqlite-path")
-			}
-			dir, err := newV270Destination(source, destination)
-			if err != nil {
-				return err
-			}
-			cfg.Database.Path = filepath.Join(dir, "knowledge-core.db")
-			cfg.Media.LocalRoot = filepath.Join(dir, "media")
-		} else if cmd.Flags().Changed("destination") {
-			return errors.New("--destination requires --from-v2.7.0")
 		}
 		lease, err := database.AcquireSQLiteMaintenance(cfg.Database.Path, true)
 		if err != nil {
@@ -58,19 +44,14 @@ func newRestoreCommand() *cobra.Command {
 			return err
 		}
 		defer func() { resultErr = errors.Join(resultErr, bytes.Close()) }()
-		if err = restoreSQLiteArchive(cmd.Context(), root, manifest, bytes, cfg.Database.Path, fromV270); err != nil {
+		if err = restoreSQLiteArchive(cmd.Context(), root, manifest, bytes, cfg.Database.Path); err != nil {
 			return err
-		}
-		if fromV270 {
-			fmt.Fprintf(cmd.OutOrStdout(), "Migrated v2.7.0 archive to %s with local media at %s. Keep the original site offline until cutover.\n", cfg.Database.Path, cfg.Media.LocalRoot)
 		}
 		fmt.Fprintln(cmd.OutOrStdout(), "SQLite and actual objects restored and SHA-256 checked. Supply the original encryption keys through the separate secured channel before starting workers; no key is contained in this archive.")
 		return nil
 	}}
 	options.AddFlags(command)
 	command.Flags().StringVar(&source, "source", "", "Completed recovery archive directory")
-	command.Flags().BoolVar(&fromV270, "from-v2.7.0", false, "Migrate a trusted v2.7.0 SQLite archive to a separate V3 directory")
-	command.Flags().StringVar(&destination, "destination", "", "New directory for knowledge-core.db and media/ (only with --from-v2.7.0)")
 	if err := command.MarkFlagRequired("source"); err != nil {
 		panic(err)
 	}
@@ -158,13 +139,13 @@ func verifyArchiveFile(ctx context.Context, root *os.Root, path string, expected
 
 // restoreSQLiteArchive publishes the database only after all byte generations are restored; no existing environment is overwritten.
 // restoreSQLiteArchive 仅在全部字节代次恢复后发布数据库；绝不覆盖既有环境，失败回收本次写入而非任意历史对象。
-func restoreSQLiteArchive(ctx context.Context, root *os.Root, manifest backupManifest, bytes recoveryBytes, databasePath string, fromV270 bool) (resultErr error) {
-	for _, path := range []string{databasePath, databasePath + "-wal", databasePath + "-shm", databasePath + "-journal"} {
+func restoreSQLiteArchive(ctx context.Context, root *os.Root, manifest backupManifest, bytes recoveryBytes, databasePath string) (resultErr error) {
+	for _, path := range []string{databasePath, databasePath + "-wal", databasePath + "-shm"} {
 		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
 			if err != nil {
 				return err
 			}
-			return errors.New("restore requires an absent database and WAL/SHM/journal files")
+			return errors.New("restore requires an absent database and WAL/SHM files")
 		}
 	}
 	empty, err := bytes.Empty(ctx)
@@ -208,14 +189,6 @@ func restoreSQLiteArchive(ctx context.Context, root *os.Root, manifest backupMan
 	}
 	if err = verifyRestoredInventory(ctx, temporary, manifest); err != nil {
 		return err
-	}
-	if fromV270 {
-		if err = migrateV270Snapshot(ctx, temporary); err != nil {
-			return fmt.Errorf("migrate v2.7.0 snapshot: %w", err)
-		}
-		if err = verifyRestoredInventory(ctx, temporary, manifest); err != nil {
-			return err
-		}
 	}
 	for _, object := range manifest.Objects {
 		source, err := root.Open("objects/" + object.Key)

@@ -2,10 +2,8 @@ package app
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -18,7 +16,6 @@ import (
 	identity "github.com/HappyLadySauceM/inkyla/internal/identity/application"
 	media "github.com/HappyLadySauceM/inkyla/internal/media/application"
 	"github.com/HappyLadySauceM/inkyla/pkg/database"
-	"github.com/HappyLadySauceM/inkyla/sql/catalog"
 )
 
 type failingRestoreBytes struct {
@@ -213,7 +210,7 @@ func TestSQLiteArchiveCopiesVerifiedCurrentAndStagedBytesAndCleansFailure(t *tes
 		t.Fatal(err)
 	}
 	partialDatabase := filepath.Join(t.TempDir(), "partial.db")
-	if err = restoreSQLiteArchive(ctx, root, parsed, &failingRestoreBytes{recoveryBytes: partialBytes}, partialDatabase, false); err == nil {
+	if err = restoreSQLiteArchive(ctx, root, parsed, &failingRestoreBytes{recoveryBytes: partialBytes}, partialDatabase); err == nil {
 		t.Fatal("injected transfer failure succeeded")
 	}
 	if err = root.Close(); err != nil {
@@ -258,165 +255,5 @@ func TestSQLiteArchiveCopiesVerifiedCurrentAndStagedBytesAndCleansFailure(t *tes
 	committed, err := restored.Media.CommitUpload(ctx, owner.UserID, owner.OrganizationID, staged.ID)
 	if err != nil || committed.ID != staged.AssetID {
 		t.Fatal("verified pending bytes were not restored", committed, err)
-	}
-}
-
-func TestRestoreV270ToNewDirectory(t *testing.T) {
-	ctx, base := t.Context(), t.TempDir()
-	cfg := appoptions.NewOptions().RuntimeConfig()
-	cfg.Database.Path = filepath.Join(base, "old.db")
-	cfg.Media.LocalRoot = filepath.Join(base, "old-media")
-	t.Setenv("KNOWLEDGE_CORE_DATABASE_PATH", cfg.Database.Path)
-	t.Setenv("KNOWLEDGE_CORE_MEDIA_LOCAL_ROOT", cfg.Media.LocalRoot)
-	t.Setenv("KNOWLEDGE_CORE_MEDIA_DRIVER", "local")
-	t.Setenv("KNOWLEDGE_CORE_DATABASE_DRIVER", "sqlite")
-	_, pool, err := database.Open(ctx, cfg.Database)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	exec := func(query string, args ...any) {
-		t.Helper()
-		if _, err := pool.ExecContext(ctx, query, args...); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// Build the historical schema from the first 50 migrations, independently of future V3 migrations.
-	// 只用前 50 条迁移重建历史结构，不受后续 V3 迁移影响。
-	files, err := catalog.Read(os.DirFS("../../sql/sqlite"), true)
-	if err != nil || len(files) < 51 {
-		t.Fatal("missing SQLite migration history", err)
-	}
-	exec("PRAGMA foreign_keys=OFF")
-	exec("CREATE TABLE schema_migrations(name TEXT PRIMARY KEY, checksum TEXT NOT NULL)")
-	for _, file := range files[:50] {
-		exec(string(file.Bytes()))
-		exec("INSERT INTO schema_migrations VALUES(?,?)", file.Name(), fmt.Sprintf("%x", sha256.Sum256(file.Bytes())))
-	}
-	exec("PRAGMA foreign_keys=ON")
-	exec("INSERT INTO content_site(id,title,description,version) VALUES(1,'旧站','import',12)")
-	const key, body = "0ba0b250-f6ea-4237-9bc4-b9727c1062bf", "v2.7.0 媒体"
-	exec("INSERT INTO media_objects(object_key,organization_id,staging_charge) VALUES(?,'org',0)", key)
-	exec(`INSERT INTO media_assets(id,organization_id,owner_id,name,mime,kind,visibility,object_key,digest,size,generation)
-		VALUES('asset','org','owner','sample.txt','text/plain','document','private',?,?,?,2)`,
-		key, fmt.Sprintf("%x", sha256.Sum256([]byte(body))), len(body))
-	if err := pool.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(cfg.Media.LocalRoot, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(cfg.Media.LocalRoot, key), []byte(body), 0600); err != nil {
-		t.Fatal(err)
-	}
-	source, destination := filepath.Join(base, "archive"), filepath.Join(base, "v3")
-	backup := newBackupCommand()
-	backup.SetArgs([]string{"--destination", source})
-	backup.SetOut(io.Discard)
-	if err := backup.ExecuteContext(ctx); err != nil {
-		t.Fatal(err)
-	}
-	digest := func(path string) archiveFile {
-		t.Helper()
-		got, err := digestArchiveFile(ctx, path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return got
-	}
-	archiveDB := filepath.Join(source, "database.sqlite")
-	archiveObject := filepath.Join(source, "objects", key)
-	originalDB, snapshot, object := digest(cfg.Database.Path), digest(archiveDB), digest(archiveObject)
-	run := func(dir string, extra ...string) error {
-		restore := newRestoreCommand()
-		restore.SetOut(io.Discard)
-		restore.SetErr(io.Discard)
-		restore.SetArgs(append([]string{"--source", source, "--from-v2.7.0", "--destination", dir}, extra...))
-		return restore.ExecuteContext(ctx)
-	}
-	alias := filepath.Join(base, "alias")
-	if err := os.Symlink(source, alias); err != nil {
-		t.Fatal(err)
-	}
-	for _, dir := range []string{"", base, source, cfg.Media.LocalRoot, filepath.Join(alias, "objects", "v3")} {
-		if err := run(dir); err == nil {
-			t.Fatalf("accepted unsafe destination %q", dir)
-		}
-	}
-	if err := run(destination, "--sqlite-path", cfg.Database.Path); err == nil {
-		t.Fatal("accepted conflicting SQLite path")
-	}
-	if err := run(destination); err != nil {
-		t.Fatal(err)
-	}
-	dbPath := filepath.Join(destination, "knowledge-core.db")
-	migrated := digest(dbPath)
-	if err := run(destination); !errors.Is(err, os.ErrExist) {
-		t.Fatal("repeat import did not reject existing destination", err)
-	}
-	if digest(cfg.Database.Path) != originalDB || digest(archiveDB) != snapshot || digest(dbPath) != migrated ||
-		digest(archiveObject) != object || digest(filepath.Join(cfg.Media.LocalRoot, key)) != object || digest(filepath.Join(destination, "media", key)) != object {
-		t.Fatal("source, archive, or restored media changed")
-	}
-	_, check, err := database.OpenSQLiteSnapshot(ctx, dbPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer check.Close()
-	var title, background string
-	var version int
-	if err := check.QueryRowContext(ctx, "SELECT title,version,home_background_asset_id FROM content_site").Scan(&title, &version, &background); err != nil || title != "旧站" || version != 12 || background != "" {
-		t.Fatal("site records or V3 schema incorrect", title, version, background, err)
-	}
-	if err := os.WriteFile(archiveObject, []byte(strings.Repeat("x", len(body))), 0600); err != nil {
-		t.Fatal(err)
-	}
-	corrupt := filepath.Join(base, "corrupt")
-	if err := run(corrupt); err == nil || !strings.Contains(err.Error(), "SHA-256 mismatch") {
-		t.Fatal("accepted corrupted media", err)
-	}
-	if _, err := os.Stat(filepath.Join(corrupt, "knowledge-core.db")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("corrupted media published a database", err)
-	}
-	if err := os.WriteFile(archiveObject, []byte(body), 0600); err != nil {
-		t.Fatal(err)
-	}
-	// Recompute the archive digest so the edited history reaches the upgrade gate.
-	// 重算测试归档摘要，确保变更过的迁移历史实际到达迁移校验。
-	cfg.Database.Path = archiveDB
-	_, edited, err := database.Open(ctx, cfg.Database)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = edited.ExecContext(ctx, "DELETE FROM schema_migrations WHERE name='050_home_motion.sql'")
-	if err = errors.Join(err, edited.Close()); err != nil {
-		t.Fatal(err)
-	}
-	manifestPath := filepath.Join(source, "manifest.json")
-	raw, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var manifest backupManifest
-	if err := json.Unmarshal(raw, &manifest); err != nil {
-		t.Fatal(err)
-	}
-	manifest.Database = digest(archiveDB)
-	raw, err = json.Marshal(manifest)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(manifestPath, raw, 0600); err != nil {
-		t.Fatal(err)
-	}
-	rejected := filepath.Join(base, "rejected")
-	if err := run(rejected); err == nil || !strings.Contains(err.Error(), "history does not match") {
-		t.Fatal("wrong source migration history did not fail at the compatibility gate", err)
-	}
-	if _, err := os.Stat(filepath.Join(rejected, "knowledge-core.db")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("invalid history published a database", err)
-	}
-	if entries, err := os.ReadDir(filepath.Join(rejected, "media")); err != nil || len(entries) != 0 {
-		t.Fatal("invalid history published objects", err)
 	}
 }
