@@ -6,7 +6,13 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { CopyCode } from "./markdown";
 import { blockColors, emptyParagraphs } from "@/lib/headings";
 import { defaultUrlTransform } from "react-markdown";
-import { useState, useImperativeHandle, type Ref } from "react";
+import {
+  useState,
+  useLayoutEffect,
+  useRef,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import hljs from "highlight.js/lib/common";
 import { common, createLowlight } from "lowlight";
 import { createHighlightPlugin } from "prosemirror-highlight";
@@ -275,7 +281,7 @@ const dictionaries = {
 };
 function createDocument({ initial }: Props, locale: keyof typeof dictionaries) {
   const editor = BlockNoteEditor.create({
-    dictionary: dictionaries[locale],
+    dictionary: { ...dictionaries[locale] },
     schema,
     extensions: [
       createExtension({
@@ -463,7 +469,19 @@ function createDocument({ initial }: Props, locale: keyof typeof dictionaries) {
     return body + suffix;
   }
   serialize();
-  return { editor, serialize, offsets: () => offsets };
+  return {
+    editor,
+    serialize,
+    offsets: () => offsets,
+    changeLanguage(next: keyof typeof dictionaries) {
+      if (next === locale) return false;
+      locale = next;
+      // Keep the per-document dictionary live without replacing ProseMirror state.
+      // 只更新当前文档的词典，保留选区、撤销栈和原始 Markdown 片段。
+      Object.assign(editor.dictionary, dictionaries[next]);
+      return true;
+    },
+  };
 }
 // Only expose formatting that survives Markdown persistence.
 // 浮动工具栏只提供 Markdown 可保存的格式。
@@ -592,6 +610,18 @@ export default function BlockEditor(props: Props) {
     }
   });
   const editor = doc?.editor;
+  const resume = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (!doc?.changeLanguage(ui.locale)) return;
+    if (
+      resume.current &&
+      (document.activeElement === document.body ||
+        document.activeElement?.matches("[data-admin-language]"))
+    ) {
+      resume.current();
+    }
+    resume.current = null;
+  }, [doc, ui.locale]);
   useImperativeHandle(
     props.editorRef,
     () => ({
@@ -653,6 +683,40 @@ export default function BlockEditor(props: Props) {
   return (
     <div
       className="block-paper"
+      data-editor-locale={ui.locale}
+      onBlurCapture={(event) => {
+        resume.current = null;
+        if (
+          event.target !== editor.domElement ||
+          !(event.relatedTarget instanceof HTMLSelectElement) ||
+          !event.relatedTarget.hasAttribute("data-admin-language")
+        )
+          return;
+        // Blur may precede the last selectionchange. Preserve direction as well.
+        // 失焦可能早于选区更新事件，保留反向选择的起点和终点。
+        const selection = window.getSelection();
+        if (!selection) return;
+        const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+        const view = editor.prosemirrorView;
+        const original = view.state.doc;
+        resume.current = () => {
+          view.focus();
+          if (
+            original === view.state.doc &&
+            anchorNode?.nodeType === Node.TEXT_NODE &&
+            focusNode?.nodeType === Node.TEXT_NODE &&
+            view.dom.contains(anchorNode) &&
+            view.dom.contains(focusNode)
+          ) {
+            selection.setBaseAndExtent(
+              anchorNode,
+              anchorOffset,
+              focusNode,
+              focusOffset,
+            );
+          }
+        };
+      }}
       onDropCapture={(e) => {
         if (
           !e.dataTransfer.files.length ||
@@ -688,6 +752,21 @@ export default function BlockEditor(props: Props) {
         }
       }}
     >
+      {/* BlockNote snapshots placeholder CSS on mount. 占位提示随界面语言更新。 */}
+      <style>
+        {Object.entries(dictionaries[ui.locale].placeholders)
+          .map(([type, text]) => {
+            if (!text) return "";
+            const selector =
+              type === "default"
+                ? "[data-is-empty-and-focused]"
+                : type === "emptyDocument"
+                  ? "[data-is-only-empty-block]"
+                  : `[data-content-type="${type}"]`;
+            return `.block-paper[data-editor-locale="${ui.locale}"] .bn-editor .bn-block-content${selector}:has(.ProseMirror-trailingBreak:only-child)::after { content: ${JSON.stringify(text)}; }`;
+          })
+          .join("\n")}
+      </style>
       <BlockNoteView
         editor={editor}
         theme={resolvedTheme === "dark" ? "dark" : "light"}

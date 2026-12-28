@@ -361,6 +361,7 @@ export function Admin({
               <label className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2">
                 <Languages size={18} aria-hidden />
                 <select
+                  data-admin-language
                   aria-label={authMessages[locale].language}
                   className="absolute inset-0 size-full cursor-pointer opacity-0"
                   value={locale}

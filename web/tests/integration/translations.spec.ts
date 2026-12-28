@@ -108,6 +108,22 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   const draft = "Text • 未发布";
   await page.locator(".bn-editor p").first().click();
   await page.keyboard.insertText(draft);
+  const editor = page.locator(".bn-editor");
+  const original = await editor.elementHandle();
+  await page.keyboard.press("ArrowLeft");
+  const selection = () =>
+    editor.evaluate((node) => {
+      const range = node.ownerDocument.getSelection();
+      return [range?.anchorOffset, range?.focusOffset, range?.toString()];
+    });
+  await language.focus();
+  await language.selectOption("zh-CN");
+  await expect(language).toHaveValue("zh-CN");
+  await expect(editor).toBeFocused();
+  expect(await selection()).toEqual([draft.length - 1, draft.length - 1, ""]);
+  await page.keyboard.press("Shift+ArrowLeft");
+  const selected = [draft.length - 1, draft.length - 2, "发"];
+  expect(await selection()).toEqual(selected);
   for (const [code, save] of [
     ["zh-TW", "儲存草稿"],
     ["ja", "下書きを保存"],
@@ -119,12 +135,43 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     ["ru", "Сохранить черновик"],
     ["zh-CN", "保存草稿"],
   ] as const) {
+    await language.focus();
     await language.selectOption(code);
     await expect(
       page.getByRole("button", { name: save, exact: true }),
     ).toBeVisible();
-    await expect(page.locator(".bn-editor")).toContainText(draft);
+    await expect(editor).toContainText(draft);
+    expect(
+      await editor.evaluate((node, first) => node === first, original),
+    ).toBe(true);
+    await expect(editor).toBeFocused();
+    expect(await selection()).toEqual(selected);
   }
+  await page.keyboard.insertText("X");
+  await expect(editor).toHaveText("Text • 未X布");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText(draft);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText("");
+  const placeholder = () =>
+    editor
+      .locator(".bn-block-content")
+      .first()
+      .evaluate((node) => getComputedStyle(node, "::after").content);
+  await expect.poll(placeholder).toContain("命令");
+  await language.focus();
+  await language.selectOption("ja");
+  await expect.poll(placeholder).toContain("コマンド");
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(editor).toHaveText(draft);
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("/");
+  await expect(page.locator(".bn-suggestion-menu")).toContainText("見出し１");
+  await page.keyboard.press("Escape");
+  await language.focus();
+  await language.selectOption("zh-CN");
   await expect(page.locator(".desk-body > header select")).toHaveValue("zh-CN");
   await page.context().clearCookies({ name: "inkyla-reading-language" });
   expect(
