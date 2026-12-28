@@ -43,6 +43,11 @@ func (s *Store) SaveLanguages(ctx context.Context, l application.Languages) erro
 	return s.invalidate(ctx)
 }
 func (s *Store) SourceLocale(ctx context.Context, kind, id string) (string, error) {
+	if application.IsLabel(kind) {
+		var r struct{ SourceLocale string }
+		e := s.db.From(ctx, "content_labels").Columns("source_locale").Where("kind=? AND resource_id=? AND active=?", kind, id, true).One(&r)
+		return r.SourceLocale, translate(e)
+	}
 	q := s.db.From(ctx, "content_articles")
 	if kind == "page" {
 		q = s.db.From(ctx, "content_pages")

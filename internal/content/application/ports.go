@@ -71,6 +71,7 @@ type PublishCommand struct {
 	ExpectedRevision, ExpectedVersion int64
 }
 type SocialLink struct {
+	ID       string `json:"id,omitempty"`
 	Platform string `json:"platform"`
 	Label    string `json:"label"`
 	URL      string `json:"url"`
@@ -119,6 +120,8 @@ type SidebarItem struct {
 }
 
 type FooterLink struct {
+	ID      string `json:"id,omitempty"`
+	GroupID string `json:"group_id,omitempty"`
 	Preview bool   `json:"preview,omitempty"`
 	Icon    string `json:"icon,omitempty"`
 	PageID  string `json:"page_id,omitempty"`

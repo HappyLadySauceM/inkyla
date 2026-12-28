@@ -22,6 +22,12 @@ func languageRoutes(public, admin *gin.RouterGroup, s *application.Service) {
 		return application.PageOwner{Org: c.GetString("site"), Actor: actor(c)}
 	}
 	admin.GET("/languages", read)
+	admin.GET("/translation-labels", func(c *gin.Context) {
+		rows, e := s.Labels(c.Request.Context(), owner(c))
+		common.Result(c, fail, common.MapSlice(rows, func(l application.Label) v1.TranslationLabel {
+			return v1.TranslationLabel{Kind: l.Kind, ID: l.ResourceID, Title: l.Title, Revision: l.Revision, SourceLocale: l.SourceLocale}
+		}), e)
+	})
 	admin.PUT("/languages", func(c *gin.Context) {
 		var l v1.Languages
 		if !common.DecodeJSON(c, &l) {
@@ -84,7 +90,7 @@ func saveLanguagesContract() {}
 // @Summary 读取译文修订
 // @Tags content
 // @Security SessionCookie
-// @Param kind path string true "article 或 page"
+// @Param kind path string true "article、page、site、navigation、categories 或 tags"
 // @Param id path string true "原文 ID"
 // @Param locale path string true "目标语言"
 // @Param revision query int false "历史修订"
@@ -96,10 +102,17 @@ func translationContract() {}
 // @Tags content
 // @Security SessionCookie
 // @Accept json
-// @Param kind path string true "article 或 page"
+// @Param kind path string true "article、page、site、navigation、categories 或 tags"
 // @Param id path string true "原文 ID"
 // @Param locale path string true "目标语言"
 // @Param request body v1.TranslationRequest true "操作和预期版本"
 // @Success 200 {object} common.BaseResponse{data=v1.TranslationResponse}
 // @Router /api/v1/admin/translations/{kind}/{id}/{locale} [put]
 func saveTranslationContract() {}
+
+// @Summary 读取已公开的站点文案与分类标签
+// @Tags content
+// @Security SessionCookie
+// @Success 200 {object} common.BaseResponse{data=[]v1.TranslationLabel}
+// @Router /api/v1/admin/translation-labels [get]
+func translationLabelsContract() {}

@@ -177,11 +177,17 @@ func (s *Store) Save(ctx context.Context, a domain.Article, previous domain.Arti
 		return application.ErrConflict
 	}
 	if r.PublishedRevision != previous.PublishedRevision && r.PublishedRevision > 0 {
+		if err := s.syncUses(ctx, r.OrganizationID, r.ID, r.Category, r.Tags); err != nil {
+			return err
+		}
 		if err := s.recordPublication(ctx, r.OrganizationID, "article", r.ID, r.Version); err != nil {
 			return err
 		}
 	}
 	if previous.PublishedRevision > 0 && r.PublishedRevision == 0 {
+		if err := s.syncUses(ctx, r.OrganizationID, r.ID, "", ""); err != nil {
+			return err
+		}
 		return s.stopTranslations(ctx, "article", r.ID, false)
 	}
 	if revision {
@@ -203,6 +209,9 @@ func (s *Store) Delete(ctx context.Context, org, id string, version int64) error
 	}
 	if result.Affected != 1 {
 		return application.ErrConflict
+	}
+	if err := s.syncUses(ctx, org, id, "", ""); err != nil {
+		return err
 	}
 	return s.stopTranslations(ctx, "article", id, true)
 }

@@ -35,7 +35,9 @@ func (s *Service) ReadTranslationSource(ctx context.Context, o PageOwner, k Tran
 		if e != nil {
 			return e
 		}
-		if k.Kind == "article" {
+		if IsLabel(k.Kind) {
+			v.Title, v.Format = p.Title, p.Format
+		} else if k.Kind == "article" {
 			rows, e := tx.Articles.Revisions(ctx, ArticleQuery{OrganizationID: o.Org, ID: k.ID, Revision: rev, Limit: 1})
 			if e != nil {
 				return e

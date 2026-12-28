@@ -4220,6 +4220,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/admin/translation-labels": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "content"
+                ],
+                "summary": "读取已公开的站点文案与分类标签",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/v1.TranslationLabel"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/admin/translations/{kind}/{id}/{locale}": {
             "get": {
                 "security": [
@@ -4234,7 +4270,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "article 或 page",
+                        "description": "article、page、site、navigation、categories 或 tags",
                         "name": "kind",
                         "in": "path",
                         "required": true
@@ -4297,7 +4333,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "article 或 page",
+                        "description": "article、page、site、navigation、categories 或 tags",
                         "name": "kind",
                         "in": "path",
                         "required": true
@@ -6552,6 +6588,14 @@ const docTemplate = `{
                     "content"
                 ],
                 "summary": "读取公开站点设置",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "阅读语言",
+                        "name": "locale",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6598,6 +6642,14 @@ const docTemplate = `{
                     "content"
                 ],
                 "summary": "读取分类与标签",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "阅读语言",
+                        "name": "locale",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -8985,10 +9037,16 @@ const docTemplate = `{
                 "group": {
                     "type": "string"
                 },
+                "group_id": {
+                    "type": "string"
+                },
                 "hidden": {
                     "type": "boolean"
                 },
                 "icon": {
+                    "type": "string"
+                },
+                "id": {
                     "type": "string"
                 },
                 "label": {
@@ -10642,6 +10700,9 @@ const docTemplate = `{
                 "enabled": {
                     "type": "boolean"
                 },
+                "id": {
+                    "type": "string"
+                },
                 "label": {
                     "type": "string"
                 },
@@ -10730,6 +10791,26 @@ const docTemplate = `{
                 },
                 "Tokens": {
                     "type": "integer"
+                }
+            }
+        },
+        "v1.TranslationLabel": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "source_locale": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
                 }
             }
         },

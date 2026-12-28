@@ -432,7 +432,16 @@ func (s *Service) SaveSite(ctx context.Context, actor, org string, in Site) erro
 		if err = tx.Media.Replace(ctx, media.ReferenceSet{OrganizationID: org, ActorID: actor, Kind: "site", ConsumerID: "1", Slot: "appearance", AssetIDs: ids, Public: true, RequireImage: true}); err != nil {
 			return err
 		}
+		if err = current.IdentifyLinks(Site{}); err != nil {
+			return err
+		}
+		if err = in.IdentifyLinks(current); err != nil {
+			return err
+		}
 		if err = tx.Articles.SaveSite(ctx, in); err != nil {
+			return err
+		}
+		if err = tx.Articles.SiteLabels(ctx, org, current, in, false); err != nil {
 			return err
 		}
 		return tx.Audit.Record(ctx, AuditRecord{org, actor, "content.site.updated", "1"})

@@ -729,9 +729,13 @@ definitions:
     properties:
       group:
         type: string
+      group_id:
+        type: string
       hidden:
         type: boolean
       icon:
+        type: string
+      id:
         type: string
       label:
         type: string
@@ -1829,6 +1833,8 @@ definitions:
     properties:
       enabled:
         type: boolean
+      id:
+        type: string
       label:
         type: string
       platform:
@@ -1887,6 +1893,19 @@ definitions:
         type: integer
       Tokens:
         type: integer
+    type: object
+  v1.TranslationLabel:
+    properties:
+      id:
+        type: string
+      kind:
+        type: string
+      revision:
+        type: integer
+      source_locale:
+        type: string
+      title:
+        type: string
     type: object
   v1.TranslationRequest:
     properties:
@@ -4606,10 +4625,29 @@ paths:
       summary: 创建分类或标签
       tags:
       - content
+  /api/v1/admin/translation-labels:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/v1.TranslationLabel'
+                  type: array
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 读取已公开的站点文案与分类标签
+      tags:
+      - content
   /api/v1/admin/translations/{kind}/{id}/{locale}:
     get:
       parameters:
-      - description: article 或 page
+      - description: article、page、site、navigation、categories 或 tags
         in: path
         name: kind
         required: true
@@ -4647,7 +4685,7 @@ paths:
       consumes:
       - application/json
       parameters:
-      - description: article 或 page
+      - description: article、page、site、navigation、categories 或 tags
         in: path
         name: kind
         required: true
@@ -5992,6 +6030,11 @@ paths:
       - content
   /api/v1/blog/site:
     get:
+      parameters:
+      - description: 阅读语言
+        in: query
+        name: locale
+        type: string
       produces:
       - application/json
       responses:
@@ -6021,6 +6064,11 @@ paths:
       - content
   /api/v1/blog/terms:
     get:
+      parameters:
+      - description: 阅读语言
+        in: query
+        name: locale
+        type: string
       responses:
         "200":
           description: OK

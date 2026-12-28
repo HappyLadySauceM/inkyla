@@ -139,7 +139,11 @@ func (h handler) publishedOne(c *gin.Context) {
 	common.Success(c, article(v))
 }
 func (h handler) site(c *gin.Context) {
-	v, err := h.service.Site(c.Request.Context())
+	locale := ""
+	if c.GetString("site") == "" {
+		locale = c.Query("locale")
+	}
+	v, err := h.service.LocalizedSite(c.Request.Context(), locale)
 	if err != nil {
 		fail(c, err)
 		return

@@ -49,11 +49,15 @@ type TranslationView struct {
 	FirstPublishedAt                                     *time.Time
 }
 type LocalizedReader interface {
+	PublicLabels(context.Context, string, bool) ([]PublicLabel, error)
 	Languages(context.Context) (Languages, error)
 	LocalizedArticle(context.Context, string, string) (ArticleView, error)
 	LocalizedPages(context.Context, string, string) ([]PageView, error)
 }
 type TranslationRepository interface {
+	Labels(context.Context, string) ([]Label, error)
+	Label(context.Context, string, TranslationKey) (Label, error)
+	SiteLabels(context.Context, string, Site, Site, bool) error
 	Publication(context.Context, string, TranslationKey) (Publication, error)
 	Pending(context.Context, string, int64) ([]Publication, error)
 	Acknowledge(context.Context, Publication) error
@@ -76,6 +80,16 @@ func (s *Service) SaveLanguages(ctx context.Context, o PageOwner, l Languages) e
 	return s.withPageOwner(ctx, o, func(tx Transaction) error {
 		if err := tx.Articles.SaveLanguages(ctx, l); err != nil {
 			return err
+		}
+		site, e := tx.Articles.Site(ctx)
+		if e != nil {
+			return e
+		}
+		if e = site.IdentifyLinks(Site{}); e != nil {
+			return e
+		}
+		if e = tx.Articles.SiteLabels(ctx, o.Org, site, site, true); e != nil {
+			return e
 		}
 		return tx.Audit.Record(ctx, AuditRecord{o.Org, o.Actor, "content.languages.updated", o.Org})
 	})
@@ -101,6 +115,10 @@ func (s *Service) LocalizedPages(ctx context.Context, slug, locale string) ([]Pa
 // translationSource 锁定原内容，只允许以公开版本作为翻译依据。
 func translationSource(ctx context.Context, tx Transaction, o PageOwner, k TranslationKey) (int64, PageInput, error) {
 	var page PageInput
+	if IsLabel(k.Kind) {
+		l, e := tx.Articles.Label(ctx, o.Org, k)
+		return l.Revision, PageInput{Title: l.Title, Format: "text"}, e
+	}
 	if !domain.ValidArticleID(k.ID) {
 		return 0, page, ErrInvalid
 	}
@@ -176,6 +194,9 @@ func loadTranslation(ctx context.Context, tx Transaction, k TranslationKey, rev,
 	return v, e
 }
 func translationMedia(ctx context.Context, tx Transaction, o PageOwner, k TranslationKey, slot, body string, public bool) error {
+	if IsLabel(k.Kind) {
+		return nil
+	}
 	return tx.Media.Replace(ctx, media.ReferenceSet{OrganizationID: o.Org, ActorID: o.Actor, Kind: k.Kind, ConsumerID: k.ID, Slot: "translation:" + k.Locale + ":" + slot, AssetIDs: pageAssets(body), Public: public})
 }
 func withdrawTranslations(ctx context.Context, tx Transaction, o PageOwner, kind, id string) error {
@@ -264,7 +285,11 @@ func (s *Service) translationStep(ctx context.Context, tx Transaction, o PageOwn
 			} else if v.SourceRevision != current || v.SourceFormat != page.Format {
 				return ErrConflict
 			}
-			if e = domain.ValidateTranslation(v.Title, v.Summary, v.Body, v.SEOTitle, v.SEODescription); e != nil {
+			if IsLabel(k.Kind) {
+				if !validLabel(v.TranslationText) {
+					return ErrInvalid
+				}
+			} else if e = domain.ValidateTranslation(v.Title, v.Summary, v.Body, v.SEOTitle, v.SEODescription); e != nil {
 				return e
 			}
 			if k.Kind == "page" {
@@ -278,7 +303,7 @@ func (s *Service) translationStep(ctx context.Context, tx Transaction, o PageOwn
 				if e = s.checkPage(ctx, tx, o, page, 0); e != nil {
 					return e
 				}
-			} else {
+			} else if !IsLabel(k.Kind) {
 				groups, e := inheritedSources(ctx, tx, o.Org, o.Actor, k.ID, v.Body, nil)
 				if e != nil {
 					return e

@@ -17,7 +17,7 @@ func blogRoutes(public, admin *gin.RouterGroup, s *application.Service, limiter 
 	pageRoutes(public, admin, s)
 	languageRoutes(public, admin, s)
 	public.GET("/terms", func(c *gin.Context) {
-		v, e := s.Terms(c.Request.Context())
+		v, e := s.LocalizedTerms(c.Request.Context(), c.Query("locale"))
 		common.Result(c, fail, common.MapSlice(v, func(t application.Term) v1.TermResponse { return v1.TermResponse(t) }), e)
 	})
 	list := func(c *gin.Context) {

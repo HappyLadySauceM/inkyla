@@ -38,3 +38,11 @@ type TranslationResponse struct {
 	SourceFormat      string     `json:"source_format"`
 	FirstPublishedAt  *time.Time `json:"first_published_at,omitempty"`
 }
+
+type TranslationLabel struct {
+	Kind         string `json:"kind"`
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Revision     int64  `json:"revision"`
+	SourceLocale string `json:"source_locale"`
+}
