@@ -7290,6 +7290,84 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/users/me/languages": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "tags": [
+                    "identity"
+                ],
+                "summary": "查看本人阅读与后台语言",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.LanguagePreferences"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "identity"
+                ],
+                "summary": "保存单个场景的语言偏好",
+                "parameters": [
+                    {
+                        "description": "场景和语言，空语言恢复自动选择",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.LanguagePreferenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/common.BaseResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/v1.LanguagePreferences"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/users/me/password": {
             "post": {
                 "security": [
@@ -9113,6 +9191,32 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "Name": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.LanguagePreferenceRequest": {
+            "type": "object",
+            "required": [
+                "locale",
+                "scope"
+            ],
+            "properties": {
+                "locale": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.LanguagePreferences": {
+            "type": "object",
+            "properties": {
+                "admin": {
+                    "type": "string"
+                },
+                "reading": {
                     "type": "string"
                 }
             }

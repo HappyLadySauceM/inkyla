@@ -866,6 +866,23 @@ definitions:
       Name:
         type: string
     type: object
+  v1.LanguagePreferenceRequest:
+    properties:
+      locale:
+        type: string
+      scope:
+        type: string
+    required:
+    - locale
+    - scope
+    type: object
+  v1.LanguagePreferences:
+    properties:
+      admin:
+        type: string
+      reading:
+        type: string
+    type: object
   v1.Languages:
     properties:
       enabled:
@@ -6419,6 +6436,48 @@ paths:
       security:
       - SessionCookie: []
       summary: 通过已绑定平台验证身份
+      tags:
+      - identity
+  /api/v1/users/me/languages:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.LanguagePreferences'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 查看本人阅读与后台语言
+      tags:
+      - identity
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 场景和语言，空语言恢复自动选择
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/v1.LanguagePreferenceRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.BaseResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/v1.LanguagePreferences'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 保存单个场景的语言偏好
       tags:
       - identity
   /api/v1/users/me/password:

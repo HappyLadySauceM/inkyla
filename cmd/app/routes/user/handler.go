@@ -350,7 +350,7 @@ func fail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, identity.ErrInvalidCredentials), errors.Is(err, identity.ErrInvalidToken):
 		common.Fail(c, common.NewUnauthorized("credentials are invalid or expired", err))
-	case errors.Is(err, identity.ErrInvalidEmail), errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrCommonPassword), errors.Is(err, identity.ErrInvalidDisplayName), errors.Is(err, identity.ErrInvalidUsername):
+	case errors.Is(err, identity.ErrLanguage), errors.Is(err, identity.ErrInvalidEmail), errors.Is(err, identity.ErrInvalidPassword), errors.Is(err, identity.ErrCommonPassword), errors.Is(err, identity.ErrInvalidDisplayName), errors.Is(err, identity.ErrInvalidUsername):
 		common.Fail(c, common.NewBadRequest(err.Error(), err))
 	case errors.Is(err, identity.ErrReauthenticationRequired):
 		common.Fail(c, common.NewForbidden("recent authentication is required", err))
