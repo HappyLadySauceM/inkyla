@@ -17,5 +17,5 @@ additionalProperties:
   architectures:
     - amd64
   website: https://inkyla.page
-  github: https://github.com/HappyLadySauceM/inkyla-v3
-  document: https://github.com/HappyLadySauceM/inkyla-v3/tree/main/deploy/1panel
+  github: https://github.com/HappyLadySauceM/inkyla
+  document: https://github.com/HappyLadySauceM/inkyla/tree/main/deploy/1panel

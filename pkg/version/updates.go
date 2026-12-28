@@ -27,7 +27,7 @@ import (
 
 const releaseKey = "/opt/knowledge-core/seed/release.pub"
 
-const releaseRepository = "HappyLadySauceM/inkyla-v3"
+const releaseRepository = "HappyLadySauceM/inkyla"
 const releaseAssets = "https://github.com/" + releaseRepository + "/releases/download/"
 
 var stableVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)

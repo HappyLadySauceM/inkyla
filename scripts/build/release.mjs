@@ -20,7 +20,7 @@ const {
   PREVIOUS_RELEASE: previous,
   GITHUB_REPOSITORY: repo,
 } = process.env;
-assert.equal(repo, "HappyLadySauceM/inkyla-v3");
+assert.equal(repo, "HappyLadySauceM/inkyla");
 const first = !base && !previous;
 if (first) {
   assert.match(version, /^v3\.0\.0(-rc\.[1-9]\d*)?$/);

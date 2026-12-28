@@ -25,7 +25,7 @@ V3 尚未发布。构建记录区分 Free 与 Pro。V3 只使用独立的 V3 源
 
 ## GitHub 发行（目标流程，尚未启用）
 
-- 官方正式版由维护者手动发行。公开仓库负责源码验证和 [Releases 分发](https://github.com/HappyLadySauceM/inkyla-v3/releases)。
+- 官方正式版由维护者手动发行。公开仓库负责源码验证和 [Releases 分发](https://github.com/HappyLadySauceM/inkyla/releases)。
 - 有效的应用、依赖或打包变更验证通过后，官方开发镜像更新 `edge`。仅修改文档不会发布。
 - 每天北京时间 08:15 检查候选版。自上次候选版或新正式版以来有有效变化时，发布固定版本的 RC 镜像和 GitHub 预发布。RC 提供 Linux amd64 归档、1Panel 模板、清单、签名和公钥，不推进 `latest`。调度可能延迟。
 - `edge` 和 RC 仅供隔离测试。正式站点的更新提醒只跟踪稳定版。
@@ -53,7 +53,7 @@ docker compose --profile app up --build -d
 
 ## 发行包与版本检查
 
-Free 后台查询 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla-v3/releases) 的 `/repos/HappyLadySauceM/inkyla-v3/releases/latest` 接口，再按返回的正式标签下载对应的清单和签名。只接受稳定版标签、有效签名、来源为 `main` 且版本完全匹配的清单。未发布正式版、缺少清单和网络失败分别显示。客户端不读取源码分支或镜像标签，推送 main 不会产生正式版提醒。
+Free 后台查询 [GitHub Releases](https://github.com/HappyLadySauceM/inkyla/releases) 的 `/repos/HappyLadySauceM/inkyla/releases/latest` 接口，再按返回的正式标签下载对应的清单和签名。只接受稳定版标签、有效签名、来源为 `main` 且版本完全匹配的清单。未发布正式版、缺少清单和网络失败分别显示。客户端不读取源码分支或镜像标签，推送 main 不会产生正式版提醒。
 
 V3 发行包计划提供独立的 [1Panel 本地应用包](../deploy/1panel/README.md)，应用目录取去掉 v 的版本号，镜像使用同一版本标签。
 

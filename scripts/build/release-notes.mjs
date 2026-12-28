@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const repo = "https://github.com/HappyLadySauceM/inkyla-v3";
+const repo = "https://github.com/HappyLadySauceM/inkyla";
 const groups = [
   "✨ 新增功能",
   "🛠️ 问题修复",

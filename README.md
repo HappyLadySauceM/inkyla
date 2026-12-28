@@ -9,8 +9,8 @@
 通过 MCP 连接你常用的 AI Agent，用自然语言整理草稿、设计独立页面、调整导航和管理评论。<br>
 博客部署在自己的服务器上，由你决定每个 Agent 能看什么、改什么、发布什么。
 
-[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla-v3?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla-v3/stargazers)
-[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla-v3?style=flat-square)](https://github.com/HappyLadySauceM/inkyla-v3/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla/stargazers)
+[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla?style=flat-square)](https://github.com/HappyLadySauceM/inkyla/releases)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](#快速安装)
 [![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-087E73?style=flat-square)](#连接-agent)
 

@@ -57,7 +57,7 @@ class V3SyncTest(unittest.TestCase):
         with patch.object(sync, "download", return_value=blob) as download:
             sync.sync(self.panel, release)
             download.assert_called_once_with(
-                f"https://github.com/HappyLadySauceM/inkyla-v3/releases/download/{tag}/{name}"
+                f"https://github.com/HappyLadySauceM/inkyla/releases/download/{tag}/{name}"
             )
 
     def test_download_retries_timeout(self):
