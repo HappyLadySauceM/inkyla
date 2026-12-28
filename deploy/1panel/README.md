@@ -53,7 +53,7 @@ curl -fsS http://127.0.0.1:3000/readyz
 curl -fsS http://127.0.0.1:3000/api/v1/version
 ```
 
-模板禁止跨主版本更新，镜像固定为 `ghcr.io/happyladysaucem/inkyla-v3:v3.Y.Z`。旧站请继续使用原有的 2.x 更新渠道。
+模板禁止跨主版本更新，镜像固定为 `ghcr.io/happyladysaucem/inkyla:v3.Y.Z`。V2 站点请保留原有离线备份，切勿将 V3 镜像用于旧站。
 
 配套模板通过 `KNOWLEDGE_CORE_PANEL_IMAGE` 指定版本。启动器优先处理未完成的恢复任务。只有镜像内的稳定版更新时才会在启动阶段检查迁移历史、备份、预检和验证候选程序。已安装程序更新或同版本时继续使用它。若准备失败或已回退，请检查任务记录和日志，重启不会反复尝试同一次失败的切换。
 

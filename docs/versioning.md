@@ -48,7 +48,7 @@ docker compose --profile app up --build -d
 
 ## 镜像发布
 
-- V3 生产 Compose 使用 `ghcr.io/happyladysaucem/inkyla-v3`，容器端口为 3000。正式版发布前请使用已验证的本地构建。
+- V3 生产 Compose 使用 `ghcr.io/happyladysaucem/inkyla`，容器端口为 3000。正式版发布前请使用已验证的本地构建。
 - 生产环境可固定完整版本号。发布时先按摘要签署镜像，用 [发行公钥](../scripts/build/release.pub) 验签并核对匿名读取结果，再设置正式标签。确认 GitHub 正式版及附件可下载后才推进 `latest`。
 
 ## 发行包与版本检查

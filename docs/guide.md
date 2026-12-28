@@ -125,7 +125,7 @@ cp configs/config-example.yaml configs/config.yaml
 sudo install -d -m 0700 -o 10001 -g 10001 data backups
 export KNOWLEDGE_CORE_WEB_ORIGIN=https://blog.example.com
 export KC_TAG="$(go run ./tools/imageversion)"
-just --set image ghcr.io/happyladysaucem/inkyla-v3 build
+just --set image ghcr.io/happyladysaucem/inkyla build
 docker compose -f docker-compose.production.yaml up -d --pull never
 ```
 
