@@ -1,5 +1,7 @@
 "use client";
 
+import messages from "@/lib/i18n/translation.json";
+import { useAdminLocale } from "@/lib/i18n/admin";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
@@ -26,40 +28,33 @@ type Translation = Text & {
   source_revision: number;
   first_published_at?: string;
 };
-const kinds = {
-  article: "文章",
-  page: "页面",
-  site: "站点资料",
-  navigation: "导航",
-  categories: "分类",
-  tags: "标签",
-};
+type Kind = "article" | "page" | "site" | "navigation" | "categories" | "tags";
 type Label = {
-  kind: Exclude<keyof typeof kinds, "article" | "page">;
+  kind: Exclude<Kind, "article" | "page">;
   id: string;
   title: string;
   revision: number;
   source_locale: Locale;
 };
-function displayField(id: string) {
+function displayField(id: string, t: typeof messages.en) {
   const labels: Record<string, string> = {
-    title: "标题",
-    description: "说明",
-    nickname: "昵称",
-    bio: "简介",
-    slogan: "标语",
-    subtitle: "副标题",
-    announcement: "公告",
-    copyright: "版权",
-    seo_title: "SEO 标题",
-    seo_description: "SEO 描述",
+    title: t.title,
+    description: t.description,
+    nickname: t.nickname,
+    bio: t.bio,
+    slogan: t.slogan,
+    subtitle: t.subtitle,
+    announcement: t.announcement,
+    copyright: t.copyright,
+    seo_title: t.seo_title,
+    seo_description: t.seo_description,
     markdown: "Markdown",
-    alt: "图片说明",
-    button: "按钮",
-    link: "链接",
+    alt: t.alt,
+    button: t.button,
+    link: t.link,
   };
   return id.startsWith("sidebar-")
-    ? "侧栏 · " + labels[id.split("-")[1]]
+    ? t.sidebar + " · " + (labels[id.split("-")[1]] ?? id)
     : (labels[id] ?? id);
 }
 type Original = ((Article | PageData) & { kind: "article" | "page" }) | Label;
@@ -69,14 +64,15 @@ type Mark = (dirty: boolean) => void;
 const settingsPath = "/admin/languages";
 
 export function LanguageSettings({ mark }: { mark: Mark }) {
+  const t = messages[useAdminLocale()];
   const client = useQueryClient();
   const { busy, run } = useAction(false);
   const saved = useData<Languages>(settingsPath);
   const [draft, setDraft] = useState<Languages>();
   const [editing, setEditing] = useState(false);
   const settings = draft ?? saved.data;
-  if (saved.error) return <p role="alert">暂时无法读取站点语言。</p>;
-  if (!settings) return <LoadingRows label="读取站点语言" />;
+  if (saved.error) return <p role="alert">{t.error}</p>;
+  if (!settings) return <LoadingRows label={t.loading} />;
   function change(update: Partial<Languages>) {
     setDraft({ ...settings!, ...update });
     mark(true);
@@ -86,10 +82,8 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
     <div className="grid gap-5">
       <section className="panel grid gap-4 p-5">
         <div>
-          <h3 className="font-semibold">阅读语言</h3>
-          <p className="text-sm text-muted-foreground">
-            首次访问时匹配浏览器语言。关闭语言后保留译文和历史记录。
-          </p>
+          <h3 className="font-semibold">{t.reading}</h3>
+          <p className="text-sm text-muted-foreground">{t.intro}</p>
         </div>
         <fieldset disabled={editing || busy} className="grid gap-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -113,7 +107,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
           </div>
           <div className="flex flex-wrap gap-4">
             <label>
-              默认语言{" "}
+              {t.primary}{" "}
               <select
                 value={primary}
                 onChange={(e) => change({ primary: e.target.value as Locale })}
@@ -126,16 +120,16 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
               </select>
             </label>
             <label>
-              缺少译文时{" "}
+              {t.missing}{" "}
               <select
                 value={missing}
                 onChange={(e) =>
                   change({ missing: e.target.value as Languages["missing"] })
                 }
               >
-                <option value="prefer">列表优先译文，详情显示原文</option>
-                <option value="include">列表和详情都补入原文</option>
-                <option value="separate">只显示当前语言</option>
+                <option value="prefer">{t.prefer}</option>
+                <option value="include">{t.include}</option>
+                <option value="separate">{t.separate}</option>
               </select>
             </label>
           </div>
@@ -154,7 +148,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                 })
               }
             >
-              保存语言设置
+              {t.save}
             </Button>
             {draft && (
               <Button
@@ -164,7 +158,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                   mark(false);
                 }}
               >
-                取消修改
+                {t.cancel}
               </Button>
             )}
           </div>
@@ -195,6 +189,7 @@ function Translations({
   dirty: boolean;
   mark: Mark;
 }) {
+  const t = messages[useAdminLocale()];
   const [offset, setOffset] = useState(0);
   const articles = useData<Article[]>(
     "/blog/articles?directory=1&offset=" + offset,
@@ -215,26 +210,24 @@ function Translations({
   const locale = selected && targets.includes(selected) ? selected : targets[0];
   return (
     <section className="panel grid min-w-0 gap-4 p-5">
-      <h3 className="font-semibold">手动翻译</h3>
-      <p className="text-sm text-muted-foreground">
-        选择已发布的文章、页面、站点资料、导航或已公开使用的分类标签。每种语言独立保存草稿，撤回原文时所有译文一起撤回。
-      </p>
+      <h3 className="font-semibold">{t.manual}</h3>
+      <p className="text-sm text-muted-foreground">{t.guide}</p>
       {articles.error || pages.error || labels.error ? (
-        <p role="alert">读取公开目录失败。</p>
+        <p role="alert">{t.listError}</p>
       ) : null}
       <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
         <label className="min-w-0">
-          原文{" "}
+          {t.source}{" "}
           <select
             className="max-w-full"
             value={id}
             onChange={(e) => setID(e.target.value)}
           >
-            <option value="">选择已发布内容</option>
+            <option value="">{t.select}</option>
             {items.map((v) => (
               <option key={v.kind + v.id} value={v.kind + v.id}>
-                {kinds[v.kind]}
-                {v.kind === "site" ? " · " + displayField(v.id) : ""} ·{" "}
+                {t[v.kind]}
+                {v.kind === "site" ? " · " + displayField(v.id, t) : ""} ·{" "}
                 {v.title}
               </option>
             ))}
@@ -242,7 +235,7 @@ function Translations({
         </label>
         {source && (
           <label>
-            译文语言{" "}
+            {t.target}{" "}
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value as Locale)}
@@ -262,7 +255,7 @@ function Translations({
               setOffset(offset - 1000);
             }}
           >
-            上一页
+            {t.prev}
           </button>
         )}
         {articles.data?.length === 1000 && (
@@ -272,7 +265,7 @@ function Translations({
               setOffset(offset + 1000);
             }}
           >
-            下一页
+            {t.next}
           </button>
         )}
       </fieldset>
@@ -306,6 +299,7 @@ function TranslationEditor({
 }) {
   const path =
     "/admin/translations/" + source.kind + "/" + source.id + "/" + locale;
+  const t = messages[useAdminLocale()];
   const client = useQueryClient();
   const saved = useData<Translation>(path);
   const [draft, setDraft] = useState<Translation>();
@@ -324,8 +318,8 @@ function TranslationEditor({
   const v = draft ?? saved.data;
   const raw = label ? source : original.data;
   if (saved.error || (!label && original.error))
-    return <p role="alert">读取失败，请刷新并确认原文仍在公开。</p>;
-  if (!v || !raw) return <LoadingRows label="正在读取译文" />;
+    return <p role="alert">{t.readError}</p>;
+  if (!v || !raw) return <LoadingRows label={t.read} />;
   const revision = raw.revision;
   const changed = v.source_revision !== revision;
   const write = (action: string) =>
@@ -347,26 +341,30 @@ function TranslationEditor({
       mark(false);
     });
   const fields = {
-    title: "译文标题",
-    summary: "摘要",
-    body: "译文正文",
-    seo_title: "SEO 标题",
-    seo_description: "SEO 描述",
+    title: t.translatedTitle,
+    summary: t.summary,
+    body: t.body,
+    seo_title: t.seo_title,
+    seo_description: t.seo_description,
   };
   return (
     <fieldset disabled={busy} className="grid min-w-0 gap-4">
       <div className="flex flex-wrap gap-3 text-sm">
         <span>
-          {source.source_locale && localeNames[source.source_locale]} · 原文第{" "}
-          {revision} 版
+          {source.source_locale && localeNames[source.source_locale]} ·{" "}
+          {t.originalVersion.replace("{n}", String(revision))}
         </span>
-        <span>{v.revision ? "译文第 " + v.revision + " 版" : "待翻译"}</span>
+        <span>
+          {v.revision
+            ? t.translatedVersion.replace("{n}", String(v.revision))
+            : t.waiting}
+        </span>
         <span>
           {v.published_revision
-            ? "第 " + v.published_revision + " 版已发布"
+            ? t.live.replace("{n}", String(v.published_revision))
             : v.first_published_at
-              ? "已撤回"
-              : "未发布"}
+              ? t.withdrawn
+              : t.unpublished}
         </span>
         {!label && v.published_revision > 0 && (
           <a
@@ -374,15 +372,11 @@ function TranslationEditor({
             rel="noreferrer"
             href={localPath(locale, slug === "_links" ? "/links" : url)}
           >
-            查看公开译文 ↗
+            {t.view} ↗
           </a>
         )}
       </div>
-      {changed && (
-        <p role="status">
-          原文已有更新。请核对差异后保存新版，当前公开译文保持不变。
-        </p>
-      )}
+      {changed && <p role="status">{t.changed}</p>}
       {changed && !draft && (
         <TranslationSuggestion
           kind={source.kind}
@@ -397,12 +391,10 @@ function TranslationEditor({
         />
       )}
       {draft && saved.data?.version !== draft.version && (
-        <p role="alert">
-          其他窗口已更新译文。当前输入已保留，请复制后重新加载。
-        </p>
+        <p role="alert">{t.stale}</p>
       )}
       <details>
-        <summary>对照原文</summary>
+        <summary>{t.compare}</summary>
         <h4>{raw.title}</h4>
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap">
           {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
@@ -416,7 +408,7 @@ function TranslationEditor({
         )
         .map((key) => (
           <label key={key} className="grid min-w-0 gap-1 text-sm">
-            {label ? "译文内容" : fields[key]}
+            {label ? t.text : fields[key]}
             <textarea
               lang={locale}
               className="w-full rounded-md border p-2"
@@ -430,10 +422,10 @@ function TranslationEditor({
           </label>
         ))}
       <details>
-        <summary>预览译文</summary>
+        <summary>{t.preview}</summary>
         <h4>{v.title}</h4>
         {"format" in raw && raw.format === "html" ? (
-          <iframe title="HTML 预览" sandbox="" srcDoc={v.body} />
+          <iframe title={t.html} sandbox="" srcDoc={v.body} />
         ) : (
           <Markdown source={v.body} publicOnly />
         )}
@@ -443,7 +435,7 @@ function TranslationEditor({
           disabled={(!draft && !changed) || !v.title.trim()}
           onClick={() => write("save")}
         >
-          保存译文草稿
+          {t.draft}
         </Button>
         {draft && (
           <Button
@@ -453,14 +445,14 @@ function TranslationEditor({
               mark(false);
             }}
           >
-            放弃修改
+            {t.discard}
           </Button>
         )}
         <Button
           disabled={!!draft || changed || v.published_revision === v.revision}
           onClick={() => write("publish")}
         >
-          发布译文
+          {t.publish}
         </Button>
         {v.published_revision > 0 && (
           <Button
@@ -468,14 +460,14 @@ function TranslationEditor({
             variant="outline"
             onClick={() => write("unpublish")}
           >
-            撤回译文
+            {t.unpublish}
           </Button>
         )}
       </div>
       {v.revision > 1 && (
         <div className="flex flex-wrap items-center gap-3">
           <label>
-            历史修订{" "}
+            {t.history}{" "}
             <input
               type="number"
               min={1}
@@ -506,7 +498,7 @@ function TranslationEditor({
               }
             }}
           >
-            载入历史版本
+            {t.load}
           </Button>
         </div>
       )}

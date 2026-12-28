@@ -1,5 +1,6 @@
 "use client";
-import { AdminLanguage } from "@/lib/i18n/admin";
+import translationMessages from "@/lib/i18n/translation.json";
+import { useAdminLocale, AdminLanguage } from "@/lib/i18n/admin";
 import { tip } from "@/components/ui/tips";
 import { CoreMark } from "./brand";
 import { SettingSwitch } from "./ui/setting-switch";
@@ -598,6 +599,7 @@ function Settings({
   layout,
 }: SettingsControls & { site: Site }) {
   const pages = useData<PageSummary[]>("/blog/pages", !!layout);
+  const language = useAdminLocale();
   const [tab, set] = useState(
     layout
       ? { navigation: 6, sidebar: 11, motion: 12, footer: 4, social: 5 }[layout]
@@ -669,7 +671,7 @@ function Settings({
               "登录与注册",
               layoutTabs.sidebar,
               layoutTabs.motion,
-              "多语言",
+              translationMessages[language].languages,
             ][i];
             return (
               <Button
