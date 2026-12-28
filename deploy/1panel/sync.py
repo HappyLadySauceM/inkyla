@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO = "HappyLadySauceM/inkyla"
 APP = "inkyla-v3"
+IMAGE = "ghcr.io/happyladysaucem/inkyla"
 MAJOR = 3
 LIMIT = 2 * 1024 * 1024
 
@@ -105,7 +106,7 @@ def validate_template(root, version, app):
             if values != [f"{key}: {value}"]:
                 raise ValueError("Unexpected template identity")
     compose = (root / version / "docker-compose.yml").read_text()
-    image = f"image: ghcr.io/happyladysaucem/{APP}:v{version}"
+    image = f"image: {IMAGE}:v{version}"
     images = [line.strip() for line in compose.splitlines() if line.strip().startswith("image:")]
     if images != [image]:
         raise ValueError("Unexpected image tag")

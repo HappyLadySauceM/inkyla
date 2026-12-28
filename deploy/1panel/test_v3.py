@@ -27,7 +27,7 @@ class V3SyncTest(unittest.TestCase):
         (self.legacy / "data.yml").write_text("legacy")
         self.current = self.local / "inkyla-v3"
 
-    def install(self, tag="v3.0.0", *, repo="inkyla-v3", root="inkyla-v3",
+    def install(self, tag="v3.0.0", *, repo="inkyla", root="inkyla-v3",
                 meta=None, extra_image="", prerelease=False, draft=False, digest=None):
         version = tag[1:]
         data = io.BytesIO()
@@ -84,7 +84,7 @@ class V3SyncTest(unittest.TestCase):
         self.assertEqual(list(self.legacy.iterdir()), [self.legacy / "data.yml"])
         self.assertEqual((self.current / "sync.py").read_text(), "installed")
         self.assertTrue((self.current / "3.0.0/docker-compose.yml").is_file())
-        self.assertIn("inkyla-v3:v3.1.0", (self.current / "3.1.0/docker-compose.yml").read_text())
+        self.assertIn("ghcr.io/happyladysaucem/inkyla:v3.1.0", (self.current / "3.1.0/docker-compose.yml").read_text())
         with self.assertRaisesRegex(ValueError, "downgrade"):
             self.install()
 
@@ -92,7 +92,7 @@ class V3SyncTest(unittest.TestCase):
         for params in (
             {"tag": "v2.7.0"}, {"tag": "v4.0.0"}, {"tag": "v3.0.0-rc.1"},
             {"prerelease": True}, {"draft": True}, {"digest": "wrong"},
-            {"root": "../escape"}, {"repo": "inkyla"}, {"root": "knowledge-core"}, {"extra_image": "image: old"},
+            {"root": "../escape"}, {"repo": "inkyla-v3"}, {"repo": "knowledge-core"}, {"root": "knowledge-core"}, {"extra_image": "image: old"},
             {"meta": "  key: knowledge-core\n  crossVersionUpdate: false"},
             {"meta": "  key: inkyla-v3\n  crossVersionUpdate: true"},
         ):
