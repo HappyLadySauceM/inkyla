@@ -55,7 +55,7 @@ func TestUnpackRelease(t *testing.T) {
 }
 
 func TestActiveUpgrade(t *testing.T) {
-	target := version.Target{Version: "v2.0.0", ManifestSHA256: "digest"}
+	target := version.Target{Version: "v3.0.0", ManifestSHA256: "digest"}
 	m := manager{journal: journal{Jobs: []version.Job{{ID: "a", Target: target, Phase: "preparing"}}}}
 	for _, digest := range []string{"digest", "other"} {
 		target.ManifestSHA256 = digest
@@ -113,17 +113,17 @@ func TestMaintenanceProgress(t *testing.T) {
 }
 
 func TestPanelImagePriority(t *testing.T) {
-	j := journal{Build: buildInfo{Version: "v2.3.0"}}
-	for _, v := range []string{"", "v2.2.9", "v2.3.0", "v2.4.0-rc.1", "latest"} {
+	j := journal{Build: buildInfo{Version: "v3.3.0"}}
+	for _, v := range []string{"", "v3.2.9", "v3.3.0", "v3.4.0-rc.1", "latest"} {
 		if j.needsPanelImage(v) {
 			t.Errorf("unexpected image activation %s", v)
 		}
 	}
-	if !j.needsPanelImage("v2.10.0") {
+	if !j.needsPanelImage("v3.10.0") {
 		t.Fatal("newer stable image was ignored")
 	}
-	j.Jobs = []version.Job{{Actor: "1panel", Target: version.Target{Version: "v2.10.0"}, From: "v2.3.0", Phase: "failed"}}
-	if j.needsPanelImage("v2.10.0") || !j.needsPanelImage("v2.10.1") {
+	j.Jobs = []version.Job{{Actor: "1panel", Target: version.Target{Version: "v3.10.0"}, From: "v3.3.0", Phase: "failed"}}
+	if j.needsPanelImage("v3.10.0") || !j.needsPanelImage("v3.10.1") {
 		t.Fatal("retry policy did not distinguish image versions")
 	}
 }
@@ -135,7 +135,7 @@ func TestManagedBuildExecutables(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	metadata := []byte(`{"version":"v2.0.0","commit":"0123456789012345678901234567890123456789"}`)
+	metadata := []byte(`{"version":"v3.0.0","edition":"free","commit":"0123456789012345678901234567890123456789"}`)
 	for _, name := range []string{"/manifest.json", "/web/public/build-info.json", "/web/server.js"} {
 		if err := os.WriteFile(dir+name, metadata, 0644); err != nil {
 			t.Fatal(err)
@@ -176,6 +176,7 @@ func TestV3PanelBoundary(t *testing.T) {
 		target  string
 		want    bool
 	}{
+		{"v2.6.0", "free", "v2.7.0", false},
 		{"v2.7.0", "", "v3.0.0", false},
 		{"v2.7.0", "", "v2.7.0", false},
 		{"v3.0.0", "free", "v3.0.0", false},

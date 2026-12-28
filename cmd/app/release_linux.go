@@ -43,11 +43,11 @@ func readBuild(dir string) (buildInfo, error) {
 	if err != nil {
 		return build, err
 	}
-	if json.Unmarshal(raw, &build) != nil || !semver.IsValid(build.Version) || len(build.Commit) != 40 {
+	if json.Unmarshal(raw, &build) != nil || semver.Major(build.Version) != "v3" || len(build.Commit) != 40 {
 		return build, errors.New("invalid build metadata")
 	}
 	if _, err = hex.DecodeString(build.Commit); err != nil ||
-		(semver.Major(build.Version) == "v3" && build.Edition != "free" && build.Edition != "pro") {
+		(build.Edition != "free" && build.Edition != "pro") {
 		return build, errors.New("invalid build identity")
 	}
 	var web buildInfo
@@ -294,10 +294,7 @@ func validateRelease(old, dir string, active buildInfo, r *version.Release) erro
 	if err := checkInventory(old, dir, "sqlite", r.Migrations.SQLite, swap); err != nil {
 		return err
 	}
-	if semver.Major(r.Version) == "v3" {
-		return checkInventory(old, dir, "migrations", r.Migrations.Postgres, swap)
-	}
-	return nil
+	return checkInventory(old, dir, "migrations", r.Migrations.Postgres, swap)
 }
 
 // Replacing an edition must not add migrations, even if the local database is SQLite.

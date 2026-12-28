@@ -60,30 +60,34 @@ func TestStableUpdateCheck(t *testing.T) {
 		newer = "external"
 	}
 	for _, tc := range []struct{ name, version, platform, runtime, want string }{
-		{"new", "v1.10.0", "linux/amd64", "node24-musl", newer},
-		{"same", "v1.9.0", "linux/amd64", "node24-musl", "current"},
-		{"older", "v1.8.0", "linux/amd64", "node24-musl", "current"},
-		{"candidate", "v2.0.0-rc.1", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"platform", "v1.10.0", "linux/arm64", "node24-musl", "invalid_manifest"},
-		{"runtime", "v1.10.0", "linux/amd64", "node26-musl", "external"},
-		{"wrong branch", "v1.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"wrong tag", "v1.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"tamper", "v1.10.0", "linux/amd64", "node24-musl", "invalid_signature"},
-		{"redirect", "v1.10.0", "linux/amd64", "node24-musl", "unavailable"},
-		{"missing", "v1.10.0", "linux/amd64", "node24-musl", "no_release"},
-		{"draft", "v1.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"prerelease", "v1.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"missing manifest", "v1.10.0", "linux/amd64", "node24-musl", "no_manifest"},
-		{"rate limited", "v1.10.0", "linux/amd64", "node24-musl", "unavailable"},
+		{"new", "v3.10.0", "linux/amd64", "node24-musl", newer},
+		{"same", "v3.9.0", "linux/amd64", "node24-musl", "current"},
+		{"older", "v3.8.0", "linux/amd64", "node24-musl", "current"},
+		{"legacy", "v2.7.0", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"candidate", "v3.10.0-rc.1", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"platform", "v3.10.0", "linux/arm64", "node24-musl", "invalid_manifest"},
+		{"runtime", "v3.10.0", "linux/amd64", "node26-musl", "external"},
+		{"wrong branch", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"wrong tag", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"tamper", "v3.10.0", "linux/amd64", "node24-musl", "invalid_signature"},
+		{"redirect", "v3.10.0", "linux/amd64", "node24-musl", "unavailable"},
+		{"missing", "v3.10.0", "linux/amd64", "node24-musl", "no_release"},
+		{"draft", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"prerelease", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
+		{"missing manifest", "v3.10.0", "linux/amd64", "node24-musl", "no_manifest"},
+		{"rate limited", "v3.10.0", "linux/amd64", "node24-musl", "unavailable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := Release{SourceBranch: "main", Version: tc.version, Platform: tc.platform, Runtime: tc.runtime, MinLauncher: 2, MinVersion: "v0.1.0", PublishedAt: time.Now(), Commit: strings.Repeat("a", 40), Size: 10, SHA256: strings.Repeat("0", 64), Archive: "knowledge-core-" + tc.version + "-linux-amd64.tar.gz"}
+			r := editionRelease()
+			r.Version, r.Edition = tc.version, "free"
+			r.Platform, r.Runtime = tc.platform, tc.runtime
+			r.Archive = "knowledge-core-" + tc.version + "-linux-amd64.tar.gz"
 			if tc.name == "wrong branch" {
 				r.SourceBranch = "release"
 			}
 			if tc.name == "wrong tag" {
-				r.Version = "v1.11.0"
-				r.Archive = "knowledge-core-v1.11.0-linux-amd64.tar.gz"
+				r.Version = "v3.11.0"
+				r.Archive = "knowledge-core-v3.11.0-linux-amd64.tar.gz"
 			}
 			raw, err := json.Marshal(r)
 			if err != nil {
@@ -109,7 +113,7 @@ func TestStableUpdateCheck(t *testing.T) {
 					return
 				}
 				switch req.URL.Path {
-				case "/repos/HappyLadySauceM/inkyla/releases/latest":
+				case "/repos/HappyLadySauceM/inkyla-v3/releases/latest":
 					if req.Host != "api.github.com" {
 						t.Errorf("unexpected release host %q", req.Host)
 					}
@@ -118,13 +122,13 @@ func TestStableUpdateCheck(t *testing.T) {
 						return
 					}
 					_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": tc.version, "draft": tc.name == "draft", "prerelease": tc.name == "prerelease"})
-				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.json":
+				case "/HappyLadySauceM/inkyla-v3/releases/download/" + tc.version + "/manifest.json":
 					if tc.name == "missing manifest" {
 						http.NotFound(w, req)
 						return
 					}
 					_, _ = w.Write(raw)
-				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.sig":
+				case "/HappyLadySauceM/inkyla-v3/releases/download/" + tc.version + "/manifest.sig":
 					_, _ = w.Write([]byte(base64.StdEncoding.EncodeToString(sig)))
 				default:
 					http.NotFound(w, req)
@@ -134,7 +138,7 @@ func TestStableUpdateCheck(t *testing.T) {
 			t.Setenv("KNOWLEDGE_CORE_UPDATE_SOURCE", "https://untrusted.invalid/main")
 			c := NewChecker()
 			c.client.Transport = localTransport{server}
-			c.status.Current.Version = "v1.9.0"
+			c.status.Current = Info{Version: "v3.9.0", Edition: "free"}
 			got := c.Check(t.Context())
 			if got.State != tc.want || got.Checking || got.CheckedAt == nil {
 				t.Fatalf("unexpected status: %+v", got)
@@ -184,6 +188,7 @@ func TestUpdateCheckCancellation(t *testing.T) {
 	}))
 	defer s.Close()
 	c := &Checker{client: &http.Client{Transport: localTransport{s}}}
+	c.status.Current = Info{Version: "v3.0.0", Edition: "free"}
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	result := make(chan UpdateStatus, 1)
@@ -310,6 +315,9 @@ func TestSignedEditionManifest(t *testing.T) {
 	r.Archive = "knowledge-core-v3.0.0-linux-amd64.tar.gz"
 	source.sign(t, key, r)
 	c.status.Current = Info{Version: "v2.7.0"}
+	if _, state := c.fetch(t.Context()); state != "external" {
+		t.Fatal("legacy client queried a V3 release source", state)
+	}
 	if _, state := c.verify(source.raw, source.signature, r.Version, false); state != "external" {
 		t.Fatal("legacy update crossed into V3", state)
 	}

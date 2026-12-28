@@ -27,16 +27,8 @@ import (
 
 const releaseKey = "/opt/knowledge-core/seed/release.pub"
 
-func releaseRepository(current string) string {
-	if semver.Major(current) == "v3" {
-		return "HappyLadySauceM/inkyla-v3"
-	}
-	return "HappyLadySauceM/inkyla"
-}
-
-func releaseAssets(current string) string {
-	return "https://github.com/" + releaseRepository(current) + "/releases/download/"
-}
+const releaseRepository = "HappyLadySauceM/inkyla-v3"
+const releaseAssets = "https://github.com/" + releaseRepository + "/releases/download/"
 
 var stableVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -229,24 +221,25 @@ func (c *Checker) readOnce(ctx context.Context, endpoint string) ([]byte, int) {
 
 func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 	current := c.status.Current
-	if semver.Major(current.Version) == "v3" {
-		if c.pro != nil {
-			raw, sig, err := c.pro.Manifest(ctx, current)
-			if err == nil {
-				return c.verify(raw, sig, "", true)
-			}
-			if !errors.Is(err, ErrNoProAccess) {
-				return nil, "unavailable"
-			}
-			if c.launcher || current.Edition == "pro" {
-				return nil, "no_pro_access"
-			}
+	if semver.Major(current.Version) != "v3" {
+		return nil, "external"
+	}
+	if c.pro != nil {
+		raw, sig, err := c.pro.Manifest(ctx, current)
+		if err == nil {
+			return c.verify(raw, sig, "", true)
 		}
-		if current.Edition != "free" {
+		if !errors.Is(err, ErrNoProAccess) {
+			return nil, "unavailable"
+		}
+		if c.launcher {
 			return nil, "no_pro_access"
 		}
 	}
-	source, code := c.read(ctx, "https://api.github.com/repos/"+releaseRepository(current.Version)+"/releases/latest")
+	if current.Edition != "free" {
+		return nil, "no_pro_access"
+	}
+	source, code := c.read(ctx, "https://api.github.com/repos/"+releaseRepository+"/releases/latest")
 	if code == 404 {
 		return nil, "no_release"
 	}
@@ -262,10 +255,10 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 		return nil, "invalid_manifest"
 	}
 	target := latest.Tag
-	if !stableVersion.MatchString(target) || !semver.IsValid(target) {
+	if !stableVersion.MatchString(target) || semver.Major(target) != "v3" {
 		return nil, "invalid_manifest"
 	}
-	base := releaseAssets(current.Version) + target + "/"
+	base := releaseAssets + target + "/"
 	raw, code := c.read(ctx, base+"manifest.json")
 	if code == 404 {
 		return nil, "no_manifest"
@@ -291,19 +284,17 @@ func validMigrations(items []Migration) bool {
 	return len(items) > 0
 }
 
-// CanAdvance rejects downgrades and separates the legacy and V3 update channels.
-// CanAdvance 拒绝降级，并隔离旧版与 V3 的更新通道。
+// CanAdvance allows only newer stable V3 releases.
+// CanAdvance 只允许更新到更高的 V3 稳定版。
 func CanAdvance(current, target string) bool {
-	if !semver.IsValid(current) || !semver.IsValid(target) || !stableVersion.MatchString(target) || semver.Compare(target, current) <= 0 {
-		return false
-	}
-	return semver.Major(current) == "v3" && semver.Major(target) == "v3" || semver.Compare(target, "v3.0.0-0") < 0
+	return semver.Major(current) == "v3" && semver.Major(target) == "v3" &&
+		stableVersion.MatchString(target) && semver.Compare(target, current) > 0
 }
 
 // CanStage checks the active build before the launcher records a job. The signed manifest remains mandatory.
 // CanStage 在启动器记录任务前核对正在运行的版本，后续仍须独立验证签名清单。
 func CanStage(current Info, target Target) bool {
-	if !digestPattern.MatchString(target.ManifestSHA256) || (semver.Major(current.Version) == "v3" && current.Edition != "free" && current.Edition != "pro") {
+	if !digestPattern.MatchString(target.ManifestSHA256) || (current.Edition != "free" && current.Edition != "pro") {
 		return false
 	}
 	if current.Version != target.Version {
@@ -322,33 +313,27 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		return nil, "invalid_signature"
 	}
 	var r Release
-	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || !semver.IsValid(r.Version) || (!pro && r.Version != target) ||
-		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !semver.IsValid(r.MinVersion) || r.MinLauncher < 1 ||
+	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || semver.Major(r.Version) != "v3" || (!pro && r.Version != target) ||
+		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != "v3" || r.MinLauncher < 1 ||
 		r.Size <= 0 || r.Size >= 2<<30 || !digestPattern.MatchString(r.SHA256) ||
 		r.Runtime == "" || r.Platform != "linux/amd64" {
 		return nil, "invalid_manifest"
 	}
 	current := c.status.Current
-	v3 := semver.Major(r.Version) == "v3"
 	archive := "knowledge-core-" + r.Version + "-linux-amd64.tar.gz"
 	if pro {
 		archive = "inkyla-pro-" + r.Version + "-linux-amd64.tar.gz"
 	}
-	if r.Archive != archive || (pro && !v3) {
+	if r.Archive != archive {
 		return nil, "invalid_manifest"
 	}
 	r.ManifestSHA256 = hex.EncodeToString(sum[:])
-	if v3 {
-		if semver.Major(current.Version) != "v3" {
-			return &r, "external"
-		}
-		if r.FromEdition != current.Edition || (current.Edition != "free" && current.Edition != "pro") ||
-			(pro && r.Edition != "pro") || (!pro && (r.Edition != "free" || current.Edition != "free")) ||
-			!stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != "v3" ||
-			!validMigrations(r.Migrations.SQLite) || !validMigrations(r.Migrations.Postgres) {
-			return nil, "invalid_manifest"
-		}
-	} else if r.Edition != "" || r.FromEdition != "" {
+	if semver.Major(current.Version) != "v3" {
+		return &r, "external"
+	}
+	if r.FromEdition != current.Edition || (current.Edition != "free" && current.Edition != "pro") ||
+		(pro && r.Edition != "pro") || (!pro && (r.Edition != "free" || current.Edition != "free")) ||
+		!validMigrations(r.Migrations.SQLite) || !validMigrations(r.Migrations.Postgres) {
 		return nil, "invalid_manifest"
 	}
 	swap := pro && current.Edition == "free"
@@ -368,7 +353,7 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		return &r, "external"
 	}
 	if !c.status.Combined || runtime.GOOS+"/"+runtime.GOARCH != r.Platform || r.Runtime != "node24-musl" ||
-		(v3 && r.MinLauncher != 3) || (!v3 && (r.MinLauncher > 2 || (r.MinLauncher < 2 && managed))) || semver.Compare(current.Version, r.MinVersion) < 0 {
+		r.MinLauncher != 3 || semver.Compare(current.Version, r.MinVersion) < 0 {
 		return &r, "external"
 	}
 	return &r, "available"
@@ -403,17 +388,6 @@ func (c *Checker) Start(parent context.Context) func() {
 		}
 	}()
 	return func() { cancel(); <-done }
-}
-
-// Download revalidates the selected release using the launcher's own trust root and active version.
-// Download 由启动器使用自身信任根和实际运行版本重新验证所选发行包。
-func Download(ctx context.Context, current string, target Target, file *os.File) (*Release, error) {
-	active := Current()
-	active.Version = current
-	if semver.Major(current) == "v3" {
-		return nil, errors.New("active build metadata required")
-	}
-	return DownloadFor(ctx, active, target, file)
 }
 
 // DownloadFor binds a fresh check to the installed build, which may differ from the image seed.
@@ -466,7 +440,7 @@ func (c *Checker) download(ctx context.Context, target Target, file *os.File, pr
 		}
 		body = stream
 	} else {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, releaseAssets(status.Current.Version)+r.Version+"/"+r.Archive, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, releaseAssets+r.Version+"/"+r.Archive, nil)
 		if err != nil {
 			return nil, err
 		}

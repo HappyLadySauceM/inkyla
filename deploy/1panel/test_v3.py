@@ -60,6 +60,21 @@ class V3SyncTest(unittest.TestCase):
                 f"https://github.com/HappyLadySauceM/inkyla-v3/releases/download/{tag}/{name}"
             )
 
+    def test_download_retries_timeout(self):
+        with (
+            patch.object(sync, "fetch", side_effect=[TimeoutError(), b"ok"]),
+            patch.object(sync.time, "sleep"),
+        ):
+            self.assertEqual(sync.download("https://example.org"), b"ok")
+
+    def test_refuse_overwriting_local_edits(self):
+        self.install()
+        compose = self.current / "3.0.0/docker-compose.yml"
+        compose.write_text("local")
+        with self.assertRaisesRegex(ValueError, "Existing template modified"):
+            self.install()
+        self.assertEqual(compose.read_text(), "local")
+
     def test_isolated_idempotent_sync_and_same_major_update(self):
         self.install()
         (self.current / "sync.py").write_text("installed")
@@ -77,7 +92,7 @@ class V3SyncTest(unittest.TestCase):
         for params in (
             {"tag": "v2.7.0"}, {"tag": "v4.0.0"}, {"tag": "v3.0.0-rc.1"},
             {"prerelease": True}, {"draft": True}, {"digest": "wrong"},
-            {"repo": "inkyla"}, {"root": "knowledge-core"}, {"extra_image": "image: old"},
+            {"root": "../escape"}, {"repo": "inkyla"}, {"root": "knowledge-core"}, {"extra_image": "image: old"},
             {"meta": "  key: knowledge-core\n  crossVersionUpdate: false"},
             {"meta": "  key: inkyla-v3\n  crossVersionUpdate: true"},
         ):
