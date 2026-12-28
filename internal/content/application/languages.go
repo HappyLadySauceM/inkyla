@@ -318,7 +318,7 @@ func (s *Service) translationStep(ctx context.Context, tx Transaction, o PageOwn
 			return e
 		}
 		if c.Action == "publish" && v.FirstPublishedAt == nil {
-			now := time.Now().UTC()
+			now := time.Now().UTC().Truncate(time.Microsecond)
 			v.FirstPublishedAt = &now
 		}
 		if e = tx.Articles.SaveTranslation(ctx, v, o.Actor, c.Action == "save"); e != nil {
