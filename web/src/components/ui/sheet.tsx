@@ -49,6 +49,7 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  onOpenAutoFocus,
   onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
@@ -63,6 +64,13 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-sheet={sheetId}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event);
+          if (event.defaultPrevented || !(event.target instanceof HTMLElement))
+            return;
+          event.preventDefault();
+          event.target.focus({ preventScroll: true });
+        }}
         onEscapeKeyDown={(event) => {
           if (event.defaultPrevented) return;
           // A second sheet can receive focus before Radix transfers its Escape listener.

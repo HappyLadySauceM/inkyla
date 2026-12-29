@@ -21,6 +21,7 @@ import { Markdown } from "./markdown";
 import { ReferenceCard } from "./reference-card";
 import { StateBadge } from "./overview";
 import { SafeLink } from "./providers";
+import { useDeskMotion } from "./desk-motion";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
 import { AssetPicker } from "./real/files";
 import { fileBytes } from "./real/file-preview";
@@ -39,6 +40,7 @@ function Resource({
 }) {
   const ui = useInterfaceText();
 
+  const motion = useDeskMotion();
   const [editing, edit] = useState(false),
     [picking, choose] = useState(false),
     [label, rename] = useState(r.label),
@@ -70,7 +72,7 @@ function Resource({
           : dest}
       </small>
       <Sheet open={editing} onOpenChange={edit}>
-        <SheetContent className="writer-sheet resource-sheet">
+        <SheetContent {...motion} className="writer-sheet resource-sheet">
           <SheetTitle>{asset ? ui("媒体附件") : ui("编辑链接")}</SheetTitle>
           <SheetDescription>
             {file.data?.name || r.label || r.url}
@@ -218,6 +220,7 @@ export function NoteTools({
 }) {
   const ui = useInterfaceText();
 
+  const motion = useDeskMotion();
   const [q, search] = useState(""),
     [folded, fold] = useState<number[]>([]),
     [version, pick] = useState<Article>(),
@@ -382,7 +385,7 @@ export function NoteTools({
             if (!open) pick(undefined);
           }}
         >
-          <SheetContent className="writer-sheet version-sheet">
+          <SheetContent {...motion} className="writer-sheet version-sheet">
             <SheetTitle>
               {version?.autosave
                 ? ui("自动保存")

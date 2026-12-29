@@ -509,12 +509,32 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
 });
 test("分类、标签、设置与响应式导航", async ({ page: p }) => {
   await login(p);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.addInitScript(() => {
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (
+          target instanceof HTMLElement &&
+          target.closest('[data-slot="sheet-content"]')
+        )
+          target.dataset.motionTracked = "true";
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-desk-waiting"],
+    });
+  });
   for (const [path, n] of [
     ["categories", "分类"],
     ["tags", "标签"],
   ]) {
     await p.goto("/admin/" + path);
     await p.getByText("新建" + n).click();
+    await expect(p.getByPlaceholder(n + "名称")).toHaveAttribute(
+      "data-motion-tracked",
+      "true",
+    );
     await p.getByPlaceholder(n + "名称").fill("随笔");
     await p.keyboard.press("Escape");
     await p
@@ -531,6 +551,9 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
   await p.goto("/admin/posts/new");
   await p.getByPlaceholder("文章标题").fill("引用跳转测试");
   await p.getByRole("button", { name: "文章属性" }).click();
+  await expect(
+    p.locator(".article-settings .property-lines > label").first(),
+  ).toHaveAttribute("data-motion-tracked", "true");
   await p.getByLabel("分类", { exact: true }).selectOption("notes");
   await p.getByRole("button", { name: "完成", exact: true }).click();
   await p.getByRole("button", { name: "保存草稿", exact: true }).click();
@@ -542,6 +565,7 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
   await p.goto("/admin/categories");
   await p.locator(".term-tile").filter({ hasText: "随笔" }).click();
   const category = p.getByPlaceholder("分类名称");
+  await expect(p.locator(".config-sheet")).toBeFocused();
   await category.fill("待保存分类");
   const reference = p.getByRole("link", { name: /引用跳转测试/ });
   await reference.click();
@@ -3058,7 +3082,7 @@ test("列表与配置文字按可见顺序入场，切回配置时重播且输�
   await p.goto("/admin/posts");
   const rows = p.locator(".records tbody tr");
   await expect(rows).toHaveCount(10);
-  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(6);
+  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(3);
   const delays = await rows.evaluateAll((list) =>
     list.map((row) => Number(row.getAttribute("data-delay"))),
   );
@@ -3067,9 +3091,11 @@ test("列表与配置文字按可见顺序入场，切回配置时重播且输�
   await expect(rows.first().locator('small [data-plays="1"]')).toContainText(
     "/lake-0 · #摄影 · #徒步 · 2026-12-26",
   );
-  await expect(
-    rows.first().locator('td:last-child [data-plays="1"]'),
-  ).toHaveText(["编辑", "撤回", "删除"]);
+  for (const name of ["文章属性", "取消发布", "删除"]) {
+    await expect(
+      rows.first().getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
   await expect(rows.first().locator('.stage [data-plays="1"]')).toHaveText(
     "已发布",
   );
@@ -3081,10 +3107,10 @@ test("列表与配置文字按可见顺序入场，切回配置时重播且输�
   const next = p.getByRole("button", { name: "下一页" });
   await next.click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(6);
+  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(3);
   await p.getByRole("button", { name: "上一页" }).click();
   await expect(rows).toHaveCount(10);
-  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(6);
+  await expect(rows.last().locator('[data-plays="1"]')).toHaveCount(3);
   await p.unroute("**/api/v1/admin/articles?*");
   await p.goto("/admin/pages");
   const names = p.locator("main section strong .desk-text:visible");
