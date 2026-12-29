@@ -18,7 +18,7 @@
 
 ### 准备脚本
 
-目标节点需有 Python 3.9+、GNU timeout，并能访问 GitHub。将 `inkyla-v3/sync.py` 复制为 `/usr/local/sbin/inkyla-v3-sync.py`，仅允许 root 写入。此脚本只读取 [inkyla-v3 发行仓库](https://github.com/HappyLadySauceM/inkyla/releases)，不会替换自身。保留 V2 的同步脚本及任务，二者不要共用文件名。
+目标节点需有 Python 3.9+、GNU timeout，并能访问 GitHub。将 `inkyla-v3/sync.py` 复制为 `/usr/local/sbin/inkyla-v3-sync.py`，仅允许 root 写入。此脚本只读取 [inkyla 发行仓库](https://github.com/HappyLadySauceM/inkyla/releases)，不会替换自身。保留 V2 的同步脚本及任务，二者不要共用文件名。
 
 ### 创建计划任务
 
