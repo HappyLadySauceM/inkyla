@@ -2,7 +2,7 @@
 
 # inkyla
 
-> V3 正在开发，尚未发行。请在独立的空目录中测试，勿直接挂载 V2 数据卷。
+> V3 首次安装请使用独立的空目录，勿直接挂载 V2 数据卷。
 
 **AI 原生的博客管理系统，从写文章到设计页面、维护站点，都能交给你的 Agent。**
 
@@ -85,7 +85,9 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 ## 快速安装
 
-V3 尚未发布。请从当前 V3 源码构建本地镜像，使用独立的空目录和数据卷。需要 Linux amd64、Go 1.26、Node.js 24、pnpm 10.22、Just 和 Docker Compose。默认使用 SQLite 和本地媒体存储。
+使用 [生产 Compose](docker-compose.production.yaml) 时可设置 `KC_TAG=v3.1.0` 固定版本。首次安装请使用独立的空目录和数据卷。
+
+从源码构建本地镜像需要 Linux amd64、Go 1.26、Node.js 24、pnpm 10.22、Just 和 Docker Compose。默认使用 SQLite 和本地媒体存储。
 
 **1. 构建并启动。** 在源码根目录按[单容器部署](docs/guide.md#单容器部署)准备配置、构建镜像并启动。请将示例域名替换为你的 HTTPS 地址。需要修改代码时也可[分开启动前后端](docs/guide.md#本地开发)。
 
@@ -114,6 +116,6 @@ V2 站点请保留原程序和完整数据。V3 的[后台一键更新](docs/ver
 | 任务 | 入口 |
 | --- | --- |
 | 初次安装与日常使用 | [使用指南](docs/guide.md) · [MCP 操作示例](docs/guide.md#用-mcp-发布页面并配置站点) · [1Panel](deploy/1panel/README.md) · [媒体存储](docs/media-storage.md) |
-| 版本与授权 | [Free 升级 Pro](docs/versioning.md#从-free-切换同版本-pro) · [备份和恢复](docs/backup-restore.md) · [V3 发行说明草稿](docs/releases/v3.0.0.md) |
+| 版本与授权 | [Free 升级 Pro](docs/versioning.md#从-free-切换同版本-pro) · [备份和恢复](docs/backup-restore.md) · [v3.1.0 发行说明](docs/releases/v3.1.0.md) |
 | 配置和排障 | [动态配置](docs/dynamic-config.md) · [可观测性](docs/observability.md) · [通知运维](docs/notification-operations.md) |
 | 开发与数据 | [架构](docs/architecture.md) · [领域设计](docs/domain-design.md) · [数据库迁移](sql/migrate/README.md) · [前端](web/README.md) · [API 文档](api/swagger/docs/swagger.yaml) |

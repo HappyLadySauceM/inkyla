@@ -1,6 +1,6 @@
 services:
   knowledge-core:
-    image: ghcr.io/happyladysaucem/inkyla:${KC_TAG:-v3.0.0-rc.1}
+    image: ghcr.io/happyladysaucem/inkyla:${KC_TAG:-v3.1.0}
     user: "0:0"
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, KILL, SETGID, SETUID]
