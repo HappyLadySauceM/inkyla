@@ -23,6 +23,7 @@ import (
 var LicenseEndpoint, LicensePublicKey string
 
 var (
+	ErrProInactive    = errors.New("license is not active")
 	ErrProCode        = errors.New("invalid activation code")
 	ErrProConflict    = errors.New("license bound to another instance")
 	ErrProUnavailable = errors.New("Pro delivery unavailable")

@@ -37,7 +37,7 @@ func TestFreeBindingAndAuthorizedDownload(t *testing.T) {
 	}
 	const secret = "synthetic-refresh-credential"
 	const code = "KC-ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	var calls, redirects, downloadStatus, refreshStatus atomic.Int32
+	var calls, redirects, downloadStatus, activationStatus, refreshStatus atomic.Int32
 	var firstKey, firstSite atomic.Value
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" || r.URL.RawQuery != "" {
@@ -47,6 +47,10 @@ func TestFreeBindingAndAuthorizedDownload(t *testing.T) {
 			var req exchangeRequest
 			if json.NewDecoder(r.Body).Decode(&req) != nil || req.Product != "knowledge-core" || len(req.Instance) != 26 || req.Version != current.Version || r.Header.Get("Authorization") != "" {
 				t.Error("bad code exchange")
+			}
+			if status := activationStatus.Load(); status != 0 {
+				w.WriteHeader(int(status))
+				return
 			}
 			n := calls.Add(1)
 			token := r.Header.Get("Idempotency-Key")
@@ -130,6 +134,16 @@ func TestFreeBindingAndAuthorizedDownload(t *testing.T) {
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("read created binding file")
 	}
+	for status, want := range map[int32]error{401: ErrProCode, 403: ErrProInactive, 409: ErrProConflict} {
+		activationStatus.Store(status)
+		if err := p.bind(ctx, current, code); !errors.Is(err, want) {
+			t.Fatal(status, err)
+		}
+		if st, _, err := p.load(); err != nil || st.Pending != "" {
+			t.Fatal("pending activation after rejection", err)
+		}
+	}
+	activationStatus.Store(0)
 	if !errors.Is(p.bind(ctx, current, code), ErrProUnavailable) {
 		t.Fatal("accepted interrupted activation")
 	}

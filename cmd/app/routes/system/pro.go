@@ -89,10 +89,14 @@ func (h *proUpgrade) install(c *gin.Context) {
 	target, err := h.checker.PreparePro(ctx, h.client, input.ActivationCode)
 	if err != nil {
 		switch {
-		case errors.Is(err, version.ErrProCode), errors.Is(err, version.ErrNoProAccess):
-			common.Fail(c, common.NewBadRequest("授权无效或已失效，请检查激活码及订阅状态", nil))
+		case errors.Is(err, version.ErrProCode):
+			common.Fail(c, common.NewBadRequest("激活码无效，请使用 KC- 开头的一次性激活码，不要填写授权编号", nil))
+		case errors.Is(err, version.ErrProInactive):
+			common.Fail(c, common.NewBadRequest("授权当前不可用，请检查生效时间、有效期和暂停状态", nil))
+		case errors.Is(err, version.ErrNoProAccess):
+			common.Fail(c, common.NewBadRequest("当前绑定未获 Pro 下载权限，请在授权中心检查权益和绑定状态", nil))
 		case errors.Is(err, version.ErrProConflict):
-			common.Fail(c, common.NewConflict("已有有效绑定，请检查原站授权或使用现有绑定重试", nil))
+			common.Fail(c, common.NewConflict("激活码已过期、已使用或站点已有绑定，请检查绑定状态后重试", nil))
 		case errors.Is(err, version.ErrProManifest):
 			common.Fail(c, common.NewUnavailable("Pro 安装清单校验未通过，已停止升级", nil))
 		case errors.Is(err, version.ErrProBinding):

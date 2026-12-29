@@ -182,7 +182,12 @@ func (p *ProClient) exchange(ctx context.Context, req exchangeRequest, secret, k
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {
-	case 400, 401, 403, 410:
+	case 403:
+		if secret == "" {
+			return st, cl, ErrProInactive
+		}
+		return st, cl, ErrProCode
+	case 400, 401, 410:
 		return st, cl, ErrProCode
 	case 409:
 		return st, cl, ErrProConflict
@@ -251,7 +256,7 @@ func (p *ProClient) bind(ctx context.Context, current Info, code string) error {
 	req.Code = code
 	next, verified, err := p.exchange(ctx, req, "", st.Pending)
 	if err != nil {
-		if errors.Is(err, ErrProCode) || errors.Is(err, ErrProConflict) {
+		if errors.Is(err, ErrProCode) || errors.Is(err, ErrProInactive) || errors.Is(err, ErrProConflict) {
 			st.Pending = ""
 			if saveErr := p.save(st); saveErr != nil {
 				return saveErr
