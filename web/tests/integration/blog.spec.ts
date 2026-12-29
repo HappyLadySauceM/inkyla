@@ -722,6 +722,7 @@ test("媒体列表每页十项，短屏下勾选和切换视图时仍能看到�
     });
   });
   await p.goto("/admin/media");
+  await expect(p.locator(".media-grid > li")).toHaveCount(12);
   const list = p.getByRole("button", { name: "列表视图" });
   await list.click();
   const rows = p.locator(".media-list > li");
@@ -738,7 +739,8 @@ test("媒体列表每页十项，短屏下勾选和切换视图时仍能看到�
   const last = p.getByLabel("选择 文档-13.pdf");
   await last.check();
   await p.getByRole("button", { name: "网格视图" }).click();
-  await expect(p.locator(".media-grid > li")).toHaveCount(13);
+  await expect(p.locator(".media-grid > li")).toHaveCount(1);
+  await expect(last).toBeChecked();
   await list.click();
   await expect(last).toBeChecked();
   await p.getByRole("button", { name: "上一页" }).click();
@@ -894,9 +896,22 @@ test("媒体私有保护、封面、搜索与删除", async ({ page: p }) => {
   );
   await p.goto("/admin/media");
   await p.getByText("cover-new.png", { exact: true }).click();
-  const reference = p.getByRole("link", { name: /封面测试/ }).first();
+  await expect(p.getByRole("link", { name: /封面测试/ })).toHaveCount(1);
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "按文章" }).click();
+  await p.getByLabel("搜索文章", { exact: true }).fill("封面测试");
+  await p.getByRole("button", { name: /封面测试.*1 个附件/ }).click();
+  const linked = p.locator(".article-media");
+  await linked.getByRole("button", { name: /cover-new.png/ }).click();
+  await expect(p.locator(".media-detail")).toBeVisible();
+  const reference = p.getByRole("link", { name: /封面测试/ });
   await expect(reference).toContainText("封面");
   await expect(reference).toHaveAttribute("href", /\/admin\/posts\//);
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".media-detail")).toBeHidden();
+  await expect(linked).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(linked).toBeHidden();
   await p.goto("/admin/settings");
   await p.getByRole("button", { name: "外观", exact: true }).click();
   for (const [name, alt] of [

@@ -1027,6 +1027,11 @@ a.reference-card:hover svg:last-child {
   width: min(100%, clamp(760px, 70vw, 1100px));
   --sheet-max: 1180px;
 }
+.adaptive-sheet.article-media {
+  width: min(100%, 780px);
+  --sheet-max: 780px;
+}
+.article-media li img { width: 100%; height: 100%; object-fit: contain; }
 .adaptive-sheet.media-detail {
   --sheet-min: clamp(480px, 40vw, 600px);
   --sheet-max: 720px;
@@ -3557,7 +3562,9 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
 .media-list {
   --preview-height: clamp(28px, 6dvh - 18px, 42px);
 }
-.media-list > li { padding-block: clamp(3px, 1.4dvh - 8px, 12px); }
+.media-list > li:first-child { border-radius: 11px 11px 0 0; }
+.media-list > li:last-child { border-end-start-radius: 11px; border-end-end-radius: 11px; }
+.media-list > li { padding-inline: 14px; padding-block: clamp(3px, 1.4dvh - 8px, 12px); }
 .media-list .media-meta {
   display: grid;
   grid-template-columns: 16px calc(var(--preview-height) * 1.48) minmax(0, 1fr) auto;
