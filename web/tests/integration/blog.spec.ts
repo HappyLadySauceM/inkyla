@@ -499,7 +499,7 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
   await expect(card).not.toContainText("仅自己可见的简介");
   await expect(card.locator('a[href*="github.com"]')).toHaveCount(0);
   await p.goto("/admin/posts");
-  await p.getByText("撤回", { exact: true }).click();
+  await p.getByRole("button", { name: "取消发布", exact: true }).click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p.getByText("已保存")).toBeVisible();
   await guest.reload();
@@ -906,7 +906,7 @@ test("媒体私有保护、封面、搜索与删除", async ({ page: p }) => {
   await p
     .locator(".line")
     .filter({ hasText: "封面测试" })
-    .getByText("删除")
+    .getByRole("button", { name: "删除", exact: true })
     .click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p.getByText("已保存")).toBeVisible();
@@ -1148,7 +1148,7 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await p.getByLabel("搜索文章", { exact: true }).fill("批量发布样本");
   await checkSelection(p, p.getByLabel("选择 批量发布样本"));
   await p.getByLabel("选择 批量发布样本").check();
-  await p.getByText("批量发布", { exact: true }).click();
+  await p.getByRole("button", { name: "批量发布", exact: true }).click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p.getByText("已保存")).toBeVisible();
   await p.goto("/admin/pages");

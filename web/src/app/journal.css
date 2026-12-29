@@ -19,8 +19,32 @@
     transform 0.25s,
     box-shadow 0.25s;
 }
-.journal header a[data-slot="button"] {
-  transition-property: background-color, box-shadow;
+.journal header .reader-actions :is(button, a[data-slot="button"], label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 24px;
+  color: inherit;
+  background: transparent;
+  pointer-events: auto;
+}
+.journal header .reader-actions a[data-slot="button"] {
+  padding-inline: 13px;
+  width: auto;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.journal header .reader-actions :is(button, label, a[data-slot="button"]):is(:hover, :focus-visible, [aria-expanded="true"]),
+.journal header .site-menu > a:not([aria-current]):hover,
+.journal header .site-menu .menu-group > button:not([data-active="true"], [aria-expanded="true"]):hover {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 .journal header {
   background: var(--card);
@@ -1243,6 +1267,7 @@
   margin-bottom: 24px;
 }
 @media (max-width: 420px) {
+  .journal header .reader-actions a[data-slot="button"] svg,
   .journal header nav a svg {
     display: none;
   }
@@ -1415,6 +1440,8 @@
   > header
   .site-menu
   > a:is([aria-current], :hover),
+.home-stage:not([data-docked]) .with-hero > header .reader-actions :is(button, label, a[data-slot="button"]):is(:hover, :focus-visible, [aria-expanded="true"]),
+.home-stage:not([data-docked]) .with-hero > header .site-menu .menu-group > button:is(:hover, [aria-expanded="true"], [data-active="true"]),
 .home-stage:not([data-docked]) .with-hero > header .wordmark:hover {
   color: white;
   background: #ffffff24;

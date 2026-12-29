@@ -190,16 +190,11 @@ function Translations({
   mark: Mark;
 }) {
   const t = messages[useAdminLocale()];
-  const [offset, setOffset] = useState(0);
-  const articles = useData<Article[]>(
-    "/blog/articles?directory=1&offset=" + offset,
-  );
   const pages = useData<PageData[]>("/blog/pages");
   const [id, setID] = useState("");
   const [selected, setLocale] = useState<Locale>();
   const labels = useData<Label[]>("/admin/translation-labels");
   const items: Original[] = [
-    ...(articles.data ?? []).map((a) => ({ ...a, kind: "article" as const })),
     ...(pages.data ?? [])
       .filter((p) => ["markdown", "html"].includes(p.format))
       .map((p) => ({ ...p, kind: "page" as const })),
@@ -212,9 +207,7 @@ function Translations({
     <section className="panel grid min-w-0 gap-4 p-5">
       <h3 className="font-semibold">{t.manual}</h3>
       <p className="text-sm text-muted-foreground">{t.guide}</p>
-      {articles.error || pages.error || labels.error ? (
-        <p role="alert">{t.listError}</p>
-      ) : null}
+      {pages.error || labels.error ? <p role="alert">{t.listError}</p> : null}
       <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
         <label className="min-w-0">
           {t.source}{" "}
@@ -248,26 +241,6 @@ function Translations({
             </select>
           </label>
         )}
-        {offset > 0 && (
-          <button
-            onClick={() => {
-              setID("");
-              setOffset(offset - 1000);
-            }}
-          >
-            {t.prev}
-          </button>
-        )}
-        {articles.data?.length === 1000 && (
-          <button
-            onClick={() => {
-              setID("");
-              setOffset(offset + 1000);
-            }}
-          >
-            {t.next}
-          </button>
-        )}
       </fieldset>
       <TranslationControls
         items={items}
@@ -285,6 +258,65 @@ function Translations({
         />
       )}
     </section>
+  );
+}
+
+export function ManualArticleTranslation({
+  article,
+  dirty,
+  mark,
+}: {
+  article: Article;
+  dirty: boolean;
+  mark: Mark;
+}) {
+  const t = messages[useAdminLocale()];
+  const settings = useData<Languages>(settingsPath);
+  const [opened, setOpened] = useState(false);
+  const [selected, setLocale] = useState<Locale>();
+  const targets =
+    settings.data?.enabled.filter((code) => code !== article.source_locale) ??
+    [];
+  const locale = selected && targets.includes(selected) ? selected : targets[0];
+  if (settings.error) return <p role="alert">{t.error}</p>;
+  if (!locale) return null;
+  return (
+    <details
+      className="min-w-0"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
+      <summary className="cursor-pointer">{t.manual}</summary>
+      <div className="grid gap-3 pt-3">
+        <label>
+          {t.target}{" "}
+          <select
+            disabled={dirty}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as Locale)}
+          >
+            {targets.map((c) => (
+              <option key={c} value={c}>
+                {localeNames[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {opened && (
+          <TranslationEditor
+            key={locale}
+            source={{
+              ...article,
+              kind: "article",
+              revision: article.published_revision,
+            }}
+            locale={locale}
+            mark={mark}
+          />
+        )}
+      </div>
+    </details>
   );
 }
 

@@ -26,10 +26,25 @@ import {
 } from "./desk-data";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
 import { colorFor } from "@/lib/headings";
-import { Hash, Folder, ArrowUpRight } from "lucide-react";
+import dynamic from "next/dynamic";
+import { PostTranslation } from "./post-translation";
+import {
+  Hash,
+  Folder,
+  ArrowUpRight,
+  Pencil,
+  Globe,
+  GlobeLock,
+  Trash2,
+} from "lucide-react";
 import { imageBytes, ListThumbnail } from "@/components/media-image";
 
+const ArticleProperties = dynamic(() =>
+  import("./writer").then((m) => m.ArticleProperties),
+);
+
 export function Articles() {
+  const [editing, edit] = useState<Article>();
   const ui = useInterfaceText();
 
   const params = useSearchParams();
@@ -75,7 +90,7 @@ export function Articles() {
         ? ui("发布")
         : action === "delete"
           ? ui("永久删除（含版本和评论）")
-          : ui("撤回");
+          : ui("取消发布");
     if (!(await ask(label + " " + posts.length + (" " + ui("篇文章？")))))
       return;
     await run(async () => {
@@ -174,17 +189,28 @@ export function Articles() {
           clear={() => select([])}
           busy={busy}
         >
-          {[ui("发布"), ui("撤回"), ui("删除")].map((v, i) => (
+          <PostTranslation
+            posts={selected}
+            batch
+            disabled={busy}
+            done={() => select([])}
+          />
+          {(
+            [
+              ["publish", ui("批量发布"), Globe],
+              ["unpublish", ui("批量取消发布"), GlobeLock],
+              ["delete", ui("批量删除"), Trash2],
+            ] as const
+          ).map(([action, label, Icon]) => (
             <button
-              key={v}
-              className={i === 2 ? "danger" : undefined}
+              key={action}
+              title={label}
+              aria-label={label}
+              className={action === "delete" ? "danger" : undefined}
               disabled={busy}
-              onClick={() =>
-                batch(["publish", "unpublish", "delete"][i], selected)
-              }
+              onClick={() => batch(action, selected)}
             >
-              {ui("批量")}
-              {v}
+              <Icon size={16} />
             </button>
           ))}
         </BatchBar>
@@ -255,11 +281,21 @@ export function Articles() {
                   <StateBadge a={a} />
                 </td>
                 <td>
-                  <div className="flex gap-2 items-center">
-                    <Link href={"/admin/posts/" + a.id}>
-                      <DeskText>{ui("编辑")}</DeskText>
-                    </Link>
+                  <div className="post-actions flex gap-1 items-center">
                     <button
+                      title={ui("文章属性")}
+                      aria-label={ui("文章属性")}
+                      disabled={busy}
+                      onClick={() => edit(a)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <PostTranslation posts={[a]} disabled={busy} />
+                    <button
+                      title={a.published_revision ? ui("取消发布") : ui("发布")}
+                      aria-label={
+                        a.published_revision ? ui("取消发布") : ui("发布")
+                      }
                       disabled={busy}
                       onClick={() =>
                         batch(a.published_revision ? "unpublish" : "publish", [
@@ -267,16 +303,20 @@ export function Articles() {
                         ])
                       }
                     >
-                      <DeskText>
-                        {a.published_revision ? ui("撤回") : ui("发布")}
-                      </DeskText>
+                      {a.published_revision ? (
+                        <GlobeLock size={16} />
+                      ) : (
+                        <Globe size={16} />
+                      )}
                     </button>
                     <button
+                      title={ui("删除")}
+                      aria-label={ui("删除")}
                       className="danger"
                       disabled={busy}
                       onClick={() => batch("delete", [a])}
                     >
-                      <DeskText>{ui("删除")}</DeskText>
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </td>
@@ -296,6 +336,13 @@ export function Articles() {
           </div>
         )}
       </div>
+      {editing && (
+        <ArticleProperties
+          key={editing.id}
+          article={editing}
+          close={() => edit(undefined)}
+        />
+      )}
       <Pager
         total={data.isPending ? undefined : (data.data?.total ?? 0)}
         page={page}

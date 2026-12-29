@@ -2,6 +2,7 @@
 import { useInterfaceText } from "@/lib/i18n/reader-controls";
 
 import dynamic from "next/dynamic";
+import { LogIn } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/lib/api/queries";
@@ -42,6 +43,7 @@ export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
             }
           }}
         >
+          <LogIn size={16} aria-hidden />
           {ui("登录")}
         </Link>
       </Button>
