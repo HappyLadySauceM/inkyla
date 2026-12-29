@@ -22,6 +22,7 @@ type Store struct {
 func NewStore(db *database.DB) *Store { return &Store{db: db} }
 
 type articleRow struct {
+	SourceLocale   string
 	BodyLength     int `db:",read"`
 	SEOTitle       string
 	SEODescription string
@@ -147,11 +148,8 @@ func (s *Store) Insert(ctx context.Context, a domain.Article) error {
 	if err != nil {
 		return err
 	}
-	record := struct {
-		articleRow
-		SourceLocale string
-	}{r, languages.Primary}
-	if err := s.db.From(ctx, "content_articles").Insert(&record).Err; err != nil {
+	r.SourceLocale = languages.Primary
+	if err := s.db.From(ctx, "content_articles").Insert(&r).Err; err != nil {
 		return translate(err)
 	}
 	return s.revision(ctx, r)
@@ -257,7 +255,7 @@ func (s *Store) List(ctx context.Context, in application.ArticleQuery) ([]applic
 	if in.Compact {
 		// Keep full-text filtering in WHERE without copying every matching body to the API.
 		// 保留正文搜索条件，避免把列表中每篇文章的全文传到接口层。
-		q = q.Columns(`id, organization_id, owner_id, editor_id, title, slug, category, tags, visibility,
+		q = q.Columns(`id, source_locale, organization_id, owner_id, editor_id, title, slug, category, tags, visibility,
             revision, published_revision, version, autosave, cover, cover_position, featured,
             closed, published_at, seo_title, seo_description, no_index, length(body) AS body_length`)
 	}
@@ -281,6 +279,7 @@ func (s *Store) List(ctx context.Context, in application.ArticleQuery) ([]applic
 		if err != nil {
 			return nil, err
 		}
+		v.SourceLocale = r.SourceLocale
 		v.BodyLength = r.BodyLength
 		// Without readable groups, sourceFilter already excludes every restricted draft.
 		// 无可读分组时，sourceFilter 已排除所有带来源限制的草稿。

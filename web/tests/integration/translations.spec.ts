@@ -32,9 +32,34 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await page.getByRole("button", { name: "多语言", exact: true }).click();
   await page.getByRole("checkbox", { name: "English" }).check();
   await page.getByRole("button", { name: "保存语言设置" }).click();
-  await page
-    .getByRole("combobox", { name: "原文", exact: true })
-    .selectOption("article" + a.id);
+  await expect(
+    page.getByRole("combobox", { name: "原文", exact: true }),
+  ).toBeVisible();
+  await page.goto("/admin/posts");
+  const row = page.getByRole("row").filter({ hasText: "多语言测试" });
+  await expect(row.getByRole("link")).toHaveAttribute(
+    "href",
+    "/admin/posts/" + a.id,
+  );
+  await expect(row.getByRole("button", { name: "AI 翻译" })).toBeVisible();
+  await row.getByRole("checkbox").check();
+  await expect(
+    page.getByRole("button", { name: "批量翻译" }).locator("svg").first(),
+  ).toBeVisible();
+  await row.getByRole("button", { name: "文章属性" }).click();
+  await expect(page).toHaveURL(/admin\/posts$/);
+  const panel = page.getByRole("dialog", { name: "文章属性" });
+  await panel.getByPlaceholder("为读者写一段简短介绍…").fill("仅修改属性");
+  await panel.getByRole("button", { name: "保存草稿", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+  const saved = (await (await api.get("/api/v1/admin/" + base)).json()).data;
+  expect(saved).toMatchObject({
+    body: "原文段落",
+    summary: "仅修改属性",
+    published_revision: 1,
+  });
+  await row.getByRole("button", { name: "文章属性" }).click();
+  await page.getByText("手动翻译", { exact: true }).click();
   await page.getByLabel("译文标题").fill("Local test");
   await page.getByLabel("译文正文").fill("English text");
   await page.getByRole("button", { name: "保存译文草稿" }).click();

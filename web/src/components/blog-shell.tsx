@@ -53,8 +53,8 @@ export async function BlogShell({
           {site.title}
         </NavigationLink>
         <SiteNavigation links={site.navigation ?? []} />
-        <div className="flex items-center gap-1 sm:gap-4">
-          <div className="grid h-10 w-13 shrink-0 place-items-center">
+        <div className="reader-actions flex items-center gap-1">
+          <div className="grid shrink-0 place-items-center">
             <ReaderMenu signedIn={signedIn} />
           </div>
           <Chat key={locale} locale={locale} slug={slug} />

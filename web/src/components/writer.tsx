@@ -1,6 +1,8 @@
 "use client";
 import { useInterfaceText } from "@/lib/i18n/controls";
 
+import { PostTranslation } from "./post-translation";
+import { ManualArticleTranslation } from "./language-settings";
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
@@ -106,7 +108,6 @@ export function Writer({ id }: { id: string }) {
 function Editor({ initial }: { initial?: Article }) {
   const ui = useInterfaceText();
 
-  const motion = useDeskMotion();
   const [vaultOpen, vault] = useState(false);
   useEffect(() => {
     function dismiss(e: Event) {
@@ -197,6 +198,7 @@ function Editor({ initial }: { initial?: Article }) {
           const snapshot = { ...value, slug };
           if (!post)
             window.history.replaceState(null, "", "/admin/posts/" + a.id);
+          a.source_locale ??= post?.source_locale;
           client.setQueryData(["article", a.id], a);
           setPost(a);
           saved(snapshot);
@@ -252,10 +254,7 @@ function Editor({ initial }: { initial?: Article }) {
     [wide, width] = useState(false),
     [size, resize] = useState(282);
   const [cursor, point] = useState({ line: 1, col: 1, selected: false }),
-    [adding, importing] = useState(false),
-    [filter, search] = useState(""),
-    [meta, editMeta] = useState(false),
-    [custom, properties] = useState("");
+    [adding, importing] = useState(false);
   const posts = useQuery({
     queryKey: ["note-links"],
     queryFn: allArticles,
@@ -297,12 +296,6 @@ function Editor({ initial }: { initial?: Article }) {
       tip(message(e, ui), "error");
     }
   };
-  const toggleTag = (tag: string) =>
-    change({
-      tags: value.tags.includes(tag)
-        ? value.tags.filter((t) => t !== tag)
-        : [...value.tags, tag],
-    });
   function jump(offset: number) {
     if (mode === "blocks") {
       sheet(false);
@@ -614,199 +607,7 @@ function Editor({ initial }: { initial?: Article }) {
                 change({ title: e.target.value.replace(/[\r\n]+/g, " ") })
               }
             />
-            <Sheet>
-              <SheetTrigger className="property-switch">
-                <SlidersHorizontal size={15} />
-                <DeskText>{ui("文章属性")}</DeskText>
-              </SheetTrigger>
-              <SheetContent
-                {...motion}
-                className="preferences article-settings"
-              >
-                <header>
-                  <SheetTitle>{ui("文章属性")}</SheetTitle>
-                  <SheetDescription>
-                    {ui("修改会同步到当前草稿，发布后对读者生效。")}
-                  </SheetDescription>
-                </header>
-                <div className="sheet-scroll">
-                  <div className="property-lines">
-                    <label>
-                      <span>
-                        <Folder size={15} />
-                        <DeskText>{ui("分类")}</DeskText>
-                      </span>
-                      <select
-                        aria-label={ui("分类")}
-                        value={value.category}
-                        onChange={(e) => change({ category: e.target.value })}
-                      >
-                        <option value="">{ui("未分类")}</option>
-                        {terms.data
-                          ?.filter((t) => t.kind === "categories")
-                          .map((t) => (
-                            <option key={t.slug} value={t.slug}>
-                              {t.name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <div className="tag-property">
-                      <span>
-                        <Tags size={15} />
-                        <DeskText>{ui("标签")}</DeskText>
-                      </span>
-                      <div>
-                        {value.tags.map((key) => {
-                          const t = terms.data?.find(
-                            (t) => t.kind === "tags" && t.slug === key,
-                          );
-                          return (
-                            <button
-                              key={key}
-                              className="note-tag"
-                              style={{ color: colorFor(key, t?.color) }}
-                              onClick={() => toggleTag(key)}
-                            >
-                              {t?.name || key} ×
-                            </button>
-                          );
-                        })}
-                        <details className="note-menu">
-                          <summary>{ui("＋ 添加标签")}</summary>
-                          <div>
-                            <input
-                              placeholder={ui("搜索或新建标签")}
-                              maxLength={40}
-                              value={filter}
-                              onChange={(e) => search(e.target.value)}
-                            />
-                            {terms.data
-                              ?.filter(
-                                (t) =>
-                                  t.kind === "tags" &&
-                                  t.name
-                                    .toLowerCase()
-                                    .includes(filter.toLowerCase()),
-                              )
-                              .map((t) => (
-                                <button
-                                  key={t.slug}
-                                  aria-pressed={value.tags.includes(t.slug)}
-                                  onClick={() => toggleTag(t.slug)}
-                                >
-                                  {value.tags.includes(t.slug) ? "✓ " : ""}
-                                  {t.name}
-                                </button>
-                              ))}
-                            {filter.trim() &&
-                              !terms.data?.some(
-                                (t) =>
-                                  t.kind === "tags" && t.name === filter.trim(),
-                              ) && (
-                                <button
-                                  onClick={async () => {
-                                    try {
-                                      const key = await createTerm(
-                                        "tags",
-                                        filter.trim(),
-                                      );
-                                      await terms.refetch();
-                                      toggleTag(key);
-                                      search("");
-                                    } catch (e) {
-                                      tip(message(e, ui), "error");
-                                    }
-                                  }}
-                                >
-                                  {ui("创建「")}
-                                  {filter}」
-                                </button>
-                              )}
-                          </div>
-                        </details>
-                      </div>
-                    </div>
-                    <label>
-                      <span>
-                        <AlignLeft size={15} />
-                        <DeskText>{ui("摘要")}</DeskText>
-                      </span>
-                      <textarea
-                        placeholder={ui("为读者写一段简短介绍…")}
-                        rows={2}
-                        maxLength={500}
-                        value={value.summary}
-                        onChange={(e) => change({ summary: e.target.value })}
-                      />
-                      <small>{value.summary.length}/500</small>
-                    </label>
-                    <Summary
-                      locale={initial?.source_locale}
-                      title={value.title}
-                      body={value.body}
-                      current={value.summary}
-                      apply={(summary) => change({ summary })}
-                    />
-                    <ArticleSearch value={value} change={change} />
-                    <div className="extras">
-                      <label>
-                        <DeskText>{ui("永久链接")}</DeskText>
-                        <input
-                          value={value.slug}
-                          placeholder={ui("自动生成")}
-                          onChange={(e) => change({ slug: e.target.value })}
-                        />
-                      </label>
-                      <label>
-                        <DeskText>{ui("精选顺序")}</DeskText>
-                        <select
-                          value={value.featured}
-                          onChange={(e) =>
-                            change({ featured: +e.target.value })
-                          }
-                        >
-                          {[
-                            ui("不精选"),
-                            ui("第一位"),
-                            ui("第二位"),
-                            ui("第三位"),
-                          ].map((t, i) => (
-                            <option key={i} value={i}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <DeskText>{ui("关闭评论")}</DeskText>
-                        <SettingSwitch
-                          checked={value.closed}
-                          onCheckedChange={(on) => change({ closed: on })}
-                        />
-                      </label>
-                      <button
-                        onClick={() => {
-                          properties(
-                            JSON.stringify(
-                              userProperties(value.properties),
-                              null,
-                              2,
-                            ),
-                          );
-                          editMeta(true);
-                        }}
-                      >
-                        <DeskText>{ui("编辑自定义属性")}</DeskText>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <footer>
-                  <SheetClose className="solid">{ui("完成")}</SheetClose>
-                </footer>
-              </SheetContent>
-            </Sheet>
+            <PropertySheet initial={post} value={value} change={change} />
             <div className="note-format">
               <div
                 className="mode-switch"
@@ -958,40 +759,6 @@ function Editor({ initial }: { initial?: Article }) {
           </SheetContent>
         </Sheet>
       )}
-      <Modal
-        title={ui("自定义属性")}
-        open={meta}
-        description={ui("JSON 对象，保留在修订和导出的 YAML 中。")}
-        onClose={() => editMeta(false)}
-      >
-        <textarea
-          className="border rounded-lg p-3 font-mono"
-          rows={10}
-          value={custom}
-          onChange={(e) => properties(e.target.value)}
-        />
-        <button
-          className="solid"
-          onClick={() => {
-            try {
-              const obj = JSON.parse(custom);
-              if (!obj || Array.isArray(obj) || typeof obj !== "object")
-                throw Error();
-              change({
-                properties: JSON.stringify({
-                  ...obj,
-                  __kcVault: JSON.parse(value.properties || "{}").__kcVault,
-                }),
-              });
-              editMeta(false);
-            } catch {
-              tip(ui("请输入有效的 JSON 对象"), "error");
-            }
-          }}
-        >
-          <DeskText>{ui("应用属性")}</DeskText>
-        </button>
-      </Modal>
       {vaultOpen && <VaultDialog close={() => vault(false)} />}
       {adding && (
         <NoteImport
@@ -1061,5 +828,389 @@ function Editor({ initial }: { initial?: Article }) {
         />
       )}
     </div>
+  );
+}
+
+export function ArticleProperties({
+  article,
+  close,
+}: {
+  article: Article;
+  close: () => void;
+}) {
+  const ui = useInterfaceText();
+  const client = useQueryClient();
+  const guard = useGuard();
+  const [changes, set] = useState<Partial<Note>>({});
+  const [busy, wait] = useState(false);
+  const post = useQuery({
+    queryKey: ["article", article.id],
+    queryFn: () => api<Article>(root + "/" + article.id),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+  });
+  const dirty = Object.keys(changes).length > 0;
+  useEffect(() => {
+    guard.setDirty(dirty || busy, "post-properties");
+    return () => guard.setDirty(false, "post-properties");
+  }, [guard, dirty, busy]);
+  const initial = post.data;
+  if (!initial || post.isError || (!dirty && post.isFetching))
+    return (
+      <Sheet open onOpenChange={close}>
+        <SheetContent className="p-6">
+          <SheetTitle>{ui("文章属性")}</SheetTitle>
+          <SheetDescription>
+            {post.error ? message(post.error, ui) : ui("加载中…")}
+          </SheetDescription>
+        </SheetContent>
+      </Sheet>
+    );
+  const value = { ...draft(initial), ...changes };
+  async function save() {
+    if (!initial || busy) return;
+    wait(true);
+    try {
+      const saved = await api<Article>(root + "/" + article.id, {
+        method: "PATCH",
+        body: {
+          ...value,
+          autosave: false,
+          expected_revision: initial.revision,
+        },
+      });
+      saved.source_locale ??= initial.source_locale;
+      client.setQueryData(["article", article.id], saved);
+      void client.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          String(queryKey[0]).startsWith("/admin/articles?") ||
+          queryKey[0] === "/admin/dashboard" ||
+          (queryKey[0] === "history" && queryKey[1] === article.id),
+      });
+      tip(ui("草稿保存成功"));
+      close();
+    } catch (error) {
+      tip(message(error, ui), "error");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <PropertySheet
+      initial={initial}
+      value={value}
+      change={(update) => set((old) => ({ ...old, ...update }))}
+      dirty={dirty}
+      close={close}
+      save={save}
+      busy={busy}
+    />
+  );
+}
+
+function PropertySheet({
+  initial,
+  value,
+  change,
+  close,
+  dirty,
+  busy,
+  save,
+}: {
+  initial?: Article;
+  value: Note;
+  change: (update: Partial<Note>) => void;
+  close?: () => void;
+  dirty?: boolean;
+  busy?: boolean;
+  save?: () => void;
+}) {
+  const ui = useInterfaceText();
+  const motion = useDeskMotion();
+  const terms = useTerms();
+  const [open, setOpen] = useState(false);
+  const [manualDirty, setManualDirty] = useState(false);
+  const source = useQuery({
+    queryKey: ["article", initial?.id],
+    queryFn: () => api<Article>(root + "/" + initial?.id),
+    enabled: open && !!initial?.published_revision && !initial.source_locale,
+  });
+  const article = initial?.source_locale ? initial : (source.data ?? initial);
+  const guard = useGuard();
+  useEffect(() => {
+    guard.setDirty(manualDirty, "manual-translation");
+    return () => guard.setDirty(false, "manual-translation");
+  }, [guard, manualDirty]);
+  const [filter, search] = useState(""),
+    [meta, editMeta] = useState(false),
+    [custom, properties] = useState("");
+  const toggleTag = (tag: string) =>
+    change({
+      tags: value.tags.includes(tag)
+        ? value.tags.filter((t) => t !== tag)
+        : [...value.tags, tag],
+    });
+  return (
+    <>
+      <Sheet
+        open={close ? true : open}
+        onOpenChange={async (next) => {
+          if (
+            !next &&
+            (busy ||
+              ((manualDirty || (close && dirty)) &&
+                !(await ask(ui("放弃尚未保存的修改？")))))
+          )
+            return;
+          if (!next) setManualDirty(false);
+          if (close) close();
+          else setOpen(next);
+        }}
+      >
+        {!close && (
+          <SheetTrigger className="property-switch">
+            <SlidersHorizontal size={15} />
+            <DeskText>{ui("文章属性")}</DeskText>
+          </SheetTrigger>
+        )}
+        <SheetContent {...motion} className="preferences article-settings">
+          <header>
+            <SheetTitle>{ui("文章属性")}</SheetTitle>
+            <SheetDescription>
+              {ui("修改会同步到当前草稿，发布后对读者生效。")}
+            </SheetDescription>
+          </header>
+          <div className="sheet-scroll">
+            <div className="property-lines">
+              {close && <b>{value.title}</b>}
+              {article && (
+                <div className="grid gap-2 min-w-0">
+                  <PostTranslation
+                    posts={[article]}
+                    detail
+                    disabled={busy || manualDirty}
+                  />
+                  {Boolean(article.published_revision) &&
+                    article.source_locale && (
+                      <ManualArticleTranslation
+                        article={article}
+                        dirty={manualDirty}
+                        mark={setManualDirty}
+                      />
+                    )}
+                </div>
+              )}
+              <label>
+                <span>
+                  <Folder size={15} />
+                  <DeskText>{ui("分类")}</DeskText>
+                </span>
+                <select
+                  aria-label={ui("分类")}
+                  value={value.category}
+                  onChange={(e) => change({ category: e.target.value })}
+                >
+                  <option value="">{ui("未分类")}</option>
+                  {terms.data
+                    ?.filter((t) => t.kind === "categories")
+                    .map((t) => (
+                      <option key={t.slug} value={t.slug}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <div className="tag-property">
+                <span>
+                  <Tags size={15} />
+                  <DeskText>{ui("标签")}</DeskText>
+                </span>
+                <div>
+                  {value.tags.map((key) => {
+                    const t = terms.data?.find(
+                      (t) => t.kind === "tags" && t.slug === key,
+                    );
+                    return (
+                      <button
+                        key={key}
+                        className="note-tag"
+                        style={{ color: colorFor(key, t?.color) }}
+                        onClick={() => toggleTag(key)}
+                      >
+                        {t?.name || key} ×
+                      </button>
+                    );
+                  })}
+                  <details className="note-menu">
+                    <summary>{ui("＋ 添加标签")}</summary>
+                    <div>
+                      <input
+                        placeholder={ui("搜索或新建标签")}
+                        maxLength={40}
+                        value={filter}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                      {terms.data
+                        ?.filter(
+                          (t) =>
+                            t.kind === "tags" &&
+                            t.name.toLowerCase().includes(filter.toLowerCase()),
+                        )
+                        .map((t) => (
+                          <button
+                            key={t.slug}
+                            aria-pressed={value.tags.includes(t.slug)}
+                            onClick={() => toggleTag(t.slug)}
+                          >
+                            {value.tags.includes(t.slug) ? "✓ " : ""}
+                            {t.name}
+                          </button>
+                        ))}
+                      {filter.trim() &&
+                        !terms.data?.some(
+                          (t) => t.kind === "tags" && t.name === filter.trim(),
+                        ) && (
+                          <button
+                            onClick={async () => {
+                              try {
+                                const key = await createTerm(
+                                  "tags",
+                                  filter.trim(),
+                                );
+                                await terms.refetch();
+                                toggleTag(key);
+                                search("");
+                              } catch (e) {
+                                tip(message(e, ui), "error");
+                              }
+                            }}
+                          >
+                            {ui("创建「")}
+                            {filter}」
+                          </button>
+                        )}
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <label>
+                <span>
+                  <AlignLeft size={15} />
+                  <DeskText>{ui("摘要")}</DeskText>
+                </span>
+                <textarea
+                  placeholder={ui("为读者写一段简短介绍…")}
+                  rows={2}
+                  maxLength={500}
+                  value={value.summary}
+                  onChange={(e) => change({ summary: e.target.value })}
+                />
+                <small>{value.summary.length}/500</small>
+              </label>
+              <Summary
+                locale={initial?.source_locale}
+                title={value.title}
+                body={value.body}
+                current={value.summary}
+                apply={(summary) => change({ summary })}
+              />
+              <ArticleSearch value={value} change={change} />
+              <div className="extras">
+                <label>
+                  <DeskText>{ui("永久链接")}</DeskText>
+                  <input
+                    value={value.slug}
+                    placeholder={ui("自动生成")}
+                    onChange={(e) => change({ slug: e.target.value })}
+                  />
+                </label>
+                <label>
+                  <DeskText>{ui("精选顺序")}</DeskText>
+                  <select
+                    value={value.featured}
+                    onChange={(e) => change({ featured: +e.target.value })}
+                  >
+                    {[
+                      ui("不精选"),
+                      ui("第一位"),
+                      ui("第二位"),
+                      ui("第三位"),
+                    ].map((t, i) => (
+                      <option key={i} value={i}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <DeskText>{ui("关闭评论")}</DeskText>
+                  <SettingSwitch
+                    checked={value.closed}
+                    onCheckedChange={(on) => change({ closed: on })}
+                  />
+                </label>
+                <button
+                  onClick={() => {
+                    properties(
+                      JSON.stringify(userProperties(value.properties), null, 2),
+                    );
+                    editMeta(true);
+                  }}
+                >
+                  <DeskText>{ui("编辑自定义属性")}</DeskText>
+                </button>
+              </div>
+            </div>
+          </div>
+          <footer>
+            {close ? (
+              <button
+                className="solid"
+                disabled={busy || manualDirty}
+                onClick={dirty ? save : close}
+              >
+                {dirty ? ui("保存草稿") : ui("完成")}
+              </button>
+            ) : (
+              <SheetClose className="solid">{ui("完成")}</SheetClose>
+            )}
+          </footer>
+        </SheetContent>
+      </Sheet>
+      <Modal
+        title={ui("自定义属性")}
+        open={meta}
+        description={ui("JSON 对象，保留在修订和导出的 YAML 中。")}
+        onClose={() => editMeta(false)}
+      >
+        <textarea
+          className="border rounded-lg p-3 font-mono"
+          rows={10}
+          value={custom}
+          onChange={(e) => properties(e.target.value)}
+        />
+        <button
+          className="solid"
+          onClick={() => {
+            try {
+              const obj = JSON.parse(custom);
+              if (!obj || Array.isArray(obj) || typeof obj !== "object")
+                throw Error();
+              change({
+                properties: JSON.stringify({
+                  ...obj,
+                  __kcVault: JSON.parse(value.properties || "{}").__kcVault,
+                }),
+              });
+              editMeta(false);
+            } catch {
+              tip(ui("请输入有效的 JSON 对象"), "error");
+            }
+          }}
+        >
+          <DeskText>{ui("应用属性")}</DeskText>
+        </button>
+      </Modal>
+    </>
   );
 }

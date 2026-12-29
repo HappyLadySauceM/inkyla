@@ -3841,3 +3841,27 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
     from { transform: scaleX(0); }
   }
 }
+
+.records .line .post-actions button,
+.desk .batch-bar > div:has(.post-translate) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: transparent;
+  border: 0;
+}
+.desk .batch-bar .post-translate ~ button svg,
+.desk .batch-bar button.post-translate svg { display: block; }
+.post-translate .translation-lock {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  width: 11px;
+  height: 11px;
+  background: var(--card);
+  border-radius: 3px;
+}
