@@ -32,7 +32,7 @@ import {
   Hash,
   Folder,
   ArrowUpRight,
-  Pencil,
+  List,
   Globe,
   GlobeLock,
   Trash2,
@@ -288,7 +288,7 @@ export function Articles() {
                       disabled={busy}
                       onClick={() => edit(a)}
                     >
-                      <Pencil size={16} />
+                      <List size={16} />
                     </button>
                     <PostTranslation posts={[a]} disabled={busy} />
                     <button
