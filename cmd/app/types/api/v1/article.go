@@ -27,6 +27,7 @@ type ArticleRequest struct {
 
 type ArticleResponse struct {
 	LanguageInfo
+	MediaCount      *int64 `json:"media_count,omitempty"`
 	CoverGeneration int64  `json:"cover_generation,omitempty"`
 	CoverPublic     bool   `json:"cover_public,omitempty"`
 	SEOTitle        string `json:"seo_title"`

@@ -217,6 +217,8 @@ definitions:
         type: integer
       id:
         type: string
+      media_count:
+        type: integer
       minutes:
         type: integer
       no_index:
@@ -2283,6 +2285,10 @@ paths:
         in: query
         name: compact
         type: integer
+      - description: 精简分页时传 1 返回每篇文章的去重附件数
+        in: query
+        name: media_counts
+        type: integer
       - description: 精简分页时传 1 批量返回封面版本和公开状态
         in: query
         name: covers
@@ -3045,6 +3051,10 @@ paths:
         minimum: 1
         name: limit
         type: integer
+      - description: 仅返回指定文章的当前发布版或最新草稿引用的附件
+        in: query
+        name: article_id
+        type: string
       - description: Name search
         in: query
         name: q

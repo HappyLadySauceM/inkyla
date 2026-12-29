@@ -94,6 +94,9 @@ func (s *Store) Load(ctx context.Context, org, id string) (domain.Asset, error) 
 }
 func (s *Store) readable(ctx context.Context, q application.Query) *database.Query {
 	db := s.db.From(ctx, "media_assets").Where("organization_id = ?", q.OrganizationID)
+	if q.ArticleID != "" {
+		db = db.Where("id IN (?)", s.db.From(ctx, "media_references").Columns("asset_id").Where("organization_id=? AND kind='article' AND consumer_id=?", q.OrganizationID, q.ArticleID))
+	}
 	if q.IDs != nil {
 		db = db.Where("id IN ?", q.IDs)
 	}
@@ -254,6 +257,24 @@ func (s *Store) Abandon(ctx context.Context, u application.Upload, now time.Time
 	}
 	return db.From(ctx, "media_objects").Where("object_key = ?", u.ObjectKey).Set(map[string]any{"retired_at": now}).Err
 }
+func (s *Store) ArticleCounts(ctx context.Context, q application.Query, ids []string) (map[string]int64, error) {
+	var rows []struct {
+		ConsumerID string
+		Total      int64
+	}
+	err := s.db.From(ctx, "media_references").Columns("consumer_id, COUNT(DISTINCT asset_id) AS total").
+		Where("organization_id=? AND kind='article' AND consumer_id IN ?", q.OrganizationID, ids).
+		Where("asset_id IN (?)", s.readable(ctx, q).Columns("id")).Group("consumer_id").All(&rows)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		counts[r.ConsumerID] = r.Total
+	}
+	return counts, nil
+}
+
 func (s *Store) ReferenceCount(ctx context.Context, id string, public bool) (int64, error) {
 	q := s.db.From(ctx, "media_references").Where("asset_id = ?", id)
 	if public {

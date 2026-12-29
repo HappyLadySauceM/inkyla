@@ -292,6 +292,21 @@ func (h handler) list(c *gin.Context) {
 			return
 		}
 		out := articles(rows)
+		if q.Compact && c.Query("media_counts") == "1" && len(out) > 0 && h.assets != nil {
+			ids := make([]string, len(out))
+			for i := range out {
+				ids[i] = out[i].ID
+			}
+			counts, err := h.assets.ArticleCounts(c.Request.Context(), q.ActorID, q.OrganizationID, ids)
+			if err != nil {
+				fail(c, err)
+				return
+			}
+			for i := range out {
+				n := counts[out[i].ID]
+				out[i].MediaCount = &n
+			}
+		}
 		if q.Compact && c.Query("covers") == "1" && h.assets != nil {
 			var ids []string
 			for i := range out {

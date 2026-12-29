@@ -93,6 +93,7 @@ func (h handler) list(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	q.ArticleID = c.Query("article_id")
 	q.Search, q.Kind, q.Visibility = c.Query("q"), c.Query("kind"), c.Query("visibility")
 	rows, err := h.service.List(c.Request.Context(), q)
 	if err != nil {

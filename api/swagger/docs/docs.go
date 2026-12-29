@@ -337,6 +337,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "description": "精简分页时传 1 返回每篇文章的去重附件数",
+                        "name": "media_counts",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
                         "description": "精简分页时传 1 批量返回封面版本和公开状态",
                         "name": "covers",
                         "in": "query"
@@ -1551,6 +1557,12 @@ const docTemplate = `{
                         "default": 50,
                         "description": "Limit",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "仅返回指定文章的当前发布版或最新草稿引用的附件",
+                        "name": "article_id",
                         "in": "query"
                     },
                     {
@@ -8263,6 +8275,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "media_count": {
+                    "type": "integer"
                 },
                 "minutes": {
                     "type": "integer"

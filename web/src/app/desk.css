@@ -748,7 +748,7 @@ a.reference-card:hover svg:last-child {
 .records .line > td:last-child {
   white-space: nowrap;
 }
-.records + .bar, .review-card + .bar {
+.records + .bar, .management-list + .bar {
   margin-bottom: 0;
 }
 .records tbody .line:is(:hover, :has(input:checked)) {
@@ -1027,6 +1027,11 @@ a.reference-card:hover svg:last-child {
   width: min(100%, clamp(760px, 70vw, 1100px));
   --sheet-max: 1180px;
 }
+.adaptive-sheet.article-media {
+  width: min(100%, 780px);
+  --sheet-max: 780px;
+}
+.article-media li img { width: 100%; height: 100%; object-fit: contain; }
 .adaptive-sheet.media-detail {
   --sheet-min: clamp(480px, 40vw, 600px);
   --sheet-max: 720px;
@@ -1209,10 +1214,13 @@ a.reference-card:hover svg:last-child {
   height: 30px;
   padding: 6px;
 }
+.management-list > :first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.management-list > :last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
 .review-card {
+  padding: 12px 16px;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
-  gap: 12px;
+  gap: 4px 12px;
   align-items: center;
 }
 .review-author {
@@ -1247,7 +1255,8 @@ a.reference-card:hover svg:last-child {
   min-width: 0;
 }
 .review-card > p {
-  line-height: 1.8;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
   font-size: 15px;
 }
 .review-card > .bar {
@@ -1259,9 +1268,17 @@ a.reference-card:hover svg:last-child {
   .review-byline small { font-size: 12px; }
 }
 .review-card .reference-card {
+  border: 0;
+  padding: 0;
+  color: var(--muted-foreground);
   width: fit-content;
   max-width: 100%;
-  background: var(--background);
+  background: transparent;
+}
+@media (min-width: 1100px) {
+  .review-card { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .review-card > .bar { grid-column: 3; grid-row: 1 / span 4; margin: 0; }
+  .review-author { grid-column: 1 / 3; }
 }
 .references li + li {
   margin-top: 8px;
@@ -3545,7 +3562,9 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
 .media-list {
   --preview-height: clamp(28px, 6dvh - 18px, 42px);
 }
-.media-list > li { padding-block: clamp(3px, 1.4dvh - 8px, 12px); }
+.media-list > li:first-child { border-radius: 11px 11px 0 0; }
+.media-list > li:last-child { border-end-start-radius: 11px; border-end-end-radius: 11px; }
+.media-list > li { padding-inline: 14px; padding-block: clamp(3px, 1.4dvh - 8px, 12px); }
 .media-list .media-meta {
   display: grid;
   grid-template-columns: 16px calc(var(--preview-height) * 1.48) minmax(0, 1fr) auto;

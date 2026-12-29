@@ -337,7 +337,7 @@ export function FriendAdmin() {
       ) : !list.length ? (
         <p className="empty">{ui("暂无符合条件的友链")}</p>
       ) : (
-        <div className="panel divide-y">
+        <ul className="management-list divide-y rounded-xl border bg-card">
           {list.map((item) => {
             const path = "/admin/links/" + item.id;
             const change = (status: Friend["status"]) =>
@@ -348,8 +348,8 @@ export function FriendAdmin() {
                 }),
               );
             return (
-              <div
-                className="flex flex-wrap items-center gap-4 py-4"
+              <li
+                className="flex flex-wrap items-center gap-3 px-4 py-2.5"
                 key={item.id}
               >
                 <Link2 size={20} className="text-primary" />
@@ -362,11 +362,11 @@ export function FriendAdmin() {
                   >
                     <DeskText>{item.name}</DeskText> ↗
                   </a>
-                  <p className="text-sm text-muted-foreground">
+                  <span className="ml-2 text-sm text-muted-foreground">
                     <DeskText>{item.url}</DeskText>
-                  </p>
+                  </span>
                   {item.description && (
-                    <p className="my-1">
+                    <p className="truncate text-sm" title={item.description}>
                       <DeskText>{item.description}</DeskText>
                     </p>
                   )}
@@ -427,10 +427,10 @@ export function FriendAdmin() {
                     <DeskText>{ui("删除")}</DeskText>
                   </Button>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
       <Modal
         open={editing !== undefined}

@@ -328,6 +328,9 @@ func (s *ServiceContext) Start(ctx context.Context, log *slog.Logger) error {
 		if s.Notification != nil {
 			workers.Go(func() { s.Notification.Run(workerCtx, log) })
 		}
+		if s.Content != nil {
+			workers.Go(func() { s.Content.RunRevisionCleanup(workerCtx, log) })
+		}
 		if s.Media != nil {
 			workers.Go(func() { s.Media.RunMaintenance(workerCtx, log) })
 		}

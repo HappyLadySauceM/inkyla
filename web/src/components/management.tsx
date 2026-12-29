@@ -557,88 +557,90 @@ export function Comments() {
           )}
         </div>
       ) : null}
-      {data.data?.rows.map((v) => (
-        <article className="panel review-card" key={v.id}>
-          <header className="review-author">
-            <CommentAvatar comment={v} />
-            <div className="review-byline">
-              <div className="flex flex-wrap items-center gap-2">
-                <b>
-                  <DeskText>{v.nickname}</DeskText>
-                </b>
-                <Website url={v.website} label={v.website_name} />
-              </div>
-              <small>
-                <DeskText>
-                  {
+      <section className="management-list divide-y rounded-xl border bg-card empty:hidden">
+        {data.data?.rows.map((v) => (
+          <article className="review-card" key={v.id}>
+            <header className="review-author">
+              <CommentAvatar comment={v} />
+              <div className="review-byline">
+                <div className="flex flex-wrap items-center gap-2">
+                  <b>
+                    <DeskText>{v.nickname}</DeskText>
+                  </b>
+                  <Website url={v.website} label={v.website_name} />
+                </div>
+                <small>
+                  <DeskText>
                     {
-                      pending: ui("待审核"),
-                      approved: ui("已通过"),
-                      rejected: ui("已拒绝"),
-                    }[v.status]
-                  }
-                  {" · "}
-                </DeskText>{" "}
-                <time dateTime={v.created_at}>
-                  <DeskText>{v.created_at.slice(0, 10)}</DeskText>
-                </time>
-              </small>
-            </div>
-            <input
-              type="checkbox"
-              aria-label={ui("选择") + " " + v.nickname}
-              checked={selected.includes(v.id)}
-              onChange={(e) =>
-                select(
-                  e.target.checked
-                    ? [...selected, v.id]
-                    : selected.filter((id) => id !== v.id),
-                )
-              }
+                      {
+                        pending: ui("待审核"),
+                        approved: ui("已通过"),
+                        rejected: ui("已拒绝"),
+                      }[v.status]
+                    }
+                    {" · "}
+                  </DeskText>{" "}
+                  <time dateTime={v.created_at}>
+                    <DeskText>{v.created_at.slice(0, 10)}</DeskText>
+                  </time>
+                </small>
+              </div>
+              <input
+                type="checkbox"
+                aria-label={ui("选择") + " " + v.nickname}
+                checked={selected.includes(v.id)}
+                onChange={(e) =>
+                  select(
+                    e.target.checked
+                      ? [...selected, v.id]
+                      : selected.filter((id) => id !== v.id),
+                  )
+                }
+              />
+            </header>
+            <p className="whitespace-pre-wrap">
+              <DeskText>{v.body}</DeskText>
+            </p>
+            <ReferenceCard
+              articleId={v.article_id}
+              title={v.title || ui("查看原文")}
             />
-          </header>
-          <p className="whitespace-pre-wrap">
-            <DeskText>{v.body}</DeskText>
-          </p>
-          <ReferenceCard
-            articleId={v.article_id}
-            title={v.title || ui("查看原文")}
-          />
-          {v.reply && (
-            <blockquote>
-              <DeskText>
-                {ui("站主回复 ·")} {v.reply}
-              </DeskText>
-            </blockquote>
-          )}
-          <div className="bar">
-            {v.status !== "approved" && (
+            {v.reply && (
+              <blockquote>
+                <DeskText>
+                  {ui("站主回复 ·")} {v.reply}
+                </DeskText>
+              </blockquote>
+            )}
+            <div className="bar">
+              {v.status !== "approved" && (
+                <button
+                  className="solid"
+                  disabled={busy}
+                  onClick={() => save(v, "approved")}
+                >
+                  <DeskText>{ui("通过")}</DeskText>
+                </button>
+              )}
+              <button onClick={() => edit(v)}>
+                <DeskText>{ui("公开回复")}</DeskText>
+              </button>
+              {v.status !== "rejected" && (
+                <button disabled={busy} onClick={() => save(v, "rejected")}>
+                  <DeskText>{ui("拒绝")}</DeskText>
+                </button>
+              )}
               <button
-                className="solid"
+                className="danger"
                 disabled={busy}
-                onClick={() => save(v, "approved")}
+                onClick={() => save(v, "delete")}
               >
-                <DeskText>{ui("通过")}</DeskText>
+                <DeskText>{ui("删除")}</DeskText>
               </button>
-            )}
-            <button onClick={() => edit(v)}>
-              <DeskText>{ui("公开回复")}</DeskText>
-            </button>
-            {v.status !== "rejected" && (
-              <button disabled={busy} onClick={() => save(v, "rejected")}>
-                <DeskText>{ui("拒绝")}</DeskText>
-              </button>
-            )}
-            <button
-              className="danger"
-              disabled={busy}
-              onClick={() => save(v, "delete")}
-            >
-              <DeskText>{ui("删除")}</DeskText>
-            </button>
-          </div>
-        </article>
-      ))}
+            </div>
+          </article>
+        ))}
+      </section>
       {!data.data?.rows.length && (
         <p className="panel empty">
           {data.error ? (
