@@ -33,8 +33,8 @@ import {
   Folder,
   ArrowUpRight,
   List,
-  Globe,
-  GlobeLock,
+  CloudUpload,
+  CloudDownload,
   Trash2,
 } from "lucide-react";
 import { imageBytes, ListThumbnail } from "@/components/media-image";
@@ -197,8 +197,8 @@ export function Articles() {
           />
           {(
             [
-              ["publish", ui("批量发布"), Globe],
-              ["unpublish", ui("批量取消发布"), GlobeLock],
+              ["publish", ui("批量发布"), CloudUpload],
+              ["unpublish", ui("批量取消发布"), CloudDownload],
               ["delete", ui("批量删除"), Trash2],
             ] as const
           ).map(([action, label, Icon]) => (
@@ -304,9 +304,9 @@ export function Articles() {
                       }
                     >
                       {a.published_revision ? (
-                        <GlobeLock size={16} />
+                        <CloudDownload size={16} />
                       ) : (
-                        <Globe size={16} />
+                        <CloudUpload size={16} />
                       )}
                     </button>
                     <button

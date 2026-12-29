@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { Languages, LoaderCircle, LockKeyhole } from "lucide-react";
+import { Globe, LoaderCircle, LockKeyhole } from "lucide-react";
 import { translatePosts } from "@site/post-translation";
 import type { Article } from "@/lib/api/types";
 import { api, message } from "@/lib/api/client";
@@ -71,7 +71,7 @@ export function PostTranslation({
       {pending ? (
         <LoaderCircle size={16} className="animate-spin" />
       ) : (
-        <Languages size={16} />
+        <Globe size={16} />
       )}
       {!allowed && <LockKeyhole className="translation-lock" size={10} />}
       {detail && label}
