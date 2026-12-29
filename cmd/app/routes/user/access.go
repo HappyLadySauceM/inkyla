@@ -172,8 +172,22 @@ func accessRoutes(public, auth *gin.RouterGroup, s *id.Service, owners *org.Serv
 		}
 		c.Redirect(303, target)
 	})
+	eventPage := func(c *gin.Context) (id.EventFilter, bool) {
+		offset, e := strconv.Atoi(c.DefaultQuery("offset", "0"))
+		limit, err := strconv.Atoi(c.DefaultQuery("limit", "50"))
+		if e != nil || err != nil || limit < 1 || limit > 50 || offset < 0 || offset > 100000 {
+			common.Fail(c, common.NewBadRequest("invalid security event page", nil))
+			return id.EventFilter{}, false
+		}
+		return id.EventFilter{Offset: offset, Limit: limit}, true
+	}
 	auth.GET("/users/me/security-events", func(c *gin.Context) {
-		rows, e := s.Events(c.Request.Context(), id.EventFilter{User: principal(c).UserID}, true)
+		f, ok := eventPage(c)
+		if !ok {
+			return
+		}
+		f.User = principal(c).UserID
+		rows, e := s.Events(c.Request.Context(), f, true)
 		common.Result(c, fail, common.MapSlice(rows, eventResponse), e)
 	})
 	admin := auth.Group("/admin", mw.SiteOwner(owners), func(c *gin.Context) {
@@ -257,12 +271,12 @@ func accessRoutes(public, auth *gin.RouterGroup, s *id.Service, owners *org.Serv
 	})
 	for _, path := range []string{"events", "restrictions"} {
 		admin.GET("/security/"+path, func(c *gin.Context) {
-			offset, e := strconv.Atoi(c.DefaultQuery("offset", "0"))
-			if e != nil {
-				fail(c, id.ErrConflict)
+			f, ok := eventPage(c)
+			if !ok {
 				return
 			}
-			rows, e := s.Events(c.Request.Context(), id.EventFilter{Active: path == "restrictions", Query: c.Query("q"), Kind: c.Query("kind"), Offset: offset}, false)
+			f.Active, f.Query, f.Kind = path == "restrictions", c.Query("q"), c.Query("kind")
+			rows, e := s.Events(c.Request.Context(), f, false)
 			common.Result(c, fail, common.MapSlice(rows, eventResponse), e)
 		})
 	}

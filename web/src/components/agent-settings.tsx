@@ -10,12 +10,18 @@ import { useState, useRef, useEffect } from "react";
 import { Sparkles, Copy, PlugZap, KeyRound, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
-import { useData, useAction, ask } from "./desk-data";
+import { useListPage, useData, useAction, ask } from "./desk-data";
 
 type Mark = { mark: (dirty: boolean) => void };
 export type Config = {
   Version: number;
   URL: string;
+  SummaryInput: number;
+  SummaryOutput: number;
+  SummaryEffort: string;
+  ChatInput: number;
+  ChatOutput: number;
+  ChatEffort: string;
   SummaryModel: string;
   ChatModel: string;
   Prompt: string;
@@ -41,17 +47,22 @@ export function AgentSettings({ page, mark }: Mark & { page: "ai" | "mcp" }) {
     </p>
   );
 }
+type Target = "summary" | "chat";
 function Models({ config, mark }: Mark & { config: Config }) {
   const ui = useInterfaceText();
 
   const [draft, set] = useState<Config>(),
     [key, secret] = useState(""),
     [clear, remove] = useState(false),
-    [testing, test] = useState(false);
+    [testing, test] = useState<Target>(),
+    [result, report] = useState<
+      Partial<Record<Target, { text: string; failed: boolean }>>
+    >({});
   const { busy, run } = useAction();
   const client = useQueryClient();
   const v = draft ?? config;
   const update = (change: Partial<Config>) => {
+    report({});
     set({ ...v, ...change });
     mark(true);
   };
@@ -65,22 +76,156 @@ function Models({ config, mark }: Mark & { config: Config }) {
     };
     return payload;
   }
-  async function probe() {
-    test(true);
+  const changedURL = v.URL !== config.URL && v.HasKey && !clear;
+  const missingKey = changedURL && !key;
+  async function probe(target: Target) {
+    const summary = target === "summary";
+
+    const error = missingKey
+      ? ui("更换接口地址时需要重新输入密钥。")
+      : !key && !v.HasKey
+        ? ui("输入服务商密钥")
+        : !(summary ? v.SummaryModel : v.ChatModel).trim()
+          ? ui("填写模型 ID")
+          : "";
+    const show = (text: string, failed = false) =>
+      report((previous) => ({ ...previous, [target]: { text, failed } }));
+    if (error) {
+      show(error, true);
+      return;
+    }
+    test(target);
     try {
+      const payload = input();
+      // Probe only the selected draft profile. An unfinished sibling form must not block the test.
+      // 只测试当前功能的草稿配置，另一栏未填完也可测试。
+      const profile = summary
+        ? {
+            Chat: config.Chat,
+            ChatModel: config.ChatModel,
+            ChatInput: config.ChatInput,
+            ChatOutput: config.ChatOutput,
+            ChatEffort: config.ChatEffort,
+            Minute: config.Minute,
+            Daily: config.Daily,
+            Total: config.Total,
+          }
+        : {
+            Summary: config.Summary,
+            SummaryModel: config.SummaryModel,
+            SummaryInput: config.SummaryInput,
+            SummaryOutput: config.SummaryOutput,
+            SummaryEffort: config.SummaryEffort,
+            Prompt: config.Prompt,
+          };
       const ms = await api<number>("/admin/ai/test", {
         method: "POST",
-        body: input(),
+        body: { ...payload, ...profile, Target: target },
       });
-      tip(ui("连接成功 ·") + " " + ms + " ms");
-      void client.invalidateQueries({ queryKey: ["/admin/ai/usage"] });
+      show(ui("连接成功 ·") + " " + ms + " ms");
     } catch (e) {
-      tip(message(e, ui), "error");
+      show(message(e, ui), true);
     } finally {
-      test(false);
+      test(undefined);
+      void client.invalidateQueries({ queryKey: ["/admin/ai/usage"] });
     }
   }
-  const locked = busy || testing;
+  const locked = busy || !!testing;
+  function controls(target: Target) {
+    const summary = target === "summary";
+    const inputKey = summary ? "SummaryInput" : "ChatInput";
+    const outputKey = summary ? "SummaryOutput" : "ChatOutput";
+    const effortKey = summary ? "SummaryEffort" : "ChatEffort";
+    const effort = v[effortKey] || "";
+    const thinking = effort !== "" && effort !== "none";
+    const status = result[target];
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-3">
+          <label>
+            <DeskText>{ui("思考模式")}</DeskText>
+            <select
+              value={thinking ? "on" : effort}
+              onChange={(e) =>
+                update({
+                  [effortKey]:
+                    e.target.value === "on" ? "medium" : e.target.value,
+                })
+              }
+            >
+              <option value="">{ui("模型默认")}</option>
+              <option value="none">{ui("关闭思考")}</option>
+              <option value="on">{ui("开启思考")}</option>
+            </select>
+          </label>
+          <label>
+            <DeskText>{ui("思考等级")}</DeskText>
+            <select
+              value={thinking ? effort : ""}
+              disabled={!thinking}
+              onChange={(e) => update({ [effortKey]: e.target.value })}
+            >
+              {!thinking && <option value="">—</option>}
+              {["low", "medium", "high", "max"].map((level, i) => (
+                <option key={level} value={level}>
+                  {ui(["低", "中", "高", "最大"][i])} · {level}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <DeskText>{ui("最大输入 Token（估算）")}</DeskText>
+            <input
+              type="number"
+              min={1024}
+              max={262144}
+              placeholder={ui("默认")}
+              value={v[inputKey] || ""}
+              onChange={(e) => update({ [inputKey]: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            <DeskText>{ui("最大输出 Token")}</DeskText>
+            <input
+              type="number"
+              min={64}
+              max={32768}
+              placeholder={String(
+                summary ? Math.min(v.Output, 1024) : v.Output,
+              )}
+              value={v[outputKey] || ""}
+              onChange={(e) => update({ [outputKey]: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+        <div className="agent-row">
+          <button
+            type="button"
+            disabled={clear || !v.Ready || v.Version !== config.Version}
+            onClick={() => void probe(target)}
+          >
+            <DeskText>
+              {testing === target
+                ? ui("测试中…")
+                : summary
+                  ? ui("测试摘要")
+                  : ui("测试问答")}
+            </DeskText>
+          </button>
+          {status && (
+            <span
+              role={status.failed ? "alert" : "status"}
+              className={
+                status.failed ? "text-destructive" : "text-muted-foreground"
+              }
+            >
+              {status.text}
+            </span>
+          )}
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <div className="min-w-0">
@@ -135,7 +280,7 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   autoComplete="new-password"
                   disabled={clear}
                   placeholder={
-                    v.HasKey
+                    v.HasKey && !changedURL
                       ? ui("已加密保存，留空保持不变")
                       : ui("输入服务商密钥")
                   }
@@ -162,20 +307,12 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   <DeskText>{ui("清除密钥并关闭 AI 功能")}</DeskText>
                 </label>
               )}
-              {v.URL !== config.URL && v.HasKey && (
-                <small>{ui("更换接口地址时需要重新输入密钥。")}</small>
+              {missingKey && (
+                <small role="alert" className="text-destructive">
+                  {ui("更换接口地址时需要重新输入密钥。")}
+                </small>
               )}
-              <div className="agent-row">
-                <button
-                  type="button"
-                  disabled={clear || !v.Ready}
-                  onClick={probe}
-                >
-                  <DeskText>
-                    {testing ? ui("测试中…") : ui("测试连接")}
-                  </DeskText>
-                </button>
-              </div>
+              <small>{ui("接口地址示例")} https://api.openai.com/v1</small>
             </section>
             <section className="panel">
               <h2>
@@ -208,8 +345,11 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   onChange={(e) => update({ Prompt: e.target.value })}
                 />
               </label>
+              {controls("summary")}
             </section>
-            <ChatSettings value={v} clear={clear} update={update} />
+            <ChatSettings value={v} clear={clear} update={update}>
+              {controls("chat")}
+            </ChatSettings>
           </fieldset>
         </form>
       </div>
@@ -218,7 +358,9 @@ function Models({ config, mark }: Mark & { config: Config }) {
         <button
           className="solid"
           form="models"
-          disabled={locked || v.Version !== config.Version || !draft}
+          disabled={
+            locked || missingKey || v.Version !== config.Version || !draft
+          }
         >
           <DeskText>{ui("保存 AI 设置")}</DeskText>
         </button>
@@ -261,6 +403,7 @@ function Access({ mark }: Mark) {
     [token, show] = useState("");
   const previousExpiry = useRef<number | undefined>(undefined);
   const data = info.data;
+  const { visible, pager } = useListPage(data?.tokens ?? []);
   if (!data)
     return (
       <p role="status">
@@ -485,7 +628,7 @@ function Access({ mark }: Mark) {
             {!data.tokens.length && (
               <p>{ui("暂无令牌。建议为每个客户端单独授权。")}</p>
             )}
-            {data.tokens.map((g) => (
+            {visible.map((g) => (
               <div className="agent-item" key={g.ID}>
                 <strong>
                   <DeskText>{g.Name}</DeskText>
@@ -537,6 +680,7 @@ function Access({ mark }: Mark) {
                 </div>
               </div>
             ))}
+            {pager}
           </section>
         )}
       </fieldset>

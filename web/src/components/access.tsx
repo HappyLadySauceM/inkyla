@@ -185,13 +185,18 @@ export function Records({
   const [q, set] = useState(""),
     [kind, filter] = useState(""),
     [offset, page] = useState(0);
+  const size = 10;
+  const path = admin
+    ? "/admin/security/" + (active ? "restrictions" : "events")
+    : "/users/me/security-events";
   const data = useData<SecurityEvent[]>(
-    admin
-      ? "/admin/security/" +
-          (active ? "restrictions" : "events") +
-          "?" +
-          new URLSearchParams({ q, kind, offset: String(offset) })
-      : "/users/me/security-events",
+    path +
+      "?" +
+      new URLSearchParams({
+        ...(admin ? { q, kind } : {}),
+        offset: String(offset),
+        limit: String(size + 1),
+      }),
   );
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
@@ -237,86 +242,93 @@ export function Records({
           {ui("暂无记录")}
         </p>
       ) : (
-        data.data.map((r) => (
-          <div
-            key={r.ID}
-            data-desk-item
-            className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-          >
-            <div className="min-w-0 space-y-1 break-all">
-              <b className={r.Level === "high" ? "text-destructive" : ""}>
-                <DeskText>{ui(kinds[r.Kind]) ?? r.Kind}</DeskText>
-              </b>{" "}
-              <DeskText>
-                · {new Date(r.Created * 1000).toLocaleString(ui.locale)}
-              </DeskText>
-              <p className="text-muted-foreground">
-                <DeskText>
-                  {r.Device} {r.IP} {admin && r.Detail}
-                </DeskText>
-              </p>
-              {admin && (
-                <small>
+        <ul className="divide-y border-y">
+          {data.data.slice(0, size).map((r) => (
+            <li
+              key={r.ID}
+              data-desk-item
+              className="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <div className="min-w-0 flex-1 break-all grid gap-1 md:grid-cols-[minmax(9rem,1fr)_minmax(11rem,2fr)] md:items-center">
+                <div>
+                  <b className={r.Level === "high" ? "text-destructive" : ""}>
+                    <DeskText>{ui(kinds[r.Kind]) ?? r.Kind}</DeskText>
+                  </b>{" "}
                   <DeskText>
-                    {r.UserID && ui("用户") + " " + r.UserID}{" "}
-                    {r.Actor && ui("操作人") + " " + r.Actor} ·{" "}
-                    {
-                      {
-                        normal: ui("正常"),
-                        low: ui("低风险"),
-                        medium: ui("中风险"),
-                        high: ui("高风险"),
-                      }[r.Level]
-                    }
+                    · {new Date(r.Created * 1000).toLocaleString(ui.locale)}
                   </DeskText>
-                </small>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">
+                    <DeskText>
+                      {r.Device} {r.IP} {admin && r.Detail}
+                    </DeskText>
+                  </p>
+                  {admin && (
+                    <small>
+                      <DeskText>
+                        {r.UserID && ui("用户") + " " + r.UserID}{" "}
+                        {r.Actor && ui("操作人") + " " + r.Actor} ·{" "}
+                        {
+                          {
+                            normal: ui("正常"),
+                            low: ui("低风险"),
+                            medium: ui("中风险"),
+                            high: ui("高风险"),
+                          }[r.Level]
+                        }
+                      </DeskText>
+                    </small>
+                  )}
+                  {!!r.UntilAt && (
+                    <p>
+                      {ui("解除时间")}{" "}
+                      {new Date(r.UntilAt * 1000).toLocaleString(ui.locale)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {active && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    release?.("/admin/security/restrictions/" + r.ID, "DELETE")
+                  }
+                >
+                  <DeskText>{ui("解除限制")}</DeskText>
+                </Button>
               )}
-              {!!r.UntilAt && (
-                <p>
-                  {ui("解除时间")}{" "}
-                  {new Date(r.UntilAt * 1000).toLocaleString(ui.locale)}
-                </p>
+              {active && r.UserID.length === 36 && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    release?.(
+                      "/admin/security/users/" + r.UserID + "/unlock",
+                      "POST",
+                    )
+                  }
+                >
+                  <DeskText>{ui("解锁账号")}</DeskText>
+                </Button>
               )}
-            </div>
-            {active && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  release?.("/admin/security/restrictions/" + r.ID, "DELETE")
-                }
-              >
-                <DeskText>{ui("解除限制")}</DeskText>
-              </Button>
-            )}
-            {active && r.UserID.length === 36 && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  release?.(
-                    "/admin/security/users/" + r.UserID + "/unlock",
-                    "POST",
-                  )
-                }
-              >
-                <DeskText>{ui("解锁账号")}</DeskText>
-              </Button>
-            )}
-          </div>
-        ))
+            </li>
+          ))}
+        </ul>
       )}
-      {admin && (offset > 0 || data.data?.length === 50) && (
-        <div className="flex justify-end gap-3">
+      {(offset > 0 || (data.data?.length ?? 0) > size) && (
+        <div className="flex items-center justify-end gap-3">
           <Button
             variant="outline"
             disabled={!offset}
-            onClick={() => page(offset - 50)}
+            onClick={() => page(offset - size)}
           >
             {ui("上一页")}
           </Button>
+          <span>{offset / size + 1}</span>
           <Button
             variant="outline"
-            disabled={data.data?.length !== 50}
-            onClick={() => page(offset + 50)}
+            disabled={(data.data?.length ?? 0) <= size || offset >= 100000}
+            onClick={() => page(offset + size)}
           >
             {ui("下一页")}
           </Button>

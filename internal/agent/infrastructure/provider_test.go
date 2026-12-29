@@ -111,3 +111,26 @@ func TestProviderResponseDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestSummaryProfileAndSafeFailure(t *testing.T) {
+	for _, effort := range []string{"", "high"} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			data, _ := io.ReadAll(r.Body)
+			if r.URL.Path != "/v1/chat/completions" || !strings.Contains(string(data), `"max_tokens":2048`) || strings.Contains(string(data), "reasoning_effort") != (effort != "") || effort != "" && !strings.Contains(string(data), `"reasoning_effort":"high"`) {
+				t.Error("wrong summary profile")
+			}
+			http.Error(w, "secret response", 401)
+		}))
+		p := NewProvider(base64.StdEncoding.EncodeToString(make([]byte, 32)))
+		c := app.Settings{URL: server.URL + "/v1/chat/completions/", Output: 2048, SummaryEffort: effort, ChatEffort: "none"}
+		key, err := p.Seal(c.URL, "fixture-key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = p.Generate(t.Context(), c, key, "summary", nil, false, nil)
+		server.Close()
+		if app.TestDiagnostic(err) != app.ProviderHTTPError(401).Error() {
+			t.Fatal(err)
+		}
+	}
+}

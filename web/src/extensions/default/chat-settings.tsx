@@ -5,6 +5,7 @@ import { DeskText } from "@/components/desk-heading";
 import { FeatureHint } from "@/components/feature-hint";
 
 export type ChatSettingsProps = {
+  children?: React.ReactNode;
   value: Config;
   clear: boolean;
   update: (change: Partial<Config>) => void;

@@ -392,8 +392,10 @@ func confirmEmailContract() {}
 func setPasswordContract() {}
 
 // @Summary 查看个人安全记录
+// @Param offset query int false "偏移量" minimum(0) maximum(100000)
 // @Tags identity
 // @Produce json
+// @Param limit query int false "每页条数" minimum(1) maximum(50) default(50)
 // @Security SessionCookie
 // @Success 200 {object} common.BaseResponse{data=[]v1.SecurityEventResponse}
 // @Router /api/v1/users/me/security-events [get]
@@ -481,6 +483,7 @@ func securityOverviewContract() {}
 // @Param q query string false "用户名、用户 ID 或 IP"
 // @Param kind query string false "事件类型"
 // @Param offset query int false "偏移量"
+// @Param limit query int false "每页条数" minimum(1) maximum(50) default(50)
 // @Security SessionCookie
 // @Success 200 {object} common.BaseResponse{data=[]v1.SecurityEventResponse}
 // @Router /api/v1/admin/security/events [get]
@@ -492,6 +495,7 @@ func listSecurityEventsContract() {}
 // @Param q query string false "用户名、用户 ID 或 IP"
 // @Param kind query string false "事件类型"
 // @Param offset query int false "偏移量"
+// @Param limit query int false "每页条数" minimum(1) maximum(50) default(50)
 // @Security SessionCookie
 // @Success 200 {object} common.BaseResponse{data=[]v1.SecurityEventResponse}
 // @Router /api/v1/admin/security/restrictions [get]

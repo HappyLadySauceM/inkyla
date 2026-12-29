@@ -1,23 +1,34 @@
 package v1
 
 type AISettings struct {
-	Version      int64  `json:"Version"`
-	URL          string `json:"URL"`
-	SummaryModel string `json:"SummaryModel"`
-	ChatModel    string `json:"ChatModel"`
-	Prompt       string `json:"Prompt"`
-	Summary      bool   `json:"Summary"`
-	Chat         bool   `json:"Chat"`
-	Minute       int    `json:"Minute"`
-	Daily        int    `json:"Daily"`
-	Total        int    `json:"Total"`
-	Output       int    `json:"Output"`
+	Version       int64  `json:"Version"`
+	URL           string `json:"URL"`
+	SummaryInput  int    `json:"SummaryInput"`
+	SummaryOutput int    `json:"SummaryOutput"`
+	SummaryEffort string `json:"SummaryEffort"`
+	ChatInput     int    `json:"ChatInput"`
+	ChatOutput    int    `json:"ChatOutput"`
+	ChatEffort    string `json:"ChatEffort"`
+	SummaryModel  string `json:"SummaryModel"`
+	ChatModel     string `json:"ChatModel"`
+	Prompt        string `json:"Prompt"`
+	Summary       bool   `json:"Summary"`
+	Chat          bool   `json:"Chat"`
+	Minute        int    `json:"Minute"`
+	Daily         int    `json:"Daily"`
+	Total         int    `json:"Total"`
+	Output        int    `json:"Output"`
 }
 
 type AISettingsRequest struct {
 	AISettings
 	Key   string `json:"Key"`
 	Clear bool   `json:"Clear"`
+}
+
+type AITestRequest struct {
+	AISettingsRequest
+	Target string `json:"Target" enums:"summary,chat"`
 }
 
 type AISettingsResponse struct {

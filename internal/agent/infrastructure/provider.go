@@ -115,11 +115,22 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 		return usage, app.ErrProviderKey
 	}
 	payload := map[string]any{"messages": msg, "model": model, "max_tokens": c.Output, "stream": stream}
+	effort := c.SummaryEffort
+	if stream {
+		effort = c.ChatEffort
+	}
+	if effort != "" {
+		payload["reasoning_effort"] = effort
+	}
+	endpoint := strings.TrimRight(c.URL, "/")
+	if !strings.HasSuffix(endpoint, "/chat/completions") {
+		endpoint += "/chat/completions"
+	}
 	t := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 40 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
 	client := http.Client{Transport: t, Timeout: 85 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	request := func() (*http.Response, error) {
 		data, _ := json.Marshal(payload)
-		req, e := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(c.URL, "/")+"/chat/completions", bytes.NewReader(data))
+		req, e := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(data))
 		if e != nil {
 			return nil, app.Invalid
 		}
@@ -181,6 +192,9 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 			text = v.Choices[0].Message.Content
 		}
 		size += len(text)
+		if size == 0 && v.Choices[0].FinishReason == "length" {
+			return app.ErrProviderOutputLimit
+		}
 		if size > min(131072, c.Output*16) {
 			return app.ErrProviderOutputLimit
 		}

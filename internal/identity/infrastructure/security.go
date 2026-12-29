@@ -86,7 +86,10 @@ func (s *Store) Events(ctx context.Context, f app.EventFilter) ([]app.SecurityEv
 		q = q.Where("ip=? OR user_id=? OR user_id IN (?)", f.Query, f.Query, s.db.From(ctx, "users").Columns("CAST(id AS text)").Where("username=?", f.Query))
 	}
 	out := []app.SecurityEvent{}
-	e := q.Order("created DESC,id DESC").Offset(f.Offset).Limit(50).All(&out)
+	if f.Limit == 0 {
+		f.Limit = 50
+	}
+	e := q.Order("created DESC,id DESC").Offset(f.Offset).Limit(f.Limit).All(&out)
 	return out, e
 }
 func (s *Store) Overview(ctx context.Context) (map[string]int64, error) {

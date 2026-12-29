@@ -44,8 +44,14 @@ definitions:
     properties:
       Chat:
         type: boolean
+      ChatEffort:
+        type: string
+      ChatInput:
+        type: integer
       ChatModel:
         type: string
+      ChatOutput:
+        type: integer
       Clear:
         type: boolean
       Daily:
@@ -60,8 +66,14 @@ definitions:
         type: string
       Summary:
         type: boolean
+      SummaryEffort:
+        type: string
+      SummaryInput:
+        type: integer
       SummaryModel:
         type: string
+      SummaryOutput:
+        type: integer
       Total:
         type: integer
       URL:
@@ -73,8 +85,14 @@ definitions:
     properties:
       Chat:
         type: boolean
+      ChatEffort:
+        type: string
+      ChatInput:
+        type: integer
       ChatModel:
         type: string
+      ChatOutput:
+        type: integer
       Daily:
         type: integer
       HasKey:
@@ -89,7 +107,59 @@ definitions:
         type: boolean
       Summary:
         type: boolean
+      SummaryEffort:
+        type: string
+      SummaryInput:
+        type: integer
       SummaryModel:
+        type: string
+      SummaryOutput:
+        type: integer
+      Total:
+        type: integer
+      URL:
+        type: string
+      Version:
+        type: integer
+    type: object
+  v1.AITestRequest:
+    properties:
+      Chat:
+        type: boolean
+      ChatEffort:
+        type: string
+      ChatInput:
+        type: integer
+      ChatModel:
+        type: string
+      ChatOutput:
+        type: integer
+      Clear:
+        type: boolean
+      Daily:
+        type: integer
+      Key:
+        type: string
+      Minute:
+        type: integer
+      Output:
+        type: integer
+      Prompt:
+        type: string
+      Summary:
+        type: boolean
+      SummaryEffort:
+        type: string
+      SummaryInput:
+        type: integer
+      SummaryModel:
+        type: string
+      SummaryOutput:
+        type: integer
+      Target:
+        enum:
+        - summary
+        - chat
         type: string
       Total:
         type: integer
@@ -2221,7 +2291,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/v1.AISettingsRequest'
+          $ref: '#/definitions/v1.AITestRequest'
       responses:
         "200":
           description: OK
@@ -4149,6 +4219,13 @@ paths:
         in: query
         name: offset
         type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -4252,6 +4329,13 @@ paths:
       - description: 偏移量
         in: query
         name: offset
+        type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
         type: integer
       produces:
       - application/json
@@ -6666,6 +6750,20 @@ paths:
       - identity
   /api/v1/users/me/security-events:
     get:
+      parameters:
+      - description: 偏移量
+        in: query
+        maximum: 100000
+        minimum: 0
+        name: offset
+        type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:

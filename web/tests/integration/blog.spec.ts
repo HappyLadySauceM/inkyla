@@ -3389,3 +3389,35 @@ test("Free 站点激活后换包失败，保留绑定并可直接重试", async 
     .toBeNull();
   expect(posts).toHaveLength(2);
 });
+
+test("安全事件分页、筛选和同窗口查看博客", async ({ page: p }) => {
+  await login(p);
+  await p.route("**/api/v1/admin/security/events?*", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const offset = Number(params.get("offset"));
+    const limit = Number(params.get("limit"));
+    expect(limit).toBe(11);
+    const rows = Array.from({ length: 11 }, (_, i) => ({
+      ID: String(i),
+      Kind: "login",
+      Device: "设备-" + (100 + i),
+      Created: 1700000000 - i,
+      Level: "normal",
+    })).filter((item) => item.Device.includes(params.get("q") || ""));
+    await route.fulfill({
+      json: { code: 0, data: rows.slice(offset, offset + limit) },
+    });
+  });
+  await p.goto("/admin/security");
+  await p.getByRole("button", { name: "查看安全事件" }).click();
+  await expect(p.getByText(/^设备-/)).toHaveCount(10);
+  await p.getByRole("button", { name: "下一页" }).click();
+  await expect(p.getByText("设备-110")).toBeVisible();
+  await expect(p.getByText(/^设备-/)).toHaveCount(1);
+  await expect(p.getByRole("button", { name: "下一页" })).toBeDisabled();
+  await p.getByLabel("搜索安全事件").fill("101");
+  await expect(p.getByText("设备-101")).toBeVisible();
+  await expect(p.getByRole("button", { name: "上一页" })).toHaveCount(0);
+  await p.getByTitle("查看博客").click();
+  await expect(p).toHaveURL(/\/(zh-CN\/?)?$/);
+});

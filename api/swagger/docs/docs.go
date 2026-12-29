@@ -223,7 +223,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/v1.AISettingsRequest"
+                            "$ref": "#/definitions/v1.AITestRequest"
                         }
                     }
                 ],
@@ -3411,6 +3411,15 @@ const docTemplate = `{
                         "description": "偏移量",
                         "name": "offset",
                         "in": "query"
+                    },
+                    {
+                        "maximum": 50,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 50,
+                        "description": "每页条数",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3596,6 +3605,15 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "偏移量",
                         "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 50,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 50,
+                        "description": "每页条数",
+                        "name": "limit",
                         "in": "query"
                     }
                 ],
@@ -7651,6 +7669,25 @@ const docTemplate = `{
                     "identity"
                 ],
                 "summary": "查看个人安全记录",
+                "parameters": [
+                    {
+                        "maximum": 100000,
+                        "minimum": 0,
+                        "type": "integer",
+                        "description": "偏移量",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 50,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 50,
+                        "description": "每页条数",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -8016,8 +8053,17 @@ const docTemplate = `{
                 "Chat": {
                     "type": "boolean"
                 },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
                 "ChatModel": {
                     "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
                 },
                 "Clear": {
                     "type": "boolean"
@@ -8040,8 +8086,17 @@ const docTemplate = `{
                 "Summary": {
                     "type": "boolean"
                 },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
                 "SummaryModel": {
                     "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
                 },
                 "Total": {
                     "type": "integer"
@@ -8060,8 +8115,17 @@ const docTemplate = `{
                 "Chat": {
                     "type": "boolean"
                 },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
                 "ChatModel": {
                     "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
                 },
                 "Daily": {
                     "type": "integer"
@@ -8084,8 +8148,86 @@ const docTemplate = `{
                 "Summary": {
                     "type": "boolean"
                 },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
                 "SummaryModel": {
                     "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
+                },
+                "Total": {
+                    "type": "integer"
+                },
+                "URL": {
+                    "type": "string"
+                },
+                "Version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.AITestRequest": {
+            "type": "object",
+            "properties": {
+                "Chat": {
+                    "type": "boolean"
+                },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
+                "ChatModel": {
+                    "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
+                },
+                "Clear": {
+                    "type": "boolean"
+                },
+                "Daily": {
+                    "type": "integer"
+                },
+                "Key": {
+                    "type": "string"
+                },
+                "Minute": {
+                    "type": "integer"
+                },
+                "Output": {
+                    "type": "integer"
+                },
+                "Prompt": {
+                    "type": "string"
+                },
+                "Summary": {
+                    "type": "boolean"
+                },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
+                "SummaryModel": {
+                    "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
+                },
+                "Target": {
+                    "type": "string",
+                    "enum": [
+                        "summary",
+                        "chat"
+                    ]
                 },
                 "Total": {
                     "type": "integer"

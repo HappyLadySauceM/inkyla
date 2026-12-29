@@ -1683,6 +1683,7 @@ button.feature-row:focus-visible {
   font-size: 14px;
 }
 .agent-fields input:not([type="checkbox"]),
+.agent-fields select,
 .agent-fields textarea {
   width: 100%;
   min-width: 0;
@@ -1708,6 +1709,7 @@ button.feature-row:focus-visible {
   color: var(--primary);
   background: var(--muted);
 }
+.agent-fields select:disabled,
 .agent-fields input:disabled {
   opacity: 0.6;
 }
@@ -3750,7 +3752,7 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
   .settings-page .geo-fields > div { padding: 10px 12px; }
   .settings-page .agent-fields .panel { gap: 10px; padding: 15px; }
   @container (min-width: 1080px) {
-    #models .agent-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #models .agent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 }
 @media (min-width: 1000px) and (max-width: 1150px) and (max-height: 879px) {
