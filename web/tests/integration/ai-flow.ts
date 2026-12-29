@@ -364,8 +364,13 @@ export async function agentFlow(p: Page) {
   await p.getByLabel("摘要模型").fill("summary");
   await chatFlow.configure(p);
   await p.getByRole("switch", { name: "开启文章摘要" }).click();
-  await p.getByText("测试连接", { exact: true }).click();
-  await expect(p.getByText(/连接成功/)).toBeVisible();
+  const summary = p.locator("#models section").filter({ hasText: "摘要模型" });
+  await summary.getByLabel("思考模式").selectOption("on");
+  await summary.getByLabel("思考等级").selectOption("high");
+  await summary.getByLabel("最大输入 Token").fill("8192");
+  await summary.getByLabel("最大输出 Token").fill("2048");
+  await summary.getByText("测试摘要", { exact: true }).click();
+  await expect(summary.getByText(/连接成功/)).toBeVisible();
   await p.getByText("保存 AI 设置").click();
   await expect(p.getByText("已保存")).toBeVisible();
   expect(

@@ -267,6 +267,9 @@ func TestDisabledAnswerEndpoint(t *testing.T) {
 		func(s *ai.Settings) { s.Minute++ },
 		func(s *ai.Settings) { s.Daily++ },
 		func(s *ai.Settings) { s.Output++ },
+		func(s *ai.Settings) { s.ChatOutput = 2048 },
+		func(s *ai.Settings) { s.ChatInput = 4096 },
+		func(s *ai.Settings) { s.ChatEffort = "none" },
 	} {
 		v := view.Settings
 		change(&v)
@@ -276,6 +279,9 @@ func TestDisabledAnswerEndpoint(t *testing.T) {
 		if err := aiService.Test(ctx, ai.Input{Settings: v}); err != ai.ChatDisabled {
 			t.Fatal("tested chat settings without entitlement", err)
 		}
+	}
+	if err := aiService.Test(ctx, ai.Input{Settings: view.Settings, Target: "chat"}); err != ai.ChatDisabled {
+		t.Fatal("explicit chat test without entitlement", err)
 	}
 	if calls, err := aiService.Calls(ctx, 0, 0); err != nil || len(calls) != 0 {
 		t.Fatal("unavailable chat consumed quota", err)

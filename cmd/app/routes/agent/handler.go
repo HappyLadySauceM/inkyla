@@ -31,6 +31,8 @@ type Services struct {
 
 func fail(c *gin.Context, e error) {
 	switch {
+	case errors.Is(e, ai.ErrInputBudget):
+		common.Fail(c, common.NewBadRequest("输入超出预算，请提高最大输入 Token", nil))
 	case errors.Is(e, ai.Invalid), errors.Is(e, identity.ErrMCP):
 		common.Fail(c, common.NewBadRequest("请检查参数、模型地址和密钥配置", nil))
 	case errors.Is(e, ai.ChatDisabled):
@@ -88,12 +90,18 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 		}
 	})
 	admin.POST("/ai/test", func(c *gin.Context) {
-		var in v1.AISettingsRequest
+		var in v1.AITestRequest
 		if !common.DecodeJSON(c, &in) {
 			return
 		}
 		now := time.Now()
-		e := s.AI.Test(c.Request.Context(), modelInput(in))
+		input := modelInput(in.AISettingsRequest)
+		input.Target = in.Target
+		e := s.AI.Test(c.Request.Context(), input)
+		if detail := ai.TestDiagnostic(e); detail != "" {
+			common.Fail(c, common.NewUnavailable(detail, nil))
+			return
+		}
 		common.Result(c, fail, time.Since(now).Milliseconds(), e)
 	})
 	admin.POST("/ai/summary", func(c *gin.Context) {
@@ -251,7 +259,7 @@ func putAdminAiSettingsContract() {}
 // @Security SessionCookie
 // @Param X-CSRF-Token header string true "CSRF token"
 // @Accept json
-// @Param body body v1.AISettingsRequest true "请求参数"
+// @Param body body v1.AITestRequest true "请求参数"
 // @Success 200 {object} common.BaseResponse{data=int}
 // @Failure 403 {object} common.BaseResponse
 // @Router /api/v1/admin/ai/test [post]

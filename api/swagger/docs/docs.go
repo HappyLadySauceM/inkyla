@@ -223,7 +223,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/v1.AISettingsRequest"
+                            "$ref": "#/definitions/v1.AITestRequest"
                         }
                     }
                 ],
@@ -8053,8 +8053,17 @@ const docTemplate = `{
                 "Chat": {
                     "type": "boolean"
                 },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
                 "ChatModel": {
                     "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
                 },
                 "Clear": {
                     "type": "boolean"
@@ -8077,8 +8086,17 @@ const docTemplate = `{
                 "Summary": {
                     "type": "boolean"
                 },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
                 "SummaryModel": {
                     "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
                 },
                 "Total": {
                     "type": "integer"
@@ -8097,8 +8115,17 @@ const docTemplate = `{
                 "Chat": {
                     "type": "boolean"
                 },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
                 "ChatModel": {
                     "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
                 },
                 "Daily": {
                     "type": "integer"
@@ -8121,8 +8148,86 @@ const docTemplate = `{
                 "Summary": {
                     "type": "boolean"
                 },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
                 "SummaryModel": {
                     "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
+                },
+                "Total": {
+                    "type": "integer"
+                },
+                "URL": {
+                    "type": "string"
+                },
+                "Version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "v1.AITestRequest": {
+            "type": "object",
+            "properties": {
+                "Chat": {
+                    "type": "boolean"
+                },
+                "ChatEffort": {
+                    "type": "string"
+                },
+                "ChatInput": {
+                    "type": "integer"
+                },
+                "ChatModel": {
+                    "type": "string"
+                },
+                "ChatOutput": {
+                    "type": "integer"
+                },
+                "Clear": {
+                    "type": "boolean"
+                },
+                "Daily": {
+                    "type": "integer"
+                },
+                "Key": {
+                    "type": "string"
+                },
+                "Minute": {
+                    "type": "integer"
+                },
+                "Output": {
+                    "type": "integer"
+                },
+                "Prompt": {
+                    "type": "string"
+                },
+                "Summary": {
+                    "type": "boolean"
+                },
+                "SummaryEffort": {
+                    "type": "string"
+                },
+                "SummaryInput": {
+                    "type": "integer"
+                },
+                "SummaryModel": {
+                    "type": "string"
+                },
+                "SummaryOutput": {
+                    "type": "integer"
+                },
+                "Target": {
+                    "type": "string",
+                    "enum": [
+                        "summary",
+                        "chat"
+                    ]
                 },
                 "Total": {
                     "type": "integer"
