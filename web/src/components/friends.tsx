@@ -11,7 +11,8 @@ import type { Site, Friend } from "@/lib/api/types";
 import { Modal } from "./ui/modal";
 import { Button } from "./ui/button";
 import { file } from "./blog-home";
-import { ask, useAction, useData, LoadingRows } from "./desk-data";
+import { SafeLink } from "./providers";
+import { useListPage, ask, useAction, useData, LoadingRows } from "./desk-data";
 
 function FriendFields({
   item,
@@ -286,6 +287,10 @@ export function FriendAdmin() {
       (!category || category === (v.category || ui("未分组"))) &&
       (v.name + " " + v.url).toLowerCase().includes(q.trim().toLowerCase()),
   );
+  const { visible, pager } = useListPage(
+    list,
+    JSON.stringify([q, status, category]),
+  );
   return (
     <>
       <div className="row">
@@ -326,9 +331,9 @@ export function FriendAdmin() {
             ),
           )}
         </select>
-        <a href="/links" target="_blank" rel="noopener noreferrer">
+        <SafeLink href="/links">
           <DeskText>{ui("查看友链页 ↗")}</DeskText>
-        </a>
+        </SafeLink>
       </div>
       {query.error ? (
         message(query.error, ui)
@@ -338,7 +343,7 @@ export function FriendAdmin() {
         <p className="empty">{ui("暂无符合条件的友链")}</p>
       ) : (
         <ul className="management-list divide-y rounded-xl border bg-card">
-          {list.map((item) => {
+          {visible.map((item) => {
             const path = "/admin/links/" + item.id;
             const change = (status: Friend["status"]) =>
               run(() =>
@@ -432,6 +437,7 @@ export function FriendAdmin() {
           })}
         </ul>
       )}
+      {pager}
       <Modal
         open={editing !== undefined}
         title={editing ? ui("编辑友链") : ui("新增友链")}

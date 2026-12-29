@@ -187,11 +187,35 @@ export function ConfirmHost() {
     </Modal>
   );
 }
+export function useListPage<T>(items: T[], filter = "", size = 10) {
+  const [position, setPosition] = useState({ filter, page: 0 });
+  const page =
+    position.filter === filter
+      ? Math.min(position.page, Math.max(0, Math.ceil(items.length / size) - 1))
+      : 0;
+  if (position.filter !== filter || position.page !== page)
+    setPosition({ filter, page });
+  return {
+    visible: items.slice(page * size, (page + 1) * size),
+    pager:
+      items.length > size ? (
+        <Pager
+          page={page}
+          total={items.length}
+          size={size}
+          go={(next) => setPosition({ filter, page: next })}
+        />
+      ) : null,
+  };
+}
+
 export function Pager({
+  size = 10,
   page,
   total,
   go,
 }: {
+  size?: number;
   page: number;
   total: number | undefined;
   go: (n: number) => void;
@@ -206,11 +230,15 @@ export function Pager({
           {ui("共")} {total} {ui("条记录")}
         </DeskText>
       </small>
-      <button disabled={!page} onClick={() => go(page - 1)}>
+      <button type="button" disabled={!page} onClick={() => go(page - 1)}>
         <DeskText>{ui("上一页")}</DeskText>
       </button>
-      {page + 1} / {Math.max(1, Math.ceil(total / 10))}
-      <button disabled={(page + 1) * 10 >= total} onClick={() => go(page + 1)}>
+      {page + 1} / {Math.max(1, Math.ceil(total / size))}
+      <button
+        type="button"
+        disabled={(page + 1) * size >= total}
+        onClick={() => go(page + 1)}
+      >
         <DeskText>{ui("下一页")}</DeskText>
       </button>
     </div>

@@ -4149,6 +4149,13 @@ paths:
         in: query
         name: offset
         type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -4252,6 +4259,13 @@ paths:
       - description: 偏移量
         in: query
         name: offset
+        type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
         type: integer
       produces:
       - application/json
@@ -6666,6 +6680,20 @@ paths:
       - identity
   /api/v1/users/me/security-events:
     get:
+      parameters:
+      - description: 偏移量
+        in: query
+        maximum: 100000
+        minimum: 0
+        name: offset
+        type: integer
+      - default: 50
+        description: 每页条数
+        in: query
+        maximum: 50
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:

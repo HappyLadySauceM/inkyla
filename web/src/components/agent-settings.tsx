@@ -10,7 +10,7 @@ import { useState, useRef, useEffect } from "react";
 import { Sparkles, Copy, PlugZap, KeyRound, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
-import { useData, useAction, ask } from "./desk-data";
+import { useListPage, useData, useAction, ask } from "./desk-data";
 
 type Mark = { mark: (dirty: boolean) => void };
 export type Config = {
@@ -261,6 +261,7 @@ function Access({ mark }: Mark) {
     [token, show] = useState("");
   const previousExpiry = useRef<number | undefined>(undefined);
   const data = info.data;
+  const { visible, pager } = useListPage(data?.tokens ?? []);
   if (!data)
     return (
       <p role="status">
@@ -485,7 +486,7 @@ function Access({ mark }: Mark) {
             {!data.tokens.length && (
               <p>{ui("暂无令牌。建议为每个客户端单独授权。")}</p>
             )}
-            {data.tokens.map((g) => (
+            {visible.map((g) => (
               <div className="agent-item" key={g.ID}>
                 <strong>
                   <DeskText>{g.Name}</DeskText>
@@ -537,6 +538,7 @@ function Access({ mark }: Mark) {
                 </div>
               </div>
             ))}
+            {pager}
           </section>
         )}
       </fieldset>

@@ -11,6 +11,7 @@ import { localPath, type Languages } from "@/lib/i18n/reading";
 import { TranslationControls, TranslationSuggestion } from "@site/translation";
 import { FeatureHint } from "./feature-hint";
 import { LoadingRows, useAction, useData } from "./desk-data";
+import { SafeLink } from "./providers";
 import { Markdown } from "./page-renderers";
 import { Button } from "./ui/button";
 
@@ -399,13 +400,11 @@ function TranslationEditor({
               : t.unpublished}
         </span>
         {!label && v.published_revision > 0 && (
-          <a
-            target="_blank"
-            rel="noreferrer"
+          <SafeLink
             href={localPath(locale, slug === "_links" ? "/links" : url)}
           >
             {t.view} ↗
-          </a>
+          </SafeLink>
         )}
       </div>
       {changed && <p role="status">{t.changed}</p>}

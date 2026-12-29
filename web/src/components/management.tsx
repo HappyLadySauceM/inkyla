@@ -23,6 +23,7 @@ import {
   useAction,
   useTerms,
   useStats,
+  useListPage,
 } from "./desk-data";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
 import { colorFor } from "@/lib/headings";
@@ -840,6 +841,11 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
         ? count(b) - count(a)
         : a.name.localeCompare(b.name, "zh"),
     );
+  const { visible, pager } = useListPage(
+    rows ?? [],
+    JSON.stringify([kind, query, sort]),
+    12,
+  );
   return (
     <>
       <div className="row">
@@ -874,7 +880,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
         </small>
       </div>
       <div className="term-cards">
-        {rows?.map((t) => (
+        {visible.map((t) => (
           <button
             className="term-tile"
             key={t.slug}
@@ -904,6 +910,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
           </button>
         ))}
       </div>
+      {pager}
       {!rows?.length && (
         <div className="empty">
           {data.error ? (

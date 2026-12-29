@@ -355,7 +355,7 @@ export function Admin({
               <DeskTitle title={title ?? labels.blogAdmin} />
               <span className="grow" />
               <Commands show={show} nav={nav} />
-              <Link href="/" target="_blank" title={labels.viewBlog}>
+              <Link href="/" title={labels.viewBlog}>
                 <ArrowUpRight size={18} />
               </Link>
               <label className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2">

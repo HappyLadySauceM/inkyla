@@ -54,7 +54,7 @@ type SecurityEvent struct {
 type EventFilter struct {
 	User, IP, Query, Kind string
 	Active                bool
-	Offset                int
+	Offset, Limit         int
 }
 type SecurityStore interface {
 	LoadSetting(context.Context, string, any) (int64, error)
@@ -160,7 +160,7 @@ func (s *Service) Track(ctx context.Context, src Source, v SecurityEvent) error 
 	return nil
 }
 func (s *Service) Events(ctx context.Context, f EventFilter, self bool) ([]SecurityEvent, error) {
-	if f.Offset < 0 || f.Offset > 100000 || len(f.Query) > 256 {
+	if f.Limit < 0 || f.Limit > 50 || f.Offset < 0 || f.Offset > 100000 || len(f.Query) > 256 {
 		return nil, ErrConflict
 	}
 	rows, e := s.deps.Security.Events(ctx, f)

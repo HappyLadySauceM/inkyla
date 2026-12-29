@@ -39,6 +39,7 @@ import {
   useAction,
   ask,
   LoadingRows,
+  useListPage,
 } from "./desk-data";
 import { Button } from "./ui/button";
 import { PageContent } from "./page-content";
@@ -182,6 +183,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
   const pages = query.data
     ?.filter((p) => p.id !== linksPageID)
     .filter((p) => matches(p.title + " " + p.slug));
+  const { visible, pager } = useListPage(pages ?? [], q);
   return (
     <>
       <div className="row">
@@ -285,9 +287,9 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                       </Link>
                     </>
                   )}
-                  <a href={url} target="_blank" rel="noopener">
+                  <Link href={url}>
                     <DeskText>{ui("访问")}</DeskText> ↗
-                  </a>
+                  </Link>
                 </div>
               </div>
             ))}
@@ -309,7 +311,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
         </div>
       ) : (
         <div className="panel divide-y">
-          {pages.map((p) => (
+          {visible.map((p) => (
             <div className="flex flex-wrap items-center gap-4 py-4" key={p.id}>
               <span className="rounded-xl bg-primary/10 p-3 text-primary">
                 <FileCode2 size={20} />
@@ -349,10 +351,10 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
               </span>
               <div className="flex flex-wrap items-center gap-4 text-sm text-primary">
                 {p.published_revision === p.revision && (
-                  <a href={"/pages/" + p.slug} target="_blank" rel="noopener">
+                  <Link href={"/pages/" + p.slug}>
                     <DeskText>{ui("访问")}</DeskText>{" "}
                     <ArrowUpRight className="inline" size={14} />
-                  </a>
+                  </Link>
                 )}
                 {p.format !== "hero-link" && (
                   <Link
@@ -374,6 +376,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
           ))}
         </div>
       )}
+      {pager}
     </>
   );
 }
