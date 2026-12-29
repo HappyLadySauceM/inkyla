@@ -15,6 +15,7 @@ var _ common.BaseResponse
 // @Security SessionCookie
 // @Param offset query int false "Offset" minimum(0)
 // @Param limit query int false "Limit" minimum(1) maximum(100) default(50)
+// @Param article_id query string false "仅返回指定文章的当前发布版或最新草稿引用的附件"
 // @Param q query string false "Name search"
 // @Param kind query string false "Kind" Enums(image,document,archive,other)
 // @Param visibility query string false "Visibility" Enums(public,private)

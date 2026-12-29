@@ -27,6 +27,7 @@ type AssetView struct {
 	Size, Generation                                                  int64
 }
 type Query struct {
+	ArticleID                                         string
 	IDs                                               []string
 	ActorID, OrganizationID, Search, Kind, Visibility string
 	Offset, Limit                                     int
@@ -95,6 +96,7 @@ type Repository interface {
 	Stage(context.Context, Upload, ObjectInfo) error
 	Finish(context.Context, Upload, domain.Asset, int64) error
 	Abandon(context.Context, Upload, time.Time) error
+	ArticleCounts(context.Context, Query, []string) (map[string]int64, error)
 	ReferenceCount(context.Context, string, bool) (int64, error)
 	References(context.Context, string) ([]ReferenceView, error)
 	ReplaceReferences(context.Context, string, string, string, string, []string, bool) error

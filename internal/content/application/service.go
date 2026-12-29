@@ -183,10 +183,8 @@ func (s *Service) Revise(ctx context.Context, in ArticleCommand) (ArticleView, e
 		if err = tx.Articles.Save(ctx, a, old); err != nil {
 			return err
 		}
-		if old.Autosave {
-			if err = clearRevisionMedia(ctx, tx, in.OrganizationID, in.ActorID, in.ID, old.Revision); err != nil {
-				return err
-			}
+		if err = clearRevisionMedia(ctx, tx, in.OrganizationID, in.ActorID, in.ID, old.Revision); err != nil {
+			return err
 		}
 		if err = addSources(ctx, tx, in.OrganizationID, in.ActorID, in.ID, "draft", in.SourceGroups); err != nil {
 			return err

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/HappyLadySauceM/inkyla/internal/content/contracts"
+	"github.com/HappyLadySauceM/inkyla/internal/content/domain"
 )
 
 // ReadReference describes a consumer only when the caller may read its current state.
@@ -27,6 +28,9 @@ func ReadReference(ctx context.Context, tx Transaction, in contracts.ReferenceRe
 	}
 	if in.Kind != "article" {
 		return contracts.ReferenceInfo{}, nil
+	}
+	if !domain.ValidArticleID(in.ID) {
+		return contracts.ReferenceInfo{}, ErrInvalid
 	}
 	a, err := tx.Articles.Inspect(ctx, in.OrganizationID, in.ID)
 	if errors.Is(err, ErrNotFound) {

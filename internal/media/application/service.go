@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	content "github.com/HappyLadySauceM/inkyla/internal/content/contracts"
 	media "github.com/HappyLadySauceM/inkyla/internal/media/contracts"
 	"github.com/HappyLadySauceM/inkyla/internal/media/domain"
 	org "github.com/HappyLadySauceM/inkyla/internal/organization/contracts"
@@ -81,6 +82,18 @@ func (s *Service) List(ctx context.Context, q Query) (rows []AssetView, err erro
 
 	rows = []AssetView{}
 	err = s.readable(ctx, q, func(tx Transaction, q Query, role string) error {
+		if q.ArticleID != "" {
+			if role != "owner" || tx.Content == nil {
+				return ErrForbidden
+			}
+			info, err := tx.Content.ReadReference(ctx, content.ReferenceRequest{OrganizationID: q.OrganizationID, ActorID: q.ActorID, Kind: "article", ID: q.ArticleID})
+			if err != nil {
+				return err
+			}
+			if !info.Readable {
+				return ErrNotFound
+			}
+		}
 		items, e := tx.Store.List(ctx, q)
 		if e != nil {
 			return e

@@ -187,6 +187,7 @@ type Repository interface {
 	Delete(context.Context, string, string, int64) error
 	CountArticles(context.Context, ArticleQuery) (int64, error)
 	List(context.Context, ArticleQuery) ([]ArticleView, error)
+	ExpireRevisions(context.Context, time.Time) error
 	DeleteRevisions(context.Context, string, string, []int64) error
 	Revisions(context.Context, ArticleQuery) ([]ArticleView, error)
 	SaveSite(context.Context, Site) error

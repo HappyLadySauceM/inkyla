@@ -174,6 +174,13 @@ func (s *Store) Save(ctx context.Context, a domain.Article, previous domain.Arti
 	if result.Affected != 1 {
 		return application.ErrConflict
 	}
+	if revision || r.PublishedRevision != previous.PublishedRevision {
+		if err := s.db.From(ctx, "content_revisions").
+			Where("article_id=? AND revision IN ? AND revision NOT IN ?", r.ID, []int64{previous.Revision, previous.PublishedRevision}, []int64{r.Revision, r.PublishedRevision}).
+			Set(map[string]any{"retired_at": time.Now().UTC()}).Err; err != nil {
+			return translate(err)
+		}
+	}
 	if r.PublishedRevision != previous.PublishedRevision && r.PublishedRevision > 0 {
 		if err := s.syncUses(ctx, r.OrganizationID, r.ID, r.Category, r.Tags); err != nil {
 			return err
@@ -447,6 +454,14 @@ func (s *Store) SaveSite(ctx context.Context, in application.Site) error {
 		return application.ErrConflict
 	}
 	return nil
+}
+
+func (s *Store) ExpireRevisions(ctx context.Context, cutoff time.Time) error {
+	return s.db.Exec(ctx, `DELETE FROM content_revisions WHERE (article_id,revision) IN (
+		SELECT r.article_id,r.revision FROM content_revisions r
+		JOIN content_articles a ON a.id=r.article_id
+		WHERE r.retired_at <= ? AND r.revision NOT IN (a.revision,a.published_revision)
+		ORDER BY r.retired_at LIMIT 500)`, cutoff)
 }
 
 func (s *Store) DeleteRevisions(ctx context.Context, org, id string, revisions []int64) error {

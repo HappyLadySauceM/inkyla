@@ -1,4 +1,4 @@
-h1:h2G56O51uRrpc4nhUpDAz4sGE5aaxjeclLSO69uebKw=
+h1:Eim36giemCNX4uZQUnQIF4X/ekqR3zry9TFjoEf1PFg=
 001_foundation.sql h1:/jgCh4zPoO/mfT1fm4HBbWXCi6F96wjUNhGr1ujw1uk=
 002_content.sql h1:m0hN3awBbZIhTdMDpwAHpjUxHHBQ6Jud82t4k3odlp4=
 003_primary_identity.sql h1:KzDlr3XHEC4AmPxc0IunwVXxqTAnUVsQOMxcTovvxF0=
@@ -55,3 +55,4 @@ h1:h2G56O51uRrpc4nhUpDAz4sGE5aaxjeclLSO69uebKw=
 054_publications.sql h1:JE+BBua3rBPRjKmiavf05hNKXTxXeEcy67rEebBDtFk=
 055_jobs.sql h1:p8hxTUp1Ht5aE+/Bklhalnv4YaPjWt5MAxTWdgEFG40=
 056_labels.sql h1:BLIxlSTyjdm2FPzaBwgnQHOBaCp5VsbXdM1lpnN56hA=
+057_revision_retention.sql h1:HAULJxkUNTyFQ+Lc+lbGa9wE9SOudOZnjVm8y2itVEE=

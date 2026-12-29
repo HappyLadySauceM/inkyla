@@ -166,9 +166,46 @@ func TestMediaReferencesCASRollbackAndBytes(t *testing.T) {
 					t.Fatal("public reference became private", e)
 				}
 				refs, e := service.References(f.ctx, owner, org, a.ID)
-				if e != nil || len(refs) < 2 {
-					t.Fatal("missing history/published references", refs, e)
+				if e != nil || len(refs) != 1 || !refs[0].Public {
+					t.Fatal("expected one article reference", refs, e)
 				}
+				counts, e := service.ArticleCounts(f.ctx, owner, org, []string{article.ID})
+				if e != nil || counts[article.ID] != 1 {
+					t.Fatal("article count", counts, e)
+				}
+				files, e := service.List(f.ctx, media.Query{ActorID: owner, OrganizationID: org, ArticleID: article.ID})
+				if e != nil || len(files) != 1 || files[0].ID != a.ID {
+					t.Fatal("article filter", files, e)
+				}
+				for rev := int64(1); rev <= 2; rev++ {
+					_, e = articles.Revise(f.ctx, content.ArticleCommand{ActorID: owner, OrganizationID: org, ID: article.ID, ExpectedRevision: rev, Title: "With file", Slug: "with-file", Body: "removed", Visibility: "organization"})
+					if e != nil {
+						t.Fatal(e)
+					}
+				}
+				if refs, e = service.References(f.ctx, owner, org, a.ID); e != nil || len(refs) != 1 || !refs[0].Public {
+					t.Fatal("published reference lost", refs, e)
+				}
+				store := contentinfra.NewStore(f.db)
+				checkHistory := func(cutoff time.Time, want int) {
+					t.Helper()
+					if err := store.ExpireRevisions(f.ctx, cutoff); err != nil {
+						t.Fatal(err)
+					}
+					rows, err := store.Revisions(f.ctx, content.ArticleQuery{OrganizationID: org, ID: article.ID, Limit: 10})
+					if err != nil || len(rows) != want {
+						t.Fatal("unexpected retained revisions", len(rows), err)
+					}
+				}
+				checkHistory(time.Now().UTC().Add(-time.Hour), 3)
+				checkHistory(time.Now().UTC().Add(time.Hour), 2)
+				if e = articles.Publish(f.ctx, content.PublishCommand{ActorID: owner, OrganizationID: org, ID: article.ID, ExpectedRevision: 3}); e != nil {
+					t.Fatal(e)
+				}
+				if refs, e = service.References(f.ctx, owner, org, a.ID); e != nil || len(refs) != 0 {
+					t.Fatal("obsolete reference retained", refs, e)
+				}
+				checkHistory(time.Now().UTC().Add(time.Hour), 1)
 				other := upload("free")
 				badContent := content.New(failedContentWork{assembly.NewContentWork(f.db)}, contentinfra.NewStore(f.db))
 				if _, e = badContent.Create(f.ctx, content.ArticleCommand{ActorID: owner, OrganizationID: org, Title: "Rollback", Slug: "rollback", Body: "[free](asset:" + other.ID + ")", Visibility: "organization"}); e == nil {
