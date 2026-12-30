@@ -565,11 +565,21 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
   );
   await p.goto("/admin/posts?category=notes");
   await expect(p.getByLabel("分类", { exact: true })).toHaveValue("notes");
+  const references = Promise.withResolvers<void>();
+  await p.route(
+    "**/admin/articles?*category=notes*",
+    async (route) => {
+      await references.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await p.goto("/admin/categories");
   await p.locator(".term-tile").filter({ hasText: "随笔" }).click();
   const category = p.getByPlaceholder("分类名称");
   await expect(p.locator(".config-sheet")).toBeFocused();
   await category.fill("待保存分类");
+  references.resolve();
   const reference = p.getByRole("link", { name: /引用跳转测试/ });
   await reference.click();
   await p

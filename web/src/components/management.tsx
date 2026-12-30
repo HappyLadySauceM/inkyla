@@ -384,10 +384,11 @@ function ConfigSheet({
   const ui = useAdminText();
 
   const body = useRef<HTMLDivElement>(null);
-  const initial = useRef("");
+  const initial = useRef<string | null>(null);
   const guard = useGuard();
   useEffect(() => {
-    if (open) return () => guard.setDirty(false, "config-sheet");
+    if (!open) initial.current = null;
+    else return () => guard.setDirty(false, "config-sheet");
   }, [open, guard]);
   const motion = useDeskMotion();
   const values = useCallback(() => {
@@ -397,7 +398,9 @@ function ConfigSheet({
   const bindBody = useCallback(
     (node: HTMLDivElement | null) => {
       body.current = node;
-      if (node) initial.current = values();
+      // A lazy dictionary in the reference list can suspend and reattach this ref.
+      // 引用列表按需加载词典时可能重新挂载引用，不能把输入中的表单当成初值。
+      if (node) initial.current ??= values();
     },
     [values],
   );
