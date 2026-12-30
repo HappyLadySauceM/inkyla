@@ -1,4 +1,5 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useEditorText } from "@/lib/i18n/controls";
 
 import { DeskText } from "@/components/desk-heading";
@@ -397,6 +398,7 @@ function Editor({
 
   const router = useRouter(),
     guard = useGuard();
+  const ready = useHydrated();
   const [saved, save] = useState(initial);
   const builtin = saved?.id === linksPageID;
   const [v, set] = useState<PageInput>(() =>
@@ -461,7 +463,7 @@ function Editor({
     return () => guard.setDirty(false);
   }, [guard, dirty]);
   function change(p: Partial<PageInput>) {
-    set({ ...v, ...p });
+    set((current) => ({ ...current, ...p }));
   }
   function submit() {
     if (!form.current?.reportValidity() || busy || !dirty || locked) return;
@@ -642,7 +644,7 @@ function Editor({
           submit();
         }}
       >
-        <fieldset className="fields page-properties" disabled={busy}>
+        <fieldset className="fields page-properties" disabled={!ready || busy}>
           <label>
             <DeskText>{ui("pageTitle")}</DeskText>
             <input

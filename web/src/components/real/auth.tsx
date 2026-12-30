@@ -1,15 +1,11 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useAuthLanguage, authError } from "./auth-language";
 import type { AuthKey } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/locale";
 import { LoginWays, type Options } from "../access";
 import { useData } from "../desk-data";
-import {
-  useState,
-  useEffect,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import {
   afterLogin,
   authPath,
@@ -24,16 +20,6 @@ import { Brand } from "../brand";
 import { ThemeToggle } from "../theme-toggle";
 import type { Site, User } from "@/lib/api/types";
 
-// Controlled credentials must not accept input before React attaches its handlers.
-// 受控凭据字段在 React 接管后再接受输入，避免水合时丢失已输入内容。
-const subscribe = () => () => {};
-function useReady() {
-  return useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-}
 export function Login({
   destination = "/admin",
   initial,
@@ -43,7 +29,7 @@ export function Login({
   initial: Locale;
   register?: boolean;
 }) {
-  const ready = useReady();
+  const ready = useHydrated();
   const { t, menu, locale } = useAuthLanguage(
     initial,
     register ? "register" : "login",
@@ -310,7 +296,7 @@ export function ForcePasswordChange({
   initial: Locale;
   destination?: string;
 }) {
-  const ready = useReady();
+  const ready = useHydrated();
   const { t, menu, locale } = useAuthLanguage(initial, "change");
   const [current, setCurrent] = useState(""),
     [next, setNext] = useState(""),

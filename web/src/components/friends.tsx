@@ -1,4 +1,5 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { useDeskMotion } from "./desk-motion";
@@ -133,6 +134,7 @@ export function FriendPage({
     [busy, wait] = useState(false),
     [error, set] = useState(""),
     [notice, notify] = useState("");
+  const ready = useHydrated();
   const groups = new Map<string, Friend[]>();
   for (const friend of friends) {
     const key = friend.category || ui("friends");
@@ -175,6 +177,7 @@ export function FriendPage({
             {ui("copySiteDetails")}
           </Button>
           <Button
+            disabled={!ready}
             onClick={() => {
               show(true);
               set("");
