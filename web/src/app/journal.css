@@ -73,9 +73,6 @@
   letter-spacing: -0.6px;
 }
 .wordmark svg {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 10px;
   width: 34px;
   height: 34px;
 }
@@ -1426,7 +1423,8 @@
   pointer-events: auto;
 }
 .home-stage:not([data-docked]) .with-hero > header .wordmark svg {
-  display: none;
+  color: white;
+  filter: drop-shadow(0 1px 2px #14375799);
 }
 .home-stage:not([data-docked]) .with-hero > header .site-menu {
   margin-left: auto;

@@ -1202,7 +1202,7 @@ function SitePreview({
                 alt={ui("浏览器标签页图标")}
               />
             ) : (
-              <CoreMark size={16} style={brand} />
+              <CoreMark size={16} />
             )}
             <span className="truncate">{title}</span>
             <X size={13} className="ml-auto" />
@@ -1216,7 +1216,7 @@ function SitePreview({
                 alt={ui("页头 Logo")}
               />
             ) : (
-              <CoreMark style={brand} />
+              <CoreMark />
             )}
             {site.title}
           </div>

@@ -147,9 +147,10 @@ body:has(.desk) :is(
 }
 .core-mark {
   flex: none;
-  border-radius: 28%;
-  background: linear-gradient(135deg, #12b9a3, #04665f);
-  color: white;
+  color: #103632;
+}
+.dark .core-mark {
+  color: #f8f5ea;
 }
 .sidebar .desk-brand {
   font-weight: 700;
@@ -183,10 +184,6 @@ body:has(.desk) :is(
   flex: 1;
   height: 1px;
   background: var(--border);
-}
-.sidebar .core-mark {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 .desk-body > header > :is(button, a) {
   flex-shrink: 0;
