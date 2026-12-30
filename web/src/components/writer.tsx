@@ -23,7 +23,7 @@ import {
 import { Popover } from "radix-ui";
 import { MediaImage } from "@/components/media-image";
 import { UploadWindow } from "./real/upload-window";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
@@ -986,21 +986,23 @@ function PropertySheet({
             <div className="property-lines">
               {close && <b>{value.title}</b>}
               {article && (
-                <div className="grid gap-2 min-w-0">
-                  <PostTranslation
-                    posts={[article]}
-                    detail
-                    disabled={busy || manualDirty}
-                  />
-                  {Boolean(article.published_revision) &&
-                    article.source_locale && (
-                      <ManualArticleTranslation
-                        article={article}
-                        dirty={manualDirty}
-                        mark={setManualDirty}
-                      />
-                    )}
-                </div>
+                <Suspense fallback={null}>
+                  <div className="grid gap-2 min-w-0">
+                    <PostTranslation
+                      posts={[article]}
+                      detail
+                      disabled={busy || manualDirty}
+                    />
+                    {Boolean(article.published_revision) &&
+                      article.source_locale && (
+                        <ManualArticleTranslation
+                          article={article}
+                          dirty={manualDirty}
+                          mark={setManualDirty}
+                        />
+                      )}
+                  </div>
+                </Suspense>
               )}
               <label>
                 <span>
@@ -1109,14 +1111,16 @@ function PropertySheet({
                 />
                 <small>{value.summary.length}/500</small>
               </label>
-              <Summary
-                locale={initial?.source_locale}
-                title={value.title}
-                body={value.body}
-                current={value.summary}
-                apply={(summary) => change({ summary })}
-              />
-              <ArticleSearch value={value} change={change} />
+              <Suspense fallback={null}>
+                <Summary
+                  locale={initial?.source_locale}
+                  title={value.title}
+                  body={value.body}
+                  current={value.summary}
+                  apply={(summary) => change({ summary })}
+                />
+                <ArticleSearch value={value} change={change} />
+              </Suspense>
               <div className="extras">
                 <label>
                   <DeskText>{ui("permalink2")}</DeskText>

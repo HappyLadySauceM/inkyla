@@ -87,9 +87,7 @@ export function Providers({ children }: { children: ReactNode }) {
             },
             canLeave: () => !dirty.current,
             confirmLeave: async () => {
-              const ok = await ask(
-                "有未保存的修改，确定离开并放弃这些修改吗？",
-              );
+              const ok = await ask(ui("discardUnsavedChangesAndLeave"));
               if (ok) dirty.current = false;
               return ok;
             },

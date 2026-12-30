@@ -4,7 +4,12 @@ import type { AuthKey } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/locale";
 import { LoginWays, type Options } from "../access";
 import { useData } from "../desk-data";
-import { useState, useEffect, type FormEvent } from "react";
+import {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import {
   afterLogin,
   authPath,
@@ -19,6 +24,16 @@ import { Brand } from "../brand";
 import { ThemeToggle } from "../theme-toggle";
 import type { Site, User } from "@/lib/api/types";
 
+// Controlled credentials must not accept input before React attaches its handlers.
+// 受控凭据字段在 React 接管后再接受输入，避免水合时丢失已输入内容。
+const subscribe = () => () => {};
+function useReady() {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+}
 export function Login({
   destination = "/admin",
   initial,
@@ -28,6 +43,7 @@ export function Login({
   initial: Locale;
   register?: boolean;
 }) {
+  const ready = useReady();
   const { t, menu, locale } = useAuthLanguage(
     initial,
     register ? "register" : "login",
@@ -170,6 +186,7 @@ export function Login({
               <label className="block">
                 {t("username")}
                 <input
+                  disabled={!ready}
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
                   autoComplete="username"
@@ -186,6 +203,7 @@ export function Login({
             <label className="block">
               {register ? t("email") : t("identifier")}
               <input
+                disabled={!ready}
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={register ? "email" : "text"}
                 required
@@ -198,6 +216,7 @@ export function Login({
             <label className="block">
               {t("password")}
               <input
+                disabled={!ready}
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={visible ? "text" : "password"}
                 required
@@ -212,6 +231,7 @@ export function Login({
               <label className="block">
                 {t("confirm")}
                 <input
+                  disabled={!ready}
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
                   type={visible ? "text" : "password"}
@@ -239,7 +259,7 @@ export function Login({
             )}
             <Button
               className="min-h-11 w-full whitespace-normal"
-              disabled={pending || retry > 0}
+              disabled={!ready || pending || retry > 0}
             >
               {retry > 0
                 ? t("retry", { seconds: t.format.number(retry) })
@@ -290,6 +310,7 @@ export function ForcePasswordChange({
   initial: Locale;
   destination?: string;
 }) {
+  const ready = useReady();
   const { t, menu, locale } = useAuthLanguage(initial, "change");
   const [current, setCurrent] = useState(""),
     [next, setNext] = useState(""),
@@ -362,6 +383,7 @@ export function ForcePasswordChange({
             <label className="block">
               {t("current")}
               <input
+                disabled={!ready}
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
                 required
@@ -373,6 +395,7 @@ export function ForcePasswordChange({
             <label className="block">
               {t("newPassword")}
               <input
+                disabled={!ready}
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
                 required
@@ -386,6 +409,7 @@ export function ForcePasswordChange({
             <label className="block">
               {t("confirmNew")}
               <input
+                disabled={!ready}
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
                 required
@@ -401,7 +425,7 @@ export function ForcePasswordChange({
             )}
             <Button
               className="min-h-11 w-full whitespace-normal"
-              disabled={pending}
+              disabled={!ready || pending}
             >
               {pending ? t("saving") : t("save")}
             </Button>

@@ -68,7 +68,7 @@ import { OpenLicense } from "./feature-hint";
 import { LanguageSettings } from "./language-settings";
 import { AgentSettings } from "./agent-settings";
 import { isLocale, locales, localeNames, type Locale } from "@/lib/i18n/locale";
-import { auth } from "@/lib/i18n/catalogs";
+import { useAuthText, usePageLanguage } from "@/lib/i18n/initial";
 import { navigation as navigationCatalog } from "@/lib/i18n/catalogs";
 import { Languages } from "lucide-react";
 const Writer = dynamic(() => import("./writer").then((m) => m.Writer), {
@@ -216,6 +216,7 @@ export function Admin({
   initialLocale: Locale;
 }) {
   const [locale, setLocale] = useState(initialLocale);
+  usePageLanguage(locale);
   useEffect(() => {
     const root = document.documentElement,
       previous = root.lang;
@@ -234,7 +235,7 @@ export function Admin({
     settings: labels.system,
   };
   const nav = menu(locale, labels);
-  const authLabel = auth.useText(locale)("language");
+  const authLabel = useAuthText(locale)("language");
   const [folded, fold] = useState(
       Boolean(id) && section !== "ai" && section !== "calls",
     ),

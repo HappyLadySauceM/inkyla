@@ -46,7 +46,15 @@ export function catalog<M extends Messages, L extends Locale = Locale>(
     }
     return request;
   }
-  function useText(locale: L) {
+  const seeded = new WeakMap<M, Translator>();
+  function useText(locale: L, seed?: M) {
+    if (seed) {
+      const existing = seeded.get(seed);
+      if (existing) return existing;
+      const translator = prepare(locale, seed);
+      seeded.set(seed, translator);
+      return translator;
+    }
     // React replays suspended renders by call order. Always consume the same promise.
     // React 按调用顺序重放挂起的渲染，命中缓存时也必须读取同一 Promise。
     return use(get(locale));

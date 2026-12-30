@@ -1,5 +1,6 @@
 "use client";
 
+import { useInitial } from "@/lib/i18n/initial";
 import { api } from "@/lib/api/client";
 import { navigation as navigationCatalog } from "@/lib/i18n/catalogs";
 import { tip } from "./ui/tips";
@@ -18,7 +19,7 @@ export function ReadingLanguage({
   label: string;
   signedIn: boolean;
 }) {
-  const t = navigationCatalog.useText(locale);
+  const t = navigationCatalog.useText(locale, useInitial(locale)?.navigation);
   return (
     <label
       className="relative grid size-9 shrink-0 place-items-center rounded-full focus-within:ring-2"

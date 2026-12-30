@@ -14,16 +14,36 @@ export const metadata: Metadata = {
   icons: { icon: "/inkyla.svg" },
   robots: { index: false, follow: false },
 };
+import { InitialLanguage } from "@/lib/i18n/initial";
+import { common, reader, auth, navigation } from "@/lib/i18n/catalogs";
+import { authLocale } from "@/lib/i18n/auth-server";
 import { readingLocale } from "@/lib/i18n/reading-server";
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = (await readingLocale()) ?? (await authLocale());
+  const [shared, reading, access, nav] = await Promise.all([
+    common.get(locale),
+    reader.get(locale),
+    auth.get(locale),
+    navigation.get(locale),
+  ]);
   return (
-    <html lang={(await readingLocale()) ?? "zh-CN"} suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
-        <Providers>{children}</Providers>
+        <InitialLanguage
+          initial={{
+            locale,
+            common: shared.labels,
+            reader: reading.labels,
+            auth: access.labels,
+            navigation: nav.labels,
+          }}
+        >
+          <Providers>{children}</Providers>
+        </InitialLanguage>
       </body>
     </html>
   );

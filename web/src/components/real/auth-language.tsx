@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Languages } from "lucide-react";
 import { APIError } from "@/lib/api/client";
-import { auth } from "@/lib/i18n/catalogs";
+import { useAuthText, usePageLanguage } from "@/lib/i18n/initial";
 import { authCookie, type AuthKey } from "@/lib/i18n/auth";
 import { type Locale, isLocale, locales, localeNames } from "@/lib/i18n/locale";
 
@@ -18,7 +18,8 @@ export function authError(error: unknown): AuthKey {
 
 export function useAuthLanguage(initial: Locale, title: AuthKey) {
   const [locale, select] = useState(initial);
-  const t = auth.useText(locale);
+  usePageLanguage(locale);
+  const t = useAuthText(locale);
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.lang;

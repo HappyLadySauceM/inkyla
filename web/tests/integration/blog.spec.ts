@@ -392,7 +392,10 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
     viewport: { width: 390, height: 844 },
   });
   await guest.goto("/");
-  await guest.getByRole("link", { name: "向下浏览文章" }).click();
+  await guest
+    .locator(".home-stage[data-ready]")
+    .getByRole("link", { name: "向下浏览文章" })
+    .click();
   await expect(guest.locator(".features h2")).toHaveText("测试文章");
   await guest.locator(".features a").first().click();
   await expect(guest.locator(".reading").getByText("第一版")).toBeVisible();
@@ -1479,6 +1482,7 @@ test("整库导入还原路径、共享图片和双向链接", async ({
   await p.goto("/admin/posts/" + post.id);
   const x = (await p.locator(".note-title").boundingBox())!.x;
   await p.getByRole("button", { name: "文章属性" }).click();
+  await expect(p.getByRole("dialog", { name: "文章属性" })).toBeVisible();
   expect((await p.locator(".note-title").boundingBox())!.x).toEqual(x);
   await p.keyboard.press("Escape");
   await p.getByTitle("资源链接").click();

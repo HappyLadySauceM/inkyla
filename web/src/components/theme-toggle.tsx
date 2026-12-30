@@ -9,12 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { auth } from "@/lib/i18n/catalogs";
+import { useAuthText } from "@/lib/i18n/initial";
 import { useAdminLocale } from "@/lib/i18n/admin";
 import type { Locale } from "@/lib/i18n/locale";
 export function ThemeToggle({ locale }: { locale?: Locale }) {
   const admin = useAdminLocale();
-  const t = auth.useText(locale ?? admin);
+  const t = useAuthText(locale ?? admin);
   const { theme, setTheme } = useTheme();
   return (
     <DropdownMenu>
