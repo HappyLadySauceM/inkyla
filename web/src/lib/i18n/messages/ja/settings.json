@@ -355,5 +355,6 @@
   "defaultOrder": "既定の順序",
   "olderImagesUse": "(古い画像の使用)",
   "toSeeResults": "結果を見るために。",
-  "toVerifyTheUpdate": "更新を確認するために。"
+  "toVerifyTheUpdate": "更新を確認するために。",
+  "emptyWidgetPreview": "このページと端末で表示できるウィジェットはありません。"
 }

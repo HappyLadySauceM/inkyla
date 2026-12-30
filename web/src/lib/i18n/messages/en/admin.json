@@ -695,5 +695,6 @@
   "defaultValleyImage": "Default valley image",
   "request": "(Request {id})",
   "proLockedViewLicenseAndBenefits": ", Pro locked, view license and benefits",
-  "unlockedViewInstructions": ", unlocked, view instructions"
+  "unlockedViewInstructions": ", unlocked, view instructions",
+  "versionAndLicenseDescription": "Check your version, site license and advanced features."
 }

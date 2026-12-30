@@ -355,5 +355,6 @@
   "defaultOrder": "Orden predeterminado",
   "olderImagesUse": "(Uso de imágenes más antiguas)",
   "toSeeResults": "para ver los resultados.",
-  "toVerifyTheUpdate": "Verificar la actualización."
+  "toVerifyTheUpdate": "Verificar la actualización.",
+  "emptyWidgetPreview": "No hay widgets para esta página en este dispositivo."
 }

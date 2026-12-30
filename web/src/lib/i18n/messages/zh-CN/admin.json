@@ -695,5 +695,6 @@
   "defaultValleyImage": "默认山谷图",
   "request": "（请求 {id}）",
   "proLockedViewLicenseAndBenefits": "，Pro 未解锁，查看许可证与权益",
-  "unlockedViewInstructions": "，已授权解锁，查看使用说明"
+  "unlockedViewInstructions": "，已授权解锁，查看使用说明",
+  "versionAndLicenseDescription": "查看版本、站点许可证和高级功能"
 }

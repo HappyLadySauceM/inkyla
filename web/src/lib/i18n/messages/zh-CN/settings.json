@@ -355,5 +355,6 @@
   "defaultOrder": "默认顺序",
   "olderImagesUse": "（旧镜像使用",
   "toSeeResults": "）查看结果。",
-  "toVerifyTheUpdate": "）核对更新结果。"
+  "toVerifyTheUpdate": "）核对更新结果。",
+  "emptyWidgetPreview": "当前页面和设备暂无可展示的组件"
 }

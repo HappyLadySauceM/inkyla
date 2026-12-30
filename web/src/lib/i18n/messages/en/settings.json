@@ -355,5 +355,6 @@
   "defaultOrder": "Default order",
   "olderImagesUse": "(older images use",
   "toSeeResults": ") to see results.",
-  "toVerifyTheUpdate": ") to verify the update."
+  "toVerifyTheUpdate": ") to verify the update.",
+  "emptyWidgetPreview": "No widgets for this page and device."
 }

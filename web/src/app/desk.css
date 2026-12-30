@@ -3363,7 +3363,7 @@ button.feature-row:focus-visible {
   padding: 0;
 }
 .sidebar-preview .rail { display: flex; }
-.sidebar-preview > div:empty::before { content: "当前页面和设备暂无可展示的组件"; }
+.sidebar-preview > div:empty::before { content: attr(data-empty); }
 .preferences.site-settings > .settings-layout {
   container-type: size;
   scrollbar-gutter: stable;
@@ -3503,14 +3503,20 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
 @supports not (scrollbar-gutter: stable) {
   html:has(.desk) { overflow-y: scroll; }
 }
-.settings-page > nav[aria-label="站点设置"] {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+.settings-page > nav[data-settings-tabs] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }
-@container (max-width: 780px) {
-  .settings-page > nav[aria-label="站点设置"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.settings-page > nav[data-settings-tabs] button,
+.version-tabs button {
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.35;
 }
-@container (max-width: 355px) {
-  .settings-page > nav[aria-label="站点设置"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-page > nav[data-settings-tabs]:lang(zh) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
 }
 .config-page .access-panels select {
   min-height: 40px;
@@ -3592,7 +3598,7 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.media-library [aria-label="附件分类"] button[aria-pressed="true"] {
+.media-library [data-attachment-categories] button[aria-pressed="true"] {
   color: var(--primary);
   background: var(--accent);
   font-weight: 600;

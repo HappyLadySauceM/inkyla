@@ -355,5 +355,6 @@
   "defaultOrder": "預設順序",
   "olderImagesUse": "（舊映象使用",
   "toSeeResults": "）檢視結果。",
-  "toVerifyTheUpdate": "）核對更新結果。"
+  "toVerifyTheUpdate": "）核對更新結果。",
+  "emptyWidgetPreview": "目前頁面與裝置沒有可顯示的元件"
 }

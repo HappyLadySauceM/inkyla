@@ -576,6 +576,7 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
     .getByRole("dialog", { name: "请确认操作" })
     .getByRole("button", { name: "取消", exact: true })
     .click();
+  await expect(p.getByRole("dialog", { name: "请确认操作" })).toHaveCount(0);
   await expect(category).toHaveValue("待保存分类");
   await category.fill("随笔");
   await reference.click();
@@ -1236,6 +1237,7 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await p.getByRole("link", { name: "控制台" }).click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p).toHaveURL(/\/admin$/);
+  await expect(p.locator('[role="dialog"]')).toHaveCount(0);
   await p.keyboard.press("Control+k");
   await p.getByPlaceholder("搜索…").fill("站点设置");
   await p.getByRole("dialog").getByText("站点设置").click();

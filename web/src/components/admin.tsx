@@ -581,6 +581,8 @@ function PreferencesDrawer({
 }) {
   const ui = useAdminText();
 
+  const locale = useAdminLocale();
+  const labels = navigationCatalog.useText(locale);
   const version = page === "updates" || page === "license";
   const [dirty, mark] = useState(false);
   const motion = useDeskMotion();
@@ -613,11 +615,13 @@ function PreferencesDrawer({
       >
         <header>
           <SheetTitle>
-            {version ? admin.updates.title : ui("siteLayout")}
+            {version ? labels("updates") : ui("siteLayout")}
           </SheetTitle>
           <SheetDescription>
             {version
-              ? admin.updates.description
+              ? locale === "zh-CN"
+                ? admin.updates.description
+                : ui("versionAndLicenseDescription")
               : ui("customizeAnimationsSectionsLinksAndDisplayOrder")}
           </SheetDescription>
         </header>
@@ -707,6 +711,7 @@ function Settings({
   return (
     <>
       <nav
+        data-settings-tabs={layout ? undefined : ""}
         aria-label={layout ? ui("siteLayout") : ui("siteSettings")}
         className={layout ? "bar" : "flex flex-wrap gap-2"}
       >

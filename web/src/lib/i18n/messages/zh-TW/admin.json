@@ -695,5 +695,6 @@
   "defaultValleyImage": "預設山谷圖",
   "request": "（請求 {id}）",
   "proLockedViewLicenseAndBenefits": "，Pro 未解鎖，檢視許可證與權益",
-  "unlockedViewInstructions": "，已授權解鎖，檢視使用說明"
+  "unlockedViewInstructions": "，已授權解鎖，檢視使用說明",
+  "versionAndLicenseDescription": "查看版本、網站授權與進階功能"
 }

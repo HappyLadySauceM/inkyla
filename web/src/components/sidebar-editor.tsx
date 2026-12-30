@@ -502,7 +502,7 @@ export function SidebarPreview({ site }: { site: Site }) {
           className="journal sidebar-preview"
           style={{ width: mobile ? 350 : 296 }}
         >
-          <div inert>
+          <div inert data-empty={ui("emptyWidgetPreview")}>
             <Rail
               site={site}
               names={terms.data}

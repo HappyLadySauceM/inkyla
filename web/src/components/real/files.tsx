@@ -784,6 +784,7 @@ export function Files() {
           </p>
           <Card className="lg:grid lg:grid-cols-[190px_minmax(0,1fr)]">
             <aside
+              data-attachment-categories
               aria-label={ui("attachmentCategories")}
               className="hidden border-r bg-muted/20 p-4 lg:block"
             >

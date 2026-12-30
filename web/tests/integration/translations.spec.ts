@@ -123,6 +123,17 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     page.getByRole("link", { name: "Site settings" }).first(),
   ).toBeVisible();
   expect(await prefs()).toEqual({ reading: "zh-CN", admin: "en" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  const tabs = page.locator("[data-settings-tabs] [data-desk-ink]");
+  await expect(tabs).toHaveCount(9);
+  expect(
+    await tabs.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => node.scrollWidth > node.clientWidth + 1)
+        .map((node) => node.textContent),
+    ),
+  ).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.reload();
   await expect(page.locator(".desk-body > header select")).toHaveValue("en");
   await expect(
