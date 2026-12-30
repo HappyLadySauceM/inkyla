@@ -23,12 +23,13 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const locale = (await readingLocale()) ?? (await authLocale());
+  const blog = await readingLocale();
+  const locale = blog ?? (await authLocale());
   const [shared, reading, access, nav] = await Promise.all([
     common.get(locale),
-    reader.get(locale),
-    auth.get(locale),
-    navigation.get(locale),
+    blog ? reader.get(locale) : undefined,
+    blog ? undefined : auth.get(locale),
+    blog ? navigation.get(locale) : undefined,
   ]);
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -37,9 +38,9 @@ export default async function RootLayout({
           initial={{
             locale,
             common: shared.labels,
-            reader: reading.labels,
-            auth: access.labels,
-            navigation: nav.labels,
+            reader: reading?.labels,
+            auth: access?.labels,
+            navigation: nav?.labels,
           }}
         >
           <Providers>{children}</Providers>

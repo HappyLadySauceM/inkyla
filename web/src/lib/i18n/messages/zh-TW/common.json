@@ -31,5 +31,10 @@
   "reload": "重新載入",
   "theLinkMayBeIncorrectOrTheArticle": "連結可能有誤，或文章尚未發佈。",
   "discardUnsavedChangesAndLeave": "有未儲存的修改，確定離開並放棄修改嗎？",
-  "confirmChange": "請確認修改，伺服器儲存成功後才會生效。"
+  "confirmChange": "請確認修改，伺服器儲存成功後才會生效。",
+  "toggle": "切換佈景主題",
+  "theme": "佈景主題",
+  "light": "淺色",
+  "dark": "深色",
+  "system": "依照系統"
 }

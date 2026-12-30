@@ -117,3 +117,30 @@ test("注册验证和找回密码使用提交时选择的语言", async ({ page 
   await expect(page.getByText(/Si el correo está verificado/)).toBeVisible();
   expect(languages).toEqual(["de", "es"]);
 });
+
+test("登录首屏只携带当前语言的公共和认证文案", async ({ page }) => {
+  const response = await page.goto("/login");
+  const source = await response!.text();
+  expect(source).toContain("usernameRule");
+  expect(source).not.toContain("disabledOnThisSite");
+  expect(source).not.toContain("preferenceError");
+  await expect(page.getByRole("heading")).toHaveText("Sign in");
+  const bytes = await page.evaluate(() =>
+    [
+      ...performance.getEntriesByType("navigation"),
+      ...performance.getEntriesByType("resource"),
+    ]
+      .filter(
+        (entry) =>
+          entry.entryType === "navigation" ||
+          new URL(entry.name).pathname.endsWith(".js"),
+      )
+      .reduce(
+        (total, entry) =>
+          total + (entry as PerformanceResourceTiming).encodedBodySize,
+        0,
+      ),
+  );
+  expect(bytes).toBeGreaterThan(0);
+  expect(bytes).toBeLessThan(280 * 1024);
+});

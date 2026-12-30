@@ -417,10 +417,17 @@ export function Devices() {
             {s.current ? ui("currentDevice") : ui("otherDevices")} · {s.device}{" "}
             {s.ip}
             <br />
-            {ui("signedInOn")} {new Date(s.auth_time * 1000).toLocaleString()}
+            {ui("signedInOn")}{" "}
+            {new Date(s.auth_time * 1000).toLocaleString(ui.locale, {
+              dateStyle: "medium",
+              timeStyle: "long",
+            })}
             <br />
             {ui("lastActive")}{" "}
-            {new Date(s.last_seen_at * 1000).toLocaleString()}
+            {new Date(s.last_seen_at * 1000).toLocaleString(ui.locale, {
+              dateStyle: "medium",
+              timeStyle: "long",
+            })}
           </span>
           {!s.current && (
             <Button

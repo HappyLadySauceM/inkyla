@@ -170,7 +170,7 @@ export function message(
       error.status === 409
         ? ui
           ? ui("versionConflictCheckReferencesVersionsAndAvailableQuota", {
-              detail: error.message,
+              detail: text(error.message),
             })
           : `版本冲突：${error.message}。请核对版本、引用及可用额度。`
         : text(error.message);

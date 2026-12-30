@@ -1,5 +1,5 @@
 {
-  "lineCount": "{count} lignes",
+  "lineCount": "{count, plural, one {# ligne} other {# lignes}}",
   "downloadAttachment": "Télécharger la pièce jointe",
   "code": "Code",
   "codeBlock": "Bloc de code",
@@ -18,7 +18,7 @@
   "pageDataPreservedPreviewWithTheOfficialRelease": "Données conservées. Utilisez la version officielle pour l’aperçu.",
   "copied": "Copié",
   "collapseCode": "Réduire le code",
-  "showAllLines": "Afficher les {count} lignes",
+  "showAllLines": "{count, plural, one {Afficher une ligne} other {Afficher les # lignes}}",
   "showLineNumbers": "Afficher les numéros de ligne",
   "cannotLoadTheArticle": "Impossible de charger l’article",
   "thisBuildLacksTheProjectPlayerUseThe": "Le lecteur de projet est absent de cette version. Utilisez la version officielle.",
@@ -31,5 +31,10 @@
   "reload": "Recharger",
   "theLinkMayBeIncorrectOrTheArticle": "Le lien est peut-être incorrect ou l’article n’est pas encore publié.",
   "discardUnsavedChangesAndLeave": "Quitter et abandonner les modifications non enregistrées ?",
-  "confirmChange": "Confirmez les modifications. Elles prendront effet après leur enregistrement sur le serveur."
+  "confirmChange": "Confirmez les modifications. Elles prendront effet après leur enregistrement sur le serveur.",
+  "toggle": "Changer de thème",
+  "theme": "Thème",
+  "light": "Clair",
+  "dark": "Sombre",
+  "system": "Système"
 }

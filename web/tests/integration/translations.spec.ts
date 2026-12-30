@@ -104,9 +104,16 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     "href",
     /\/zh-CN\/posts\/polyglot$/,
   );
+  const beforeSwitch = await page.evaluate(() => performance.timeOrigin);
   await page.getByRole("combobox", { name: "Language" }).selectOption("zh-CN");
   await expect(page).toHaveURL(/zh-CN\/posts\/polyglot\?from=link#feed/);
   await expect(page.getByText("原文段落").first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(beforeSwitch);
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    /\/zh-CN\/posts\/polyglot$/,
+  );
   const prefs = async () =>
     (await (await api.get("/api/v1/users/me/languages")).json()).data;
   expect((await prefs()).reading).toBe("zh-CN");
@@ -127,7 +134,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     page.getByRole("button", { name: "Save draft", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Publish article", exact: true }),
+    page.getByRole("button", { name: "Publish post", exact: true }),
   ).toBeVisible();
   const language = page.locator(".desk-body > header select");
   const draft = "Text • 未发布";

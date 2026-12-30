@@ -524,7 +524,7 @@
   "siteDescription": "Descrição do site",
   "siteDescriptionOptional": "Descrição do site (opcional)",
   "siteStatistics": "Estatísticas do site",
-  "siteSettings": "Sites de configuração",
+  "siteSettings": "Configurações do site",
   "settingsChangedElsewhereCopyYourChangesBeforeReopening": "As configurações mudaram em outro lugar. Copie as suas alterações antes de reabrir.",
   "useKeyValuePairsForNoteProperties": "Use pares de valores-chave para propriedades de notas",
   "missingClosingDelimiterForNoteProperties": "Falta o delimitador final das propriedades da nota",

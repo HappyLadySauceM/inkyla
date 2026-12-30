@@ -7,6 +7,8 @@ import {
   startTransition,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
+import { splitLanguage } from "./reading";
 import { AdminLanguage } from "./admin";
 import type { Locale } from "./locale";
 import { auth } from "./catalogs";
@@ -14,9 +16,9 @@ import { auth } from "./catalogs";
 type Initial = {
   locale: Locale;
   common: typeof import("./messages/zh-CN/common.json");
-  reader: typeof import("./messages/zh-CN/reader.json");
-  auth: typeof import("./messages/zh-CN/auth.json");
-  navigation: typeof import("./messages/zh-CN/navigation.json");
+  reader?: typeof import("./messages/zh-CN/reader.json");
+  auth?: typeof import("./messages/zh-CN/auth.json");
+  navigation?: typeof import("./messages/zh-CN/navigation.json");
 };
 const Seed = createContext<Initial | undefined>(undefined);
 const SetLanguage = createContext<((code?: Locale) => void) | undefined>(
@@ -31,10 +33,15 @@ export function InitialLanguage({
   children: ReactNode;
 }) {
   const [active, setActive] = useState<Locale>();
+  const reading = splitLanguage(usePathname() ?? "/").locale;
+  const language = reading ?? active ?? initial.locale;
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   return (
     <Seed.Provider value={initial}>
       <SetLanguage.Provider value={setActive}>
-        <AdminLanguage.Provider value={active ?? initial.locale}>
+        <AdminLanguage.Provider value={language}>
           {children}
         </AdminLanguage.Provider>
       </SetLanguage.Provider>

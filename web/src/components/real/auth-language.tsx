@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { auth, common } from "@/lib/i18n/catalogs";
+import { startTransition, useEffect, useState } from "react";
 import { Languages } from "lucide-react";
 import { APIError } from "@/lib/api/client";
 import { useAuthText, usePageLanguage } from "@/lib/i18n/initial";
@@ -29,6 +30,8 @@ export function useAuthLanguage(initial: Locale, title: AuthKey) {
       root.lang = previous;
     };
   }, [locale, t, title]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const menu = (
     <label className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm hover:bg-muted focus-within:ring-2">
       <Languages className="size-4" aria-hidden />
@@ -36,16 +39,27 @@ export function useAuthLanguage(initial: Locale, title: AuthKey) {
         aria-label={t("language")}
         value={locale}
         className="max-w-28 cursor-pointer bg-transparent outline-none"
-        onChange={(event) => {
+        disabled={busy}
+        onChange={async (event) => {
           const value = event.currentTarget.value;
           if (!isLocale(value)) return;
+          setBusy(true);
+          setFailed(false);
+          try {
+            await Promise.all([auth.get(value), common.get(value)]);
+          } catch {
+            setFailed(true);
+            return;
+          } finally {
+            setBusy(false);
+          }
           document.cookie =
             authCookie +
             "=" +
             value +
             "; Path=/; Max-Age=31536000; SameSite=Lax" +
             (location.protocol === "https:" ? "; Secure" : "");
-          select(value);
+          startTransition(() => select(value));
         }}
       >
         {locales.map((code) => (
@@ -54,6 +68,7 @@ export function useAuthLanguage(initial: Locale, title: AuthKey) {
           </option>
         ))}
       </select>
+      {failed && <span role="alert">{t("failure")}</span>}
     </label>
   );
   return { t, locale, menu };

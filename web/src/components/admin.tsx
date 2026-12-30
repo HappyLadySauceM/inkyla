@@ -69,7 +69,12 @@ import { LanguageSettings } from "./language-settings";
 import { AgentSettings } from "./agent-settings";
 import { isLocale, locales, localeNames, type Locale } from "@/lib/i18n/locale";
 import { useAuthText, usePageLanguage } from "@/lib/i18n/initial";
-import { navigation as navigationCatalog } from "@/lib/i18n/catalogs";
+import {
+  admin as adminCatalog,
+  common,
+  auth,
+  navigation as navigationCatalog,
+} from "@/lib/i18n/catalogs";
 import { Languages } from "lucide-react";
 const Writer = dynamic(() => import("./writer").then((m) => m.Writer), {
   loading: function Loading() {
@@ -385,6 +390,12 @@ export function Admin({
                     if (!isLocale(code)) return;
                     sync(true);
                     try {
+                      await Promise.all([
+                        adminCatalog.get(code),
+                        common.get(code),
+                        auth.get(code),
+                        navigationCatalog.get(code),
+                      ]);
                       await api("/users/me/languages", {
                         method: "PUT",
                         body: { scope: "admin", locale: code },

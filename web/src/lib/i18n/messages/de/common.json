@@ -1,5 +1,5 @@
 {
-  "lineCount": "{count} Zeilen",
+  "lineCount": "{count, plural, one {# Zeile} other {# Zeilen}}",
   "downloadAttachment": "Anhang herunterladen",
   "code": "Code",
   "codeBlock": "Codeblock",
@@ -18,7 +18,7 @@
   "pageDataPreservedPreviewWithTheOfficialRelease": "Seitendaten bleiben erhalten. Vorschau in der offiziellen Version verfügbar.",
   "copied": "Kopiert",
   "collapseCode": "Code einklappen",
-  "showAllLines": "Alle {count} Zeilen anzeigen",
+  "showAllLines": "{count, plural, one {Eine Zeile anzeigen} other {Alle # Zeilen anzeigen}}",
   "showLineNumbers": "Zeilennummern anzeigen",
   "cannotLoadTheArticle": "Beitrag kann nicht geladen werden",
   "thisBuildLacksTheProjectPlayerUseThe": "Dieser Build enthält keinen Projektplayer. Verwenden Sie die offizielle Version.",
@@ -31,5 +31,10 @@
   "reload": "Neu laden",
   "theLinkMayBeIncorrectOrTheArticle": "Der Link ist ungültig oder der Beitrag wurde noch nicht veröffentlicht.",
   "discardUnsavedChangesAndLeave": "Ungespeicherte Änderungen verwerfen und die Seite verlassen?",
-  "confirmChange": "Änderungen bestätigen. Sie werden nach dem Speichern auf dem Server wirksam."
+  "confirmChange": "Änderungen bestätigen. Sie werden nach dem Speichern auf dem Server wirksam.",
+  "toggle": "Design wechseln",
+  "theme": "Design",
+  "light": "Hell",
+  "dark": "Dunkel",
+  "system": "System"
 }

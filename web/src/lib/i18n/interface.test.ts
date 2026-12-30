@@ -21,7 +21,27 @@ test("dynamic values stay literal and plural forms follow the locale", async () 
   );
   expect(text("placeFriendsOnItsOwnLineToEmbed")).toContain("{{friends}}");
   expect((await common.get("en"))("lineCount", { count: 1 })).toBe("1 line");
+  for (const [locale, singular, plural] of [
+    ["de", "Zeile", "Zeilen"],
+    ["es", "línea", "líneas"],
+    ["fr", "ligne", "lignes"],
+    ["pt", "linha", "linhas"],
+  ] as const) {
+    const t = await common.get(locale);
+    expect(t("lineCount", { count: 1 })).toBe("1 " + singular);
+    expect(t("lineCount", { count: 2 })).toBe("2 " + plural);
+  }
   expect((await reader.get("en"))("commentText")).toBe("Comment text");
+  for (const [locale, singular, plural] of [
+    ["de", "Zeile", "Zeilen"],
+    ["es", "línea", "líneas"],
+    ["fr", "ligne", "lignes"],
+    ["pt", "linha", "linhas"],
+  ] as const) {
+    const t = await common.get(locale);
+    expect(t("lineCount", { count: 1 })).toBe("1 " + singular);
+    expect(t("lineCount", { count: 2 })).toBe("2 " + plural);
+  }
   expect((await reader.get("en"))("priorityLabel")).toBe("· Priority");
 });
 
@@ -63,10 +83,16 @@ test.each(locales)(
           expect(value.trim(), message).toBeTruthy();
           expect(args(value), message).toEqual(args(source));
           expect(value, message).not.toMatch(/[�⁇]|<unk>/);
-          translate(
-            key,
-            Object.fromEntries(args(source).map((name) => [name, 1])),
-          );
+          if (!["zh-CN", "zh-TW", "ja"].includes(locale))
+            expect(value, message).not.toMatch(/\p{Script=Han}/u);
+          for (const number of value.includes(", plural,")
+            ? [0, 1, 2, 5, 11, 21, 101]
+            : [1]) {
+            translate(
+              key,
+              Object.fromEntries(args(source).map((name) => [name, number])),
+            );
+          }
           if (
             ![
               "admin.json",

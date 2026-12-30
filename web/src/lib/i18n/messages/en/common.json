@@ -31,5 +31,10 @@
   "reload": "Reload",
   "theLinkMayBeIncorrectOrTheArticle": "The link may be incorrect or the article may be unpublished.",
   "discardUnsavedChangesAndLeave": "Discard unsaved changes and leave?",
-  "confirmChange": "Confirm the changes. They take effect once saved on the server."
+  "confirmChange": "Confirm the changes. They take effect once saved on the server.",
+  "toggle": "Change theme",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "system": "System"
 }

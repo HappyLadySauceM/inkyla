@@ -31,5 +31,10 @@
   "reload": "再読み込み",
   "theLinkMayBeIncorrectOrTheArticle": "リンクが正しくないか、記事が未公開です。",
   "discardUnsavedChangesAndLeave": "未保存の変更を破棄して移動しますか？",
-  "confirmChange": "変更を確認してください。サーバーに保存されると反映されます。"
+  "confirmChange": "変更を確認してください。サーバーに保存されると反映されます。",
+  "toggle": "テーマを変更",
+  "theme": "テーマ",
+  "light": "ライト",
+  "dark": "ダーク",
+  "system": "システム設定"
 }

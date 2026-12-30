@@ -524,7 +524,7 @@
   "siteDescription": "Website Beschreibung",
   "siteDescriptionOptional": "Websitebeschreibung (optional)",
   "siteStatistics": "Site Statistiken",
-  "siteSettings": "Site Einstellung",
+  "siteSettings": "Website-Einstellungen",
   "settingsChangedElsewhereCopyYourChangesBeforeReopening": "Einstellungen ändert sich an anderer Stelle. Kopieren Sie Ihre Änderungen, bevor Sie wieder öffnen.",
   "useKeyValuePairsForNoteProperties": "Verwenden Sie Schlüsselwertpaare für Note-Eigenschaften",
   "missingClosingDelimiterForNoteProperties": "Abschließendes Trennzeichen der Notizeigenschaften fehlt",

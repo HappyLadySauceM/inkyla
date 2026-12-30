@@ -31,5 +31,10 @@
   "reload": "重新加载",
   "theLinkMayBeIncorrectOrTheArticle": "链接可能有误，或文章尚未发布。",
   "discardUnsavedChangesAndLeave": "有未保存的修改，确定离开并放弃这些修改吗？",
-  "confirmChange": "请确认修改；仅服务端保存成功后生效。"
+  "confirmChange": "请确认修改；仅服务端保存成功后生效。",
+  "toggle": "切换主题",
+  "theme": "主题",
+  "light": "浅色",
+  "dark": "深色",
+  "system": "跟随系统"
 }
