@@ -176,7 +176,7 @@ try {
     res.writeHead(200, { "Content-Type": "application/json" }).end(
       JSON.stringify({
         choices: [{ message: { content: payload.model === "fixture-json"
-          ? JSON.stringify(["Fixture " + JSON.parse(payload.messages.at(-1).content)[0]])
+          ? JSON.stringify(["Fixture " + JSON.parse(payload.messages.at(-1).content)[0].replace(/\p{Script=Han}+/gu, word => ({"测试":"Test", "公开站名":"Public site", "首页入口":"Home", "实验分类":"Category", "实验标签":"Tag", "原文":"Original"})[word] ?? "Example")])
           : "生成的文章摘要" } }],
         usage: { total_tokens: 8, prompt_tokens: 5, completion_tokens: 3 },
       }),
