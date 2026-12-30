@@ -8,6 +8,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "i18n:check": "node scripts/i18n.mjs check && node --test scripts/i18n.test.mjs",
     "demo": "node scripts/demo.mjs",
     "demo:clean": "node scripts/demo.mjs clean",
     "dev": "next dev --hostname 127.0.0.1",
