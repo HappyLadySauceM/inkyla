@@ -15,9 +15,10 @@ test("dynamic values stay literal and plural forms follow the locale", async () 
   );
   expect(text.label("constructor")).toBe("constructor");
   expect(text("characterCount", { count: 1 })).toBe("1 character");
-  expect((await admin.get("ru"))("characterCount", { count: 22 })).toBe(
-    "22 символа",
-  );
+  const russian = await admin.get("ru");
+  expect(russian("characterCount", { count: 21 })).toBe("21 символ");
+  expect(russian("characterCount", { count: 22 })).toBe("22 символа");
+  expect(russian("characterCount", { count: 25 })).toBe("25 символов");
   expect(text("mcpCallCount", { count: 1 })).toBe("1 MCP call");
   expect(text("mcpCallCount", { count: 2 })).toBe("2 MCP calls");
   expect((await admin.get("ru"))("mcpCallCount", { count: 5 })).toBe(
@@ -36,16 +37,6 @@ test("dynamic values stay literal and plural forms follow the locale", async () 
     expect(t("lineCount", { count: 2 })).toBe("2 " + plural);
   }
   expect((await reader.get("en"))("commentText")).toBe("Comment text");
-  for (const [locale, singular, plural] of [
-    ["de", "Zeile", "Zeilen"],
-    ["es", "línea", "líneas"],
-    ["fr", "ligne", "lignes"],
-    ["pt", "linha", "linhas"],
-  ] as const) {
-    const t = await common.get(locale);
-    expect(t("lineCount", { count: 1 })).toBe("1 " + singular);
-    expect(t("lineCount", { count: 2 })).toBe("2 " + plural);
-  }
   expect((await reader.get("en"))("priorityLabel")).toBe("· Priority");
 });
 
