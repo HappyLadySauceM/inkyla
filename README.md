@@ -1,26 +1,20 @@
 <div align="center">
 
-# inkyla
+<img src="docs/assets/readme/island.webp" alt="字里山河，汉字与标点组成朱日、山峰和倒影" width="136" height="136">
 
-> V3 首次安装请使用独立的空目录，勿直接挂载 V2 数据卷。
+# 墨屿 · inkyla
 
-**AI 原生的博客管理系统，从写文章到设计页面、维护站点，都能交给你的 Agent。**
+**开源、自托管的博客系统。用 Markdown 或块编辑器写作，通过 MCP 让 AI 助手打理站点。**
 
-通过 MCP 连接你常用的 AI Agent，用自然语言整理草稿、设计独立页面、调整导航和管理评论。<br>
-博客部署在自己的服务器上，由你决定每个 Agent 能看什么、改什么、发布什么。
+[官网](https://inkyla.page/)　·　[快速安装](#快速安装)　·　[站点预览](#站点预览)　·　[连接 Agent](#连接-agent)　·　[使用指南](docs/guide.md)　·　[版本下载](https://github.com/HappyLadySauceM/inkyla/releases)
 
-[![GitHub Stars](https://img.shields.io/github/stars/HappyLadySauceM/inkyla?style=flat-square&logo=github)](https://github.com/HappyLadySauceM/inkyla/stargazers)
-[![稳定版本](https://img.shields.io/github/v/release/HappyLadySauceM/inkyla?style=flat-square)](https://github.com/HappyLadySauceM/inkyla/releases)
-[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](#快速安装)
-[![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP-087E73?style=flat-square)](#连接-agent)
-
-**[官网](https://inkyla.page/)　·　[快速安装](#快速安装)　·　[连接 Agent](#连接-agent)　·　[站点预览](#站点预览)　·　[使用指南](docs/guide.md)**
-
-![inkyla 博客首页，山谷背景上方是分类、标签和归档导航](docs/assets/readme/home.webp)
-
-![博客内容页，展示精选文章、分类导航、最新文章和侧栏热门标签](docs/assets/readme/content.webp)
+![墨屿博客首页，山谷背景上的站名、介绍与读者导航](docs/assets/readme/valley.webp)
 
 </div>
+
+文章和媒体都由你掌管。你可以授权一个 Agent 只读分析，让另一个整理草稿、设计页面和维护导航，把发布权留给自己。
+
+> V3 首次安装请使用独立的空目录，勿直接挂载 V2 数据卷。
 
 ## 试试这样对你的 Agent 说
 
@@ -68,18 +62,20 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 ## 站点预览
 
-以下截图来自运行中的示例站点，点击可查看大图。
+以下截图来自使用示例数据的本地站点。点击图片可放大查看。
+
+![博客文章列表，含精选文章、分类、标签和站主简介](docs/assets/readme/journal.webp)
 
 | 读者看到的文章 | 站主使用的编辑器 |
 | :---: | :---: |
-| ![文章封面、正文与阅读目录](docs/assets/readme/article.webp) | ![同一篇文章的编辑界面、封面和大纲](docs/assets/readme/editor.webp) |
+| ![山与湖之间，留给自己的清晨，含封面、正文和阅读目录](docs/assets/readme/reading.webp) | ![同一篇游记的块编辑器、封面和大纲](docs/assets/readme/writing.webp) |
 | **站点控制台** | **MCP 接入与授权** |
-| ![文章趋势、分类分布和待审评论](docs/assets/readme/dashboard.webp) | ![为新令牌选择读取、编辑和发布等权限](docs/assets/readme/mcp.webp) |
+| ![发布趋势、分类分布、最近编辑和待审评论](docs/assets/readme/overview.webp) | ![为新令牌选择读取、编辑和发布等权限](docs/assets/readme/permissions.webp) |
 
 <details>
 <summary>查看 Agent 的 MCP 调用记录</summary>
 
-![按时间查看 Agent 使用的工具、操作对象和执行结果](docs/assets/readme/calls.webp)
+![按照时间、工具、操作目标和执行结果查看调用记录](docs/assets/readme/activity.webp)
 
 </details>
 

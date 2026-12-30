@@ -1,16 +1,7 @@
-import type { CSSProperties } from "react";
-
-export function CoreMark({
-  style,
-  size = 32,
-}: {
-  style?: CSSProperties;
-  size?: number;
-}) {
+export function CoreMark({ size = 32 }: { size?: number }) {
   return (
     <svg
       className="core-mark"
-      style={style}
       width={size}
       height={size}
       viewBox="0 0 32 32"
