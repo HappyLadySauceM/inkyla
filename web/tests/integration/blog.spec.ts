@@ -577,8 +577,10 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
     .getByRole("button", { name: "取消", exact: true })
     .click();
   await expect(p.getByRole("dialog", { name: "请确认操作" })).toHaveCount(0);
+  await expect(p.locator('[data-slot="dialog-content"]')).toHaveCount(0);
   await expect(category).toHaveValue("待保存分类");
   await category.fill("随笔");
+  await expect(category).toHaveValue("随笔");
   await reference.click();
   await expect(p.getByPlaceholder("文章标题")).toHaveValue("引用跳转测试");
   await p.goto("/admin/settings");
