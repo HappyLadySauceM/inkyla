@@ -4,7 +4,13 @@ import { useAdminText } from "@/lib/i18n/controls";
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { VaultButton } from "./note-import";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { SafeLink as Link, useGuard } from "./providers";
 import { api, message } from "@/lib/api/client";
@@ -384,9 +390,19 @@ function ConfigSheet({
     if (open) return () => guard.setDirty(false, "config-sheet");
   }, [open, guard]);
   const motion = useDeskMotion();
-  function values() {
+  const values = useCallback(() => {
     const form = body.current?.querySelector("form");
     return form ? JSON.stringify(Array.from(new FormData(form))) : "";
+  }, []);
+  const bindBody = useCallback(
+    (node: HTMLDivElement | null) => {
+      body.current = node;
+      if (node) initial.current = values();
+    },
+    [values],
+  );
+  function checkChanges() {
+    guard.setDirty(initial.current !== values(), "config-sheet");
   }
   async function dismiss() {
     if (busy) return;
@@ -411,20 +427,22 @@ function ConfigSheet({
             ? "preferences config-sheet compact"
             : "preferences config-sheet"
         }
-        onOpenAutoFocus={() => {
-          initial.current = values();
-        }}
       >
         <header>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </header>
         <div
-          ref={body}
+          ref={bindBody}
           className="sheet-scroll"
-          onChange={() =>
-            guard.setDirty(initial.current !== values(), "config-sheet")
-          }
+          onChange={checkChanges}
+          onClickCapture={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest("a[href]")
+            )
+              checkChanges();
+          }}
         >
           {children}
         </div>
