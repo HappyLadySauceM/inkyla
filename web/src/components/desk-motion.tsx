@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useAdminText } from "@/lib/i18n/controls";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useFeatureState } from "@/lib/features";
@@ -33,7 +33,7 @@ function usePreference() {
 const optionsKey = "knowledge-core:desk-motion-options";
 
 function save(
-  ui: ReturnType<typeof useInterfaceText>,
+  ui: ReturnType<typeof useAdminText>,
   name: string,
   value: string,
 ) {
@@ -41,7 +41,7 @@ function save(
     localStorage.setItem(name, value);
     window.dispatchEvent(new Event(change));
   } catch {
-    tip(ui("浏览器未允许保存动效偏好，请检查本地存储设置。"), "error");
+    tip(ui("unableToSaveMotionPreferencesCheckBrowserStorage"), "error");
   }
 }
 
@@ -66,7 +66,7 @@ function useOptions() {
 }
 
 export function useDeskPreferences() {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
   return {
     checked: usePreference(),
     options: useOptions().options,

@@ -1,20 +1,20 @@
 "use client";
-import nav from "@/lib/i18n/navigation.json";
-import blog from "@/lib/i18n/blog.json";
+import { navigation as navCatalog } from "@/lib/i18n/catalogs";
+import { blog as blogCatalog } from "@/lib/i18n/catalogs";
 import { observeCover } from "@/motion/resources";
 import { useState, useEffect, useRef } from "react";
 import { Search, ArrowUpRight, ListTree } from "lucide-react";
 import { Modal } from "./ui/modal";
 import Link, { useLinkStatus } from "next/link";
 export function Opening() {
-  const t = blog[splitLanguage(usePathname()).locale ?? "zh-CN"];
+  const t = blogCatalog.useText(splitLanguage(usePathname()).locale ?? "zh-CN");
   const { pending } = useLinkStatus();
   return pending ? (
     <span
       className="absolute inset-0 grid place-items-center bg-black/40 text-white text-sm z-10"
       role="status"
     >
-      {t.opening}
+      {t("opening")}
     </span>
   ) : null;
 }
@@ -25,7 +25,8 @@ import { usePathname } from "next/navigation";
 import { localPath, splitLanguage } from "@/lib/i18n/reading";
 export function QuickSearch() {
   const { locale } = splitLanguage(usePathname());
-  const t = blog[locale ?? "zh-CN"];
+  const labels = navCatalog.useText(locale ?? "zh-CN");
+  const t = blogCatalog.useText(locale ?? "zh-CN");
   const [open, set] = useState(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -39,27 +40,24 @@ export function QuickSearch() {
   }, []);
   return (
     <>
-      <button
-        aria-label={nav[locale ?? "zh-CN"].searchPosts}
-        onClick={() => set(true)}
-      >
+      <button aria-label={labels("searchPosts")} onClick={() => set(true)}>
         <Search size={20} />
       </button>
       <Modal
-        title={nav[locale ?? "zh-CN"].searchPosts}
-        description={t.hint}
+        title={labels("searchPosts")}
+        description={t("hint")}
         open={open}
         onClose={() => set(false)}
       >
         <form className="lookup" action={localPath(locale, "/search")}>
           <input
-            aria-label={nav[locale ?? "zh-CN"].searchPosts}
+            aria-label={labels("searchPosts")}
             name="q"
             maxLength={60}
-            placeholder={t.keywords}
+            placeholder={t("keywords")}
             required
           />
-          <button>{nav[locale ?? "zh-CN"].search}</button>
+          <button>{labels("search")}</button>
         </form>
       </Modal>
     </>
@@ -108,7 +106,7 @@ export function Spotlight({
   posts: Pick<Article, "title" | "cover" | "cover_position" | "slug">[];
 }) {
   const { locale } = splitLanguage(usePathname());
-  const t = blog[locale ?? "zh-CN"];
+  const t = blogCatalog.useText(locale ?? "zh-CN");
   const [idx, show] = useState(0),
     [paused, pause] = useState(false);
   useEffect(() => {
@@ -122,7 +120,7 @@ export function Spotlight({
     return () => clearInterval(timer);
   }, [paused, posts.length]);
   const a = posts[idx] || posts[0];
-  if (!a) return <div className="features blank">{t.waiting}</div>;
+  if (!a) return <div className="features blank">{t("waiting")}</div>;
   return (
     <section
       className="features"
@@ -146,7 +144,7 @@ export function Spotlight({
           />
         )}
         <div>
-          <span>✦ {t.featured}</span>
+          <span>✦ {t("featured")}</span>
           <h2>
             {a.title}
             <ArrowUpRight />
@@ -158,7 +156,7 @@ export function Spotlight({
           {posts.map((p, i) => (
             <button
               key={p.slug}
-              aria-label={t.pick + " · " + p.title}
+              aria-label={t("pick") + " · " + p.title}
               aria-pressed={idx === i}
               onClick={() => show(i)}
             />
@@ -173,7 +171,7 @@ export function ReadingTools({
 }: {
   links: { id: string; text: string; level: number }[];
 }) {
-  const t = blog[splitLanguage(usePathname()).locale ?? "zh-CN"];
+  const t = blogCatalog.useText(splitLanguage(usePathname()).locale ?? "zh-CN");
   const [copied, copy] = useState<"copy" | "copied" | "failed">("copy"),
     [toc, menu] = useState(false);
   const [active, set] = useState(""),
@@ -219,7 +217,9 @@ export function ReadingTools({
   return (
     <>
       <div className="read-actions">
-        {!!links.length && <button onClick={() => menu(true)}>{t.toc}</button>}
+        {!!links.length && (
+          <button onClick={() => menu(true)}>{t("toc")}</button>
+        )}
         <button
           onClick={async () => {
             try {
@@ -231,7 +231,7 @@ export function ReadingTools({
             setTimeout(() => copy("copy"), 1800);
           }}
         >
-          {t[copied]}
+          {t(copied)}
         </button>
         <button
           onClick={() =>
@@ -243,13 +243,13 @@ export function ReadingTools({
             })
           }
         >
-          ↑ {t.top}
+          ↑ {t("top")}
         </button>
       </div>
       <Modal
         open={toc}
-        title={t.contents}
-        description={t.jump}
+        title={t("contents")}
+        description={t("jump")}
         onClose={() => menu(false)}
       >
         {links.map((h) => (
@@ -263,7 +263,7 @@ export function ReadingTools({
         <aside>
           <h3>
             <ListTree size={18} />
-            {t.contents}
+            {t("contents")}
           </h3>
           {links.map((h, i) => (
             <a
@@ -279,8 +279,8 @@ export function ReadingTools({
       )}
       <Modal
         open={!!src}
-        title={t.view}
-        description={t.close}
+        title={t("view")}
+        description={t("close")}
         wide
         onClose={() => zoom("")}
       >
@@ -290,7 +290,7 @@ export function ReadingTools({
             width={1400}
             height={840}
             src={src}
-            alt={t.enlarged}
+            alt={t("enlarged")}
             className="max-h-[65vh] object-contain"
           />
         )}

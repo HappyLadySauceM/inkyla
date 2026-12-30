@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import dynamic from "next/dynamic";
 import { LogIn } from "lucide-react";
@@ -19,7 +19,7 @@ const AccountDrawer = dynamic(
 );
 
 export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const { data: user, isPending, isFetched } = useSession(signedIn);
   const pathname = usePathname();
@@ -44,7 +44,7 @@ export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
           }}
         >
           <LogIn size={16} aria-hidden />
-          {ui("登录")}
+          {ui("signIn")}
         </Link>
       </Button>
     );
@@ -54,7 +54,7 @@ export function ReaderMenu({ signedIn }: { signedIn: boolean }) {
         className="account-portrait"
         variant="ghost"
         size="icon"
-        aria-label={ui("个人中心 ·") + " " + user.display_name}
+        aria-label={ui("account") + " " + user.display_name}
       >
         <Avatar src={profile?.avatar} name={user.display_name} size={32} />
       </Button>

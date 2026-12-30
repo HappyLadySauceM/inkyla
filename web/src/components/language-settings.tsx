@@ -1,6 +1,6 @@
 "use client";
 
-import messages from "@/lib/i18n/translation.json";
+import { translation as messagesCatalog } from "@/lib/i18n/catalogs";
 import { useAdminLocale } from "@/lib/i18n/admin";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,25 +37,28 @@ type Label = {
   revision: number;
   source_locale: Locale;
 };
-function displayField(id: string, t: typeof messages.en) {
+function displayField(
+  id: string,
+  t: ReturnType<typeof messagesCatalog.useText>,
+) {
   const labels: Record<string, string> = {
-    title: t.title,
-    description: t.description,
-    nickname: t.nickname,
-    bio: t.bio,
-    slogan: t.slogan,
-    subtitle: t.subtitle,
-    announcement: t.announcement,
-    copyright: t.copyright,
-    seo_title: t.seo_title,
-    seo_description: t.seo_description,
+    title: t("title"),
+    description: t("description"),
+    nickname: t("nickname"),
+    bio: t("bio"),
+    slogan: t("slogan"),
+    subtitle: t("subtitle"),
+    announcement: t("announcement"),
+    copyright: t("copyright"),
+    seo_title: t("seo_title"),
+    seo_description: t("seo_description"),
     markdown: "Markdown",
-    alt: t.alt,
-    button: t.button,
-    link: t.link,
+    alt: t("alt"),
+    button: t("button"),
+    link: t("link"),
   };
   return id.startsWith("sidebar-")
-    ? t.sidebar + " · " + (labels[id.split("-")[1]] ?? id)
+    ? t("sidebar") + " · " + (labels[id.split("-")[1]] ?? id)
     : (labels[id] ?? id);
 }
 type Original = ((Article | PageData) & { kind: "article" | "page" }) | Label;
@@ -65,15 +68,15 @@ type Mark = (dirty: boolean) => void;
 const settingsPath = "/admin/languages";
 
 export function LanguageSettings({ mark }: { mark: Mark }) {
-  const t = messages[useAdminLocale()];
+  const t = messagesCatalog.useText(useAdminLocale());
   const client = useQueryClient();
   const { busy, run } = useAction(false);
   const saved = useData<Languages>(settingsPath);
   const [draft, setDraft] = useState<Languages>();
   const [editing, setEditing] = useState(false);
   const settings = draft ?? saved.data;
-  if (saved.error) return <p role="alert">{t.error}</p>;
-  if (!settings) return <LoadingRows label={t.loading} />;
+  if (saved.error) return <p role="alert">{t("error")}</p>;
+  if (!settings) return <LoadingRows label={t("loading")} />;
   function change(update: Partial<Languages>) {
     setDraft({ ...settings!, ...update });
     mark(true);
@@ -83,8 +86,8 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
     <div className="grid gap-5">
       <section className="panel grid gap-4 p-5">
         <div>
-          <h3 className="font-semibold">{t.reading}</h3>
-          <p className="text-sm text-muted-foreground">{t.intro}</p>
+          <h3 className="font-semibold">{t("reading")}</h3>
+          <p className="text-sm text-muted-foreground">{t("intro")}</p>
         </div>
         <fieldset disabled={editing || busy} className="grid gap-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -108,7 +111,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
           </div>
           <div className="flex flex-wrap gap-4">
             <label>
-              {t.primary}{" "}
+              {t("primary")}{" "}
               <select
                 value={primary}
                 onChange={(e) => change({ primary: e.target.value as Locale })}
@@ -121,16 +124,16 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
               </select>
             </label>
             <label>
-              {t.missing}{" "}
+              {t("missing")}{" "}
               <select
                 value={missing}
                 onChange={(e) =>
                   change({ missing: e.target.value as Languages["missing"] })
                 }
               >
-                <option value="prefer">{t.prefer}</option>
-                <option value="include">{t.include}</option>
-                <option value="separate">{t.separate}</option>
+                <option value="prefer">{t("prefer")}</option>
+                <option value="include">{t("include")}</option>
+                <option value="separate">{t("separate")}</option>
               </select>
             </label>
           </div>
@@ -149,7 +152,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                 })
               }
             >
-              {t.save}
+              {t("save")}
             </Button>
             {draft && (
               <Button
@@ -159,7 +162,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                   mark(false);
                 }}
               >
-                {t.cancel}
+                {t("cancel")}
               </Button>
             )}
           </div>
@@ -190,7 +193,7 @@ function Translations({
   dirty: boolean;
   mark: Mark;
 }) {
-  const t = messages[useAdminLocale()];
+  const t = messagesCatalog.useText(useAdminLocale());
   const pages = useData<PageData[]>("/blog/pages");
   const [id, setID] = useState("");
   const [selected, setLocale] = useState<Locale>();
@@ -206,21 +209,23 @@ function Translations({
   const locale = selected && targets.includes(selected) ? selected : targets[0];
   return (
     <section className="panel grid min-w-0 gap-4 p-5">
-      <h3 className="font-semibold">{t.manual}</h3>
-      <p className="text-sm text-muted-foreground">{t.guide}</p>
-      {pages.error || labels.error ? <p role="alert">{t.listError}</p> : null}
+      <h3 className="font-semibold">{t("manual")}</h3>
+      <p className="text-sm text-muted-foreground">{t("guide")}</p>
+      {pages.error || labels.error ? (
+        <p role="alert">{t("listError")}</p>
+      ) : null}
       <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
         <label className="min-w-0">
-          {t.source}{" "}
+          {t("source")}{" "}
           <select
             className="max-w-full"
             value={id}
             onChange={(e) => setID(e.target.value)}
           >
-            <option value="">{t.select}</option>
+            <option value="">{t("select")}</option>
             {items.map((v) => (
               <option key={v.kind + v.id} value={v.kind + v.id}>
-                {t[v.kind]}
+                {t(v.kind)}
                 {v.kind === "site" ? " · " + displayField(v.id, t) : ""} ·{" "}
                 {v.title}
               </option>
@@ -229,7 +234,7 @@ function Translations({
         </label>
         {source && (
           <label>
-            {t.target}{" "}
+            {t("target")}{" "}
             <select
               value={locale}
               onChange={(e) => setLocale(e.target.value as Locale)}
@@ -271,7 +276,7 @@ export function ManualArticleTranslation({
   dirty: boolean;
   mark: Mark;
 }) {
-  const t = messages[useAdminLocale()];
+  const t = messagesCatalog.useText(useAdminLocale());
   const settings = useData<Languages>(settingsPath);
   const [opened, setOpened] = useState(false);
   const [selected, setLocale] = useState<Locale>();
@@ -279,7 +284,7 @@ export function ManualArticleTranslation({
     settings.data?.enabled.filter((code) => code !== article.source_locale) ??
     [];
   const locale = selected && targets.includes(selected) ? selected : targets[0];
-  if (settings.error) return <p role="alert">{t.error}</p>;
+  if (settings.error) return <p role="alert">{t("error")}</p>;
   if (!locale) return null;
   return (
     <details
@@ -288,10 +293,10 @@ export function ManualArticleTranslation({
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary className="cursor-pointer">{t.manual}</summary>
+      <summary className="cursor-pointer">{t("manual")}</summary>
       <div className="grid gap-3 pt-3">
         <label>
-          {t.target}{" "}
+          {t("target")}{" "}
           <select
             disabled={dirty}
             value={locale}
@@ -332,7 +337,7 @@ function TranslationEditor({
 }) {
   const path =
     "/admin/translations/" + source.kind + "/" + source.id + "/" + locale;
-  const t = messages[useAdminLocale()];
+  const t = messagesCatalog.useText(useAdminLocale());
   const client = useQueryClient();
   const saved = useData<Translation>(path);
   const [draft, setDraft] = useState<Translation>();
@@ -351,8 +356,8 @@ function TranslationEditor({
   const v = draft ?? saved.data;
   const raw = label ? source : original.data;
   if (saved.error || (!label && original.error))
-    return <p role="alert">{t.readError}</p>;
-  if (!v || !raw) return <LoadingRows label={t.read} />;
+    return <p role="alert">{t("readError")}</p>;
+  if (!v || !raw) return <LoadingRows label={t("read")} />;
   const revision = raw.revision;
   const changed = v.source_revision !== revision;
   const write = (action: string) =>
@@ -374,40 +379,40 @@ function TranslationEditor({
       mark(false);
     });
   const fields = {
-    title: t.translatedTitle,
-    summary: t.summary,
-    body: t.body,
-    seo_title: t.seo_title,
-    seo_description: t.seo_description,
+    title: t("translatedTitle"),
+    summary: t("summary"),
+    body: t("body"),
+    seo_title: t("seo_title"),
+    seo_description: t("seo_description"),
   };
   return (
     <fieldset disabled={busy} className="grid min-w-0 gap-4">
       <div className="flex flex-wrap gap-3 text-sm">
         <span>
           {source.source_locale && localeNames[source.source_locale]} ·{" "}
-          {t.originalVersion.replace("{n}", String(revision))}
+          {t("originalVersion", { n: revision })}
         </span>
         <span>
           {v.revision
-            ? t.translatedVersion.replace("{n}", String(v.revision))
-            : t.waiting}
+            ? t("translatedVersion", { n: v.revision })
+            : t("waiting")}
         </span>
         <span>
           {v.published_revision
-            ? t.live.replace("{n}", String(v.published_revision))
+            ? t("live", { n: v.published_revision })
             : v.first_published_at
-              ? t.withdrawn
-              : t.unpublished}
+              ? t("withdrawn")
+              : t("unpublished")}
         </span>
         {!label && v.published_revision > 0 && (
           <SafeLink
             href={localPath(locale, slug === "_links" ? "/links" : url)}
           >
-            {t.view} ↗
+            {t("view")} ↗
           </SafeLink>
         )}
       </div>
-      {changed && <p role="status">{t.changed}</p>}
+      {changed && <p role="status">{t("changed")}</p>}
       {changed && !draft && (
         <TranslationSuggestion
           kind={source.kind}
@@ -422,10 +427,10 @@ function TranslationEditor({
         />
       )}
       {draft && saved.data?.version !== draft.version && (
-        <p role="alert">{t.stale}</p>
+        <p role="alert">{t("stale")}</p>
       )}
       <details>
-        <summary>{t.compare}</summary>
+        <summary>{t("compare")}</summary>
         <h4>{raw.title}</h4>
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap">
           {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
@@ -439,7 +444,7 @@ function TranslationEditor({
         )
         .map((key) => (
           <label key={key} className="grid min-w-0 gap-1 text-sm">
-            {label ? t.text : fields[key]}
+            {label ? t("text") : fields[key]}
             <textarea
               lang={locale}
               className="w-full rounded-md border p-2"
@@ -453,10 +458,10 @@ function TranslationEditor({
           </label>
         ))}
       <details>
-        <summary>{t.preview}</summary>
+        <summary>{t("preview")}</summary>
         <h4>{v.title}</h4>
         {"format" in raw && raw.format === "html" ? (
-          <iframe title={t.html} sandbox="" srcDoc={v.body} />
+          <iframe title={t("html")} sandbox="" srcDoc={v.body} />
         ) : (
           <Markdown source={v.body} publicOnly />
         )}
@@ -466,7 +471,7 @@ function TranslationEditor({
           disabled={(!draft && !changed) || !v.title.trim()}
           onClick={() => write("save")}
         >
-          {t.draft}
+          {t("draft")}
         </Button>
         {draft && (
           <Button
@@ -476,14 +481,14 @@ function TranslationEditor({
               mark(false);
             }}
           >
-            {t.discard}
+            {t("discard")}
           </Button>
         )}
         <Button
           disabled={!!draft || changed || v.published_revision === v.revision}
           onClick={() => write("publish")}
         >
-          {t.publish}
+          {t("publish")}
         </Button>
         {v.published_revision > 0 && (
           <Button
@@ -491,14 +496,14 @@ function TranslationEditor({
             variant="outline"
             onClick={() => write("unpublish")}
           >
-            {t.unpublish}
+            {t("unpublish")}
           </Button>
         )}
       </div>
       {v.revision > 1 && (
         <div className="flex flex-wrap items-center gap-3">
           <label>
-            {t.history}{" "}
+            {t("history")}{" "}
             <input
               type="number"
               min={1}
@@ -529,7 +534,7 @@ function TranslationEditor({
               }
             }}
           >
-            {t.load}
+            {t("load")}
           </Button>
         </div>
       )}

@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { Providers } from "./providers";
@@ -24,12 +24,14 @@ it("keeps an observed query connected after StrictMode effect cleanup", async ()
     });
     return <p>{query.data ?? "loading"}</p>;
   }
-  render(
-    <StrictMode>
-      <Providers>
-        <Reader />
-      </Providers>
-    </StrictMode>,
+  await act(async () =>
+    render(
+      <StrictMode>
+        <Providers>
+          <Reader />
+        </Providers>
+      </StrictMode>,
+    ),
   );
   complete("loaded");
   expect(await screen.findByText("loaded")).toBeInTheDocument();

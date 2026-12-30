@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useCommonText } from "@/lib/i18n/common";
 import { Tips } from "./ui/tips";
 import { ConfirmHost, ask } from "./desk-data";
 import Link from "next/link";
@@ -19,6 +20,7 @@ const GuardContext = createContext<{
   confirmLeave: () => Promise<boolean>;
 } | null>(null);
 export function Providers({ children }: { children: ReactNode }) {
+  const ui = useCommonText();
   const [client] = useState(
     () =>
       new QueryClient({
@@ -49,7 +51,7 @@ export function Providers({ children }: { children: ReactNode }) {
       )
         return;
       event.preventDefault();
-      void ask("有未保存的修改，确定离开并放弃这些修改吗？").then((ok) => {
+      void ask(ui("discardUnsavedChangesAndLeave")).then((ok) => {
         if (ok) {
           dirty.current = false;
           location.assign(nav.destination.url);
@@ -64,7 +66,7 @@ export function Providers({ children }: { children: ReactNode }) {
       window.removeEventListener("beforeunload", unload);
       navigation?.removeEventListener("navigate", traverse);
     };
-  }, [client]);
+  }, [client, ui]);
   return (
     <ThemeProvider
       attribute="class"

@@ -13,7 +13,7 @@ import { file } from "./blog-home";
 import { ReadingLanguage } from "./reading-language";
 import { readingLocale } from "@/lib/i18n/reading-server";
 import { languages } from "@/lib/api/public";
-import { authMessages } from "@/lib/i18n/auth";
+import { auth } from "@/lib/i18n/catalogs";
 export async function BlogShell({
   site,
   all,
@@ -64,10 +64,10 @@ export async function BlogShell({
               signedIn={signedIn}
               locale={locale}
               enabled={settings.enabled}
-              label={authMessages[locale].language}
+              label={(await auth.get(locale))("language")}
             />
           )}
-          <ThemeToggle />
+          <ThemeToggle locale={locale} />
         </div>
       </Header>
       <main id="feed">{children}</main>

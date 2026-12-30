@@ -38,11 +38,11 @@ export default function Verify({ initial }: { initial: Locale }) {
           }
         }}
       >
-        <h1 className="text-xl font-semibold">{t.verify}</h1>
+        <h1 className="text-xl font-semibold">{t("verify")}</h1>
         {!done && (
           <>
             <label className="block">
-              {t.regPassword}
+              {t("regPassword")}
               <input
                 type="password"
                 name="password"
@@ -50,15 +50,15 @@ export default function Verify({ initial }: { initial: Locale }) {
                 autoComplete="current-password"
               />
             </label>
-            <p className="text-sm text-muted-foreground">{t.verifyHelp}</p>
+            <p className="text-sm text-muted-foreground">{t("verifyHelp")}</p>
             <Button className="whitespace-normal" disabled={busy}>
-              {t.verifyAction}
+              {t("verifyAction")}
             </Button>
           </>
         )}
-        <p role="status">{note && t[note]}</p>
+        <p role="status">{note && t(note)}</p>
         <Link className="text-primary" href="/login">
-          {t.goLogin}
+          {t("goLogin")}
         </Link>
       </form>
     </main>

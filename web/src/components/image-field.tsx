@@ -1,4 +1,4 @@
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 import { DeskText } from "@/components/desk-heading";
 import { useState } from "react";
 import { CoreMark } from "./brand";
@@ -23,7 +23,7 @@ export function ImageField({
   value: string;
   title: string;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [open, toggle] = useState(false);
   return (
@@ -34,7 +34,7 @@ export function ImageField({
           <MediaImage alt={title} src={file(id)} width={48} height={48} />
         ) : name === "home_background_asset_id" ? (
           <MediaImage
-            alt={ui("默认山谷图")}
+            alt={ui("defaultValleyImage")}
             src="/hero-valley.webp"
             width={48}
             height={48}
@@ -57,42 +57,42 @@ export function ImageField({
               target="_blank"
               rel="noreferrer"
             >
-              <DeskText>{ui("查看原图")}</DeskText>
+              <DeskText>{ui("viewOriginal")}</DeskText>
             </a>
             <button
               type="button"
               className="text-destructive"
-              aria-label={ui("移除") + title}
+              aria-label={ui("remove") + title}
               onClick={() => set("")}
             >
-              <DeskText>{ui("移除")}</DeskText>
+              <DeskText>{ui("remove")}</DeskText>
             </button>
           </div>
         ) : (
           <small className="block">
             {name === "logo_asset_id" || name === "icon"
-              ? ui("默认图标")
+              ? ui("defaultIcon")
               : name === "home_background_asset_id"
-                ? ui("默认山谷图")
-                : ui("未设置")}
+                ? ui("defaultValleyImage")
+                : ui("notSet")}
           </small>
         )}
       </div>
       <button
         type="button"
         className="asset-select"
-        aria-label={(id ? ui("更换") : ui("选择")) + title}
+        aria-label={(id ? ui("replace") : ui("choose")) + title}
         onClick={() => toggle(true)}
       >
         <DeskText>
-          {id ? ui("更换") : ui("选择")}
-          {ui("图片")}
+          {id ? ui("replace") : ui("choose")}
+          {ui("image")}
         </DeskText>
       </button>
       {open && (
         <AssetPicker
           publicImage
-          title={ui("选择") + title}
+          title={ui("choose") + title}
           onClose={() => toggle(false)}
           onPick={(a) => {
             set(a.id);

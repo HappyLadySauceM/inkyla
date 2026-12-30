@@ -6,7 +6,7 @@ import { translatePosts } from "@site/post-translation";
 import type { Article } from "@/lib/api/types";
 import { api, message } from "@/lib/api/client";
 import type { Languages as Settings } from "@/lib/i18n/reading";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useEditorText } from "@/lib/i18n/controls";
 import { useFeature } from "@/lib/features";
 import { OpenLicense } from "./feature-hint";
 import { tip } from "./ui/tips";
@@ -24,31 +24,31 @@ export function PostTranslation({
   done?: () => void;
   detail?: boolean;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
   const allowed = useFeature("ai.translate");
   const activate = useContext(OpenLicense);
   const [pending, setPending] = useState(false);
   const published = posts.filter((a) => a.published_revision);
-  const label = batch ? ui("批量翻译") : ui("AI 翻译");
+  const label = batch ? ui("translateSelected") : ui("aiTranslation");
   const description = !allowed
     ? label + " · Pro"
     : !published.length
-      ? ui("请先发布文章")
-      : ui("翻译已发布版本并自动发布到所有站点语言");
+      ? ui("publishTheArticleFirst")
+      : ui("translateThePublishedVersionAndPublishInAll");
   async function submit() {
     if (!allowed || !translatePosts) return activate();
     setPending(true);
     try {
       const { enabled } = await api<Settings>("/admin/languages");
       if (published.some((a) => !a.source_locale))
-        throw Error(ui("请刷新后重试"));
+        throw Error(ui("refreshAndTryAgain"));
       const targets = published.flatMap((a) =>
         enabled
           .filter((code) => code !== a.source_locale)
           .map((locale) => ({ id: a.id, locale })),
       );
       if (!targets.length) {
-        tip(ui("请在站点设置中启用其他阅读语言"), "error");
+        tip(ui("enableMoreReadingLanguagesInSiteSettings"), "error");
         return;
       }
       tip(await translatePosts(targets, batch, ui.locale));

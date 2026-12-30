@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useMediaText } from "@/lib/i18n/controls";
 
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
@@ -16,7 +16,7 @@ export default function PdfReader({
   file: Blob;
   signal: AbortSignal;
 }) {
-  const ui = useInterfaceText();
+  const ui = useMediaText();
 
   const [doc, setDoc] = useState<PDFDocumentProxy>(),
     [page, setPage] = useState(1),
@@ -31,7 +31,7 @@ export default function PdfReader({
       void task?.destroy();
     };
     const timer = setTimeout(() => {
-      if (live) setError(ui("PDF 解析超时。"));
+      if (live) setError(ui("pdfProcessingTimedOut"));
       cancel();
     }, 20000);
     signal.addEventListener("abort", cancel, { once: true });
@@ -51,7 +51,7 @@ export default function PdfReader({
       })
       .catch(() => {
         clearTimeout(timer);
-        if (live) setError(ui("PDF 损坏、加密或不受支持，请下载查看。"));
+        if (live) setError(ui("downloadThisPdfToViewItItMay"));
       });
     return () => {
       clearTimeout(timer);
@@ -71,14 +71,14 @@ export default function PdfReader({
         if (!live || !canvas.current) return;
         const viewport = p.getViewport({ scale });
         if (viewport.width * viewport.height > 16000000)
-          throw new Error(ui("页面尺寸过大。"));
+          throw new Error(ui("pageDimensionsTooLarge"));
         canvas.current.width = viewport.width;
         canvas.current.height = viewport.height;
         rendering = p.render({ canvas: canvas.current, viewport });
         return rendering.promise;
       })
       .catch(() => {
-        if (live) setError(ui("PDF 页面无法渲染。"));
+        if (live) setError(ui("cannotRenderPdfPage"));
       });
     return () => {
       live = false;
@@ -97,7 +97,7 @@ export default function PdfReader({
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
             >
-              {ui("上一页")}
+              {ui("previousPage")}
             </Button>
             <span>
               {page} / {doc?.numPages ?? "…"}
@@ -107,27 +107,27 @@ export default function PdfReader({
               disabled={!doc || page >= doc.numPages}
               onClick={() => setPage(page + 1)}
             >
-              {ui("下一页")}
+              {ui("nextPage")}
             </Button>
             <Button
               size="sm"
               disabled={scale <= 0.5}
               onClick={() => setScale(scale - 0.25)}
             >
-              {ui("缩小")}
+              {ui("zoomOut")}
             </Button>
             <Button
               size="sm"
               disabled={scale >= 2}
               onClick={() => setScale(scale + 0.25)}
             >
-              {ui("放大")}
+              {ui("zoomIn")}
             </Button>
           </div>
           <div className="max-h-[60dvh] overflow-auto">
             <canvas
               ref={canvas}
-              aria-label={ui("PDF 页面")}
+              aria-label={ui("pdfPage")}
               className="mx-auto max-w-full"
             />
           </div>

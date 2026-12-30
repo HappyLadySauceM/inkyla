@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useAdminText } from "@/lib/i18n/controls";
 
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
@@ -29,18 +29,23 @@ type Results = {
   disabled: number;
 };
 const field = "rounded-lg border bg-background px-3 py-2 text-sm";
-const date = (s: string | null, locale: string) =>
-  s ? new Date(s).toLocaleString(locale) : "暂无记录";
+const date = (s: string | null, ui: ReturnType<typeof useAdminText>) =>
+  s
+    ? ui.format.dateTime(new Date(s), {
+        dateStyle: "medium",
+        timeStyle: "medium",
+      })
+    : ui("noRecords");
 type Action = keyof typeof promptText;
 const promptText = {
-  edit: "确认修改账号和移除勾选的资料？修改用户名或邮箱会注销现有会话。",
-  disable: "禁用后该用户将立即退出，个人主页也将隐藏。",
-  enable: "确认恢复登录和个人主页？",
-  "logout-all": "确认让该用户的所有设备退出登录？",
-  "reset-password": "之前的重置链接会失效。请仅将新链接私下发送给用户本人。",
-};
+  edit: "updateTheAccountAndRemoveSelectedDetailsChanging",
+  disable: "disablingThisUserImmediatelySignsThemOutAnd",
+  enable: "restoreSignInAndProfileVisibility",
+  "logout-all": "signThisUserOutOfAllDevices",
+  "reset-password": "previousResetLinksWillExpireShareTheNew",
+} as const;
 export function ReaderAdmin() {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
 
   const [q, search] = useState(""),
     [status, filter] = useState(""),
@@ -52,7 +57,7 @@ export function ReaderAdmin() {
   const data = list.data;
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{ui("用户管理")}</h1>
+      <h1 className="text-2xl font-bold">{ui("users")}</h1>
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {[Users, UserCheck, UserX].map((Icon, i) => (
           <div
@@ -62,7 +67,13 @@ export function ReaderAdmin() {
           >
             <div className="flex items-center justify-between gap-1 text-sm text-muted-foreground">
               <DeskText>
-                {[ui("注册用户"), ui("正常账号"), ui("禁用账号")][i]}
+                {
+                  [
+                    ui("registeredUsers"),
+                    ui("activeAccounts"),
+                    ui("disabledAccounts"),
+                  ][i]
+                }
               </DeskText>
               <Icon
                 size={18}
@@ -96,8 +107,8 @@ export function ReaderAdmin() {
       <div className="flex flex-wrap gap-3">
         <input
           className={field + " min-w-0 grow"}
-          aria-label={ui("搜索用户")}
-          placeholder={ui("搜索用户名、昵称或邮箱")}
+          aria-label={ui("searchUsers")}
+          placeholder={ui("searchUsernameNicknameOrEmail")}
           value={q}
           onChange={(e) => {
             search(e.target.value);
@@ -106,28 +117,28 @@ export function ReaderAdmin() {
         />
         <select
           className={field}
-          aria-label={ui("账号状态")}
+          aria-label={ui("accountStatus")}
           value={status}
           onChange={(e) => {
             filter(e.target.value);
             page(0);
           }}
         >
-          <option value="">{ui("全部状态")}</option>
-          <option value="active">{ui("正常")}</option>
-          <option value="disabled">{ui("已禁用")}</option>
+          <option value="">{ui("allStatuses")}</option>
+          <option value="active">{ui("normal")}</option>
+          <option value="disabled">{ui("disabled")}</option>
         </select>
         <select
           className={field}
-          aria-label={ui("注册时间排序")}
+          aria-label={ui("sortByRegistrationDate")}
           value={sort}
           onChange={(e) => {
             order(e.target.value);
             page(0);
           }}
         >
-          <option value="newest">{ui("最新注册")}</option>
-          <option value="oldest">{ui("最早注册")}</option>
+          <option value="newest">{ui("newestFirst")}</option>
+          <option value="oldest">{ui("oldestFirst")}</option>
         </select>
       </div>
       <section className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -151,15 +162,15 @@ export function ReaderAdmin() {
             </span>
             <span className="hidden lg:block">
               <small className="block text-muted-foreground">
-                {ui("注册时间")}
+                {ui("registered")}
               </small>
-              <DeskText>{ui(date(r.created_at, ui.locale))}</DeskText>
+              <DeskText>{date(r.created_at, ui)}</DeskText>
             </span>
             <span className="hidden lg:block">
               <small className="block text-muted-foreground">
-                {ui("最近登录")}
+                {ui("lastSignIn2")}
               </small>
-              <DeskText>{ui(date(r.last_login, ui.locale))}</DeskText>
+              <DeskText>{date(r.last_login, ui)}</DeskText>
             </span>
             <span
               className={
@@ -170,18 +181,18 @@ export function ReaderAdmin() {
               }
             >
               <DeskText>
-                {r.status === "active" ? ui("正常") : ui("已禁用")}
+                {r.status === "active" ? ui("normal") : ui("disabled")}
               </DeskText>
             </span>
             <ChevronRight size={16} />
           </button>
         ))}
         {list.isPending ? (
-          <LoadingRows label={ui("正在读取用户…")} />
+          <LoadingRows label={ui("loadingUsers")} />
         ) : (
           !data?.rows.length && (
             <p className="p-10 text-center text-muted-foreground">
-              {list.error ? message(list.error, ui) : ui("暂无匹配的用户")}
+              {list.error ? message(list.error, ui) : ui("noMatchingUsers")}
             </p>
           )
         )}
@@ -189,22 +200,22 @@ export function ReaderAdmin() {
       {!list.isPending && (
         <div className="flex items-center justify-end gap-3 text-sm">
           <span>
-            {ui("共")} {data?.total ?? 0} {ui("人 · 第")} {offset / 20 + 1}{" "}
-            {ui("页")}
+            {ui("total2")} {data?.total ?? 0} {ui("usersPage")}{" "}
+            {offset / 20 + 1} {ui("pages2")}
           </span>
           <Button
             variant="outline"
             disabled={!offset}
             onClick={() => page(offset - 20)}
           >
-            {ui("上一页")}
+            {ui("previousPage")}
           </Button>
           <Button
             variant="outline"
             disabled={offset + 20 >= (data?.total ?? 0)}
             onClick={() => page(offset + 20)}
           >
-            {ui("下一页")}
+            {ui("nextPage")}
           </Button>
         </div>
       )}
@@ -233,7 +244,7 @@ function Detail({
   close: () => void;
   refresh: () => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
 
   const motion = useDeskMotion();
   const path = "/admin/users/" + id;
@@ -254,7 +265,7 @@ function Detail({
     const { action, data, version } = pending;
     confirm(undefined);
     if (r.version !== version) {
-      tip(ui("资料已更新，请核对后重试。"), "error");
+      tip(ui("profileUpdatedReviewAndRetry"), "error");
       return;
     }
     wait(true);
@@ -279,7 +290,7 @@ function Detail({
         },
       );
       if (res.link) show(new URL(res.link, location.origin).href);
-      else tip(ui("操作成功"));
+      else tip(ui("success2"));
       await query.refetch();
       refresh();
     } catch (e) {
@@ -300,9 +311,9 @@ function Detail({
         style={{ width: "min(100vw, 640px)" }}
         className="overflow-y-auto p-6"
       >
-        <SheetTitle>{ui("用户详情")}</SheetTitle>
+        <SheetTitle>{ui("userDetails")}</SheetTitle>
         <SheetDescription>
-          {ui("仅展示公开和登录用户可见的扩展资料，隐私范围由用户自己设置。")}
+          {ui("onlyPublicAndMemberVisibleDetailsAreShown")}
         </SheetDescription>
         {query.error && <p>{message(query.error, ui)}</p>}
         {r && (
@@ -312,11 +323,11 @@ function Detail({
               <div>
                 <b>
                   {r.display_name} ·{" "}
-                  {r.status === "active" ? ui("正常") : ui("已禁用")}
+                  {r.status === "active" ? ui("normal") : ui("disabled")}
                 </b>
                 <p className="text-xs text-muted-foreground">
-                  {ui("注册于")} {ui(date(r.created_at, ui.locale))}{" "}
-                  {ui("· 最近登录")} {ui(date(r.last_login, ui.locale))}
+                  {ui("registeredOn")} {date(r.created_at, ui)}{" "}
+                  {ui("lastSignIn")} {date(r.last_login, ui)}
                 </p>
               </div>
             </div>
@@ -332,7 +343,7 @@ function Detail({
                 (name, i) => (
                   <label className="grid gap-2 text-sm" key={name}>
                     <DeskText>
-                      {[ui("用户名"), ui("登录邮箱"), ui("昵称")][i]}
+                      {[ui("username"), ui("signInEmail"), ui("nickname")][i]}
                     </DeskText>
                     <input
                       className={field}
@@ -346,42 +357,42 @@ function Detail({
                 ),
               )}
               <h3 className="border-t pt-4 font-semibold">
-                <DeskText>{ui("资料审核")}</DeskText>
+                <DeskText>{ui("profileReview")}</DeskText>
               </h3>
               <p className="text-xs text-muted-foreground">
-                {ui("勾选需要移除的内容，保存时生效。")}
+                {ui("selectDetailsToRemoveWhenSaving")}
               </p>
               {r.avatar && (
                 <label className="block">
-                  <input type="checkbox" name="avatar" /> {ui("移除头像")}
+                  <input type="checkbox" name="avatar" /> {ui("removeAvatar")}
                 </label>
               )}
               {r.info.bio && (
                 <label className="block break-all">
-                  <input type="checkbox" name="bio" /> {ui("简介 ·")}{" "}
-                  {ui(visibility[r.info.bio_visibility])} · {r.info.bio}
+                  <input type="checkbox" name="bio" /> {ui("bio3")}{" "}
+                  {ui.label(visibility[r.info.bio_visibility])} · {r.info.bio}
                 </label>
               )}
               {r.info.website && (
                 <label className="block break-all">
-                  <input type="checkbox" name="website" /> {ui("网站 ·")}{" "}
-                  {ui(visibility[r.info.website_visibility])} ·{" "}
+                  <input type="checkbox" name="website" /> {ui("website2")}{" "}
+                  {ui.label(visibility[r.info.website_visibility])} ·{" "}
                   {r.info.website_name} {r.info.website}
                 </label>
               )}
               {r.info.links.map((l, i) => (
                 <label key={i} className="block break-all">
                   <input type="checkbox" name="remove" value={i} /> {l.label} ·{" "}
-                  {ui(visibility[l.visibility])} · {l.url}
+                  {ui.label(visibility[l.visibility])} · {l.url}
                 </label>
               ))}
               <Button disabled={busy}>
-                <DeskText>{ui("保存修改")}</DeskText>
+                <DeskText>{ui("saveChanges")}</DeskText>
               </Button>
             </form>
             <div className="space-y-3 rounded-xl border p-4">
               <h3 className="font-semibold">
-                <DeskText>{ui("账号安全")}</DeskText>
+                <DeskText>{ui("accountSecurity")}</DeskText>
               </h3>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -393,7 +404,9 @@ function Detail({
                 >
                   {r.status === "active" ? <UserX /> : <UserCheck />}
                   <DeskText>
-                    {r.status === "active" ? ui("禁用账号") : ui("启用账号")}
+                    {r.status === "active"
+                      ? ui("disabledAccounts")
+                      : ui("enableAccount")}
                   </DeskText>
                 </Button>
                 {r.status === "active" && (
@@ -404,7 +417,7 @@ function Detail({
                       onClick={() => apply("logout-all")}
                     >
                       <LogOut />
-                      <DeskText>{ui("强制退出")}</DeskText>
+                      <DeskText>{ui("signOutAllDevices")}</DeskText>
                     </Button>
                     <Button
                       variant="outline"
@@ -412,16 +425,16 @@ function Detail({
                       onClick={() => apply("reset-password")}
                     >
                       <KeyRound />
-                      <DeskText>{ui("重置密码")}</DeskText>
+                      <DeskText>{ui("resetPassword")}</DeskText>
                     </Button>
                   </>
                 )}
               </div>
               {link && (
                 <div className="space-y-2">
-                  <p>{ui("仅显示本次，30 分钟内有效，仅可使用一次。")}</p>
+                  <p>{ui("shownOnceValidFor30MinutesAndOne")}</p>
                   <input
-                    aria-label={ui("一次性重置链接")}
+                    aria-label={ui("singleUseResetLink")}
                     className={field + " w-full"}
                     readOnly
                     value={link}
@@ -431,14 +444,14 @@ function Detail({
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(link);
-                        tip(ui("已复制"));
+                        tip(ui("copied"));
                       } catch {
-                        tip(ui("请手动复制链接"), "error");
+                        tip(ui("copyTheLinkManually"), "error");
                       }
                     }}
                   >
                     <Copy />
-                    {ui("复制链接")}
+                    {ui("copyLink")}
                   </Button>
                 </div>
               )}
@@ -448,15 +461,15 @@ function Detail({
         {pending && (
           <Modal
             open
-            title={ui("确认操作 · @") + r?.username}
+            title={ui("confirmAction") + r?.username}
             description={ui(promptText[pending.action])}
             onClose={() => confirm(undefined)}
           >
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => confirm(undefined)}>
-                {ui("取消")}
+                {ui("cancel")}
               </Button>
-              <Button onClick={execute}>{ui("确认")}</Button>
+              <Button onClick={execute}>{ui("confirm")}</Button>
             </div>
           </Modal>
         )}

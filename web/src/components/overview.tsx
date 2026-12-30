@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useMonitorText } from "@/lib/i18n/controls";
 
 import { CommentAvatar } from "./profile-hover";
 import { chartInk } from "./chart-ink";
@@ -25,17 +25,17 @@ import type { Article, Comment } from "@/lib/api/types";
 import { useData, useStats, useTerms, LoadingRows } from "./desk-data";
 import { message } from "@/lib/api/client";
 export function NewPost() {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   return (
     <Link className="solid" href="/admin/posts/new">
       <Plus size={16} />
-      <DeskText>{ui("写文章")}</DeskText>
+      <DeskText>{ui("writePost")}</DeskText>
     </Link>
   );
 }
 export function StateBadge({ a }: { a: Article }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   return (
     <span
@@ -50,16 +50,16 @@ export function StateBadge({ a }: { a: Article }) {
     >
       <DeskText>
         {!a.published_revision
-          ? ui("草稿")
+          ? ui("draft")
           : a.revision === a.published_revision
-            ? ui("已发布")
-            : ui("有更新")}
+            ? ui("published3")
+            : ui("updated")}
       </DeskText>
     </span>
   );
 }
 function Trend({ trend }: { trend: Record<string, number> }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const [days, period] = useState(30);
   const [index, hover] = useState<number>();
@@ -82,10 +82,10 @@ function Trend({ trend }: { trend: Record<string, number> }) {
       <div className="row">
         <h2>
           <ChartColumn />
-          <DeskText>{ui("发布趋势")}</DeskText>
+          <DeskText>{ui("publishingTrends")}</DeskText>
         </h2>
         <select
-          aria-label={ui("统计周期")}
+          aria-label={ui("period")}
           value={days}
           onChange={(e) => {
             period(Number(e.target.value));
@@ -94,7 +94,7 @@ function Trend({ trend }: { trend: Record<string, number> }) {
         >
           {[7, 30, 90].map((n) => (
             <option key={n} value={n}>
-              {ui("近")} {n} {ui("天")}
+              {ui("last")} {n} {ui("days")}
             </option>
           ))}
         </select>
@@ -104,16 +104,16 @@ function Trend({ trend }: { trend: Record<string, number> }) {
           <strong>
             <DeskText>{counts.reduce((a, b) => a + b, 0)}</DeskText>
           </strong>{" "}
-          {ui("篇发布")}
+          {ui("postsPublished")}
         </span>
         <span>
           <DeskText>
-            {ui("活跃")} {counts.filter(Boolean).length} {ui("天")}
+            {ui("active")} {counts.filter(Boolean).length} {ui("days")}
           </DeskText>
         </span>
         <span>
           <DeskText>
-            {ui("单日最高")} {peak} {ui("篇")}
+            {ui("dailyPeak")} {peak} {ui("posts2")}
           </DeskText>
         </span>
       </div>
@@ -121,15 +121,15 @@ function Trend({ trend }: { trend: Record<string, number> }) {
         className="publish-plot"
         role="slider"
         tabIndex={0}
-        aria-label={ui("每日发布数量")}
+        aria-label={ui("postsPerDay")}
         aria-valuemin={1}
         aria-valuemax={days}
         aria-valuenow={current + 1}
         aria-valuetext={
           dates[current] +
-          (" " + ui("发布") + " ") +
+          (" " + ui("publish") + " ") +
           counts[current] +
-          (" " + ui("篇"))
+          (" " + ui("posts2"))
         }
         onPointerLeave={() => hover(undefined)}
         onBlur={() => hover(undefined)}
@@ -171,13 +171,13 @@ function Trend({ trend }: { trend: Record<string, number> }) {
                 left: `clamp(64px, ${((current + 0.5) * 100) / days}%, 100% - 64px)`,
               }}
             >
-              {dates[current].slice(5)} {ui("· 发布")} {counts[current]}{" "}
-              {ui("篇")}
+              {dates[current].slice(5)} {ui("published")} {counts[current]}{" "}
+              {ui("posts2")}
             </span>
           ) : (
             !peak && (
               <span className="publish-none">
-                {ui("这段时间还没有发布文章")}
+                {ui("noPostsPublishedDuringThisPeriod")}
               </span>
             )
           )}
@@ -187,7 +187,7 @@ function Trend({ trend }: { trend: Record<string, number> }) {
   );
 }
 export function Overview() {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const stats = useStats(),
     terms = useTerms(),
@@ -224,7 +224,7 @@ export function Overview() {
           <small>
             <CalendarDays size={14} />
             {d ? (
-              new Date(stats.dataUpdatedAt).toLocaleDateString("zh-CN", {
+              ui.format.dateTime(new Date(stats.dataUpdatedAt), {
                 year: "numeric",
                 month: "long",
                 day: "numeric",
@@ -234,12 +234,12 @@ export function Overview() {
               <span className="date-placeholder" aria-hidden />
             )}
           </small>
-          <h1>{ui("内容概览")}</h1>
+          <h1>{ui("contentOverview")}</h1>
         </div>
         <NewPost />
         {d && d.pending_links > 0 && (
           <Link href="/admin/links" className="pending-links">
-            {d.pending_links} {ui("条友链待审核 ↗")}
+            {d.pending_links} {ui("linkRequestsPending")}
           </Link>
         )}
       </section>
@@ -247,11 +247,15 @@ export function Overview() {
         stats.error ? (
           <p role="alert">{message(stats.error, ui)}</p>
         ) : (
-          <div className="stats" role="status" aria-label={ui("正在读取统计…")}>
+          <div
+            className="stats"
+            role="status"
+            aria-label={ui("loadingStatistics")}
+          >
             {[0, 1, 2, 3].map((i) => (
               <div className="panel" aria-hidden key={i}>
                 <span className="stat-placeholder">
-                  {ui("统计")}
+                  {ui("statistics")}
                   <strong>—</strong>
                 </span>
               </div>
@@ -262,17 +266,22 @@ export function Overview() {
         <div className="stats">
           {(
             [
-              [ui("已发布"), d.published, FileText, "posts?status=published"],
-              [ui("草稿箱"), d.drafts, NotebookPen, "posts?status=draft"],
-              [ui("待审评论"), d.pending, MessageSquare, "comments"],
-              [ui("媒体文件"), d.media, Images, "media"],
+              [
+                ui("published3"),
+                d.published,
+                FileText,
+                "posts?status=published",
+              ],
+              [ui("drafts2"), d.drafts, NotebookPen, "posts?status=draft"],
+              [ui("pendingComments"), d.pending, MessageSquare, "comments"],
+              [ui("mediaFiles"), d.media, Images, "media"],
             ] as const
           ).map(([label, n, Icon, path]) => (
             <Link className="panel" href={"/admin/" + path} key={label}>
               <Icon className="stat-icon" />
               <div>
                 <span data-desk-ink>{label}</span>
-                <strong data-desk-ink>{n.toLocaleString()}</strong>
+                <strong data-desk-ink>{ui.format.number(n)}</strong>
               </div>
               <ArrowUpRight size={16} />
             </Link>
@@ -293,14 +302,14 @@ export function Overview() {
               <div className="row">
                 <h2>
                   <ChartPie />
-                  <DeskText>{ui("分类分布")}</DeskText>
+                  <DeskText>{ui("categories2")}</DeskText>
                 </h2>
                 <Link href="/admin/categories">
-                  <DeskText>{ui("管理分类")}</DeskText>{" "}
+                  <DeskText>{ui("manageCategories")}</DeskText>{" "}
                   <ArrowUpRight size={15} />
                 </Link>
               </div>
-              <small>{ui("含草稿及未分类文章")}</small>
+              <small>{ui("includesDraftsAndUncategorizedPosts")}</small>
               <div className="distribution">
                 <div
                   className="ring"
@@ -312,17 +321,17 @@ export function Overview() {
                 >
                   <b>
                     {total}
-                    <small>{ui("文章总数")}</small>
+                    <small>{ui("totalPosts")}</small>
                   </b>
                 </div>
                 <div className="grow">
-                  {!groups.length && <small>{ui("还没有文章")}</small>}
+                  {!groups.length && <small>{ui("noPostsYet")}</small>}
                   {groups.map(([k, n], i) => (
                     <div className="row" key={k}>
                       <i style={{ background: chartInk(i) }} />
                       <span className="grow">
                         <DeskText>
-                          {categories.get(k) || k || ui("未分类")}
+                          {categories.get(k) || k || ui("uncategorized")}
                         </DeskText>
                       </span>
                       <b>
@@ -344,10 +353,10 @@ export function Overview() {
           <div className="row">
             <h2>
               <History />
-              <DeskText>{ui("最近编辑")}</DeskText>
+              <DeskText>{ui("recentlyEdited")}</DeskText>
             </h2>
             <Link href="/admin/posts">
-              <DeskText>{ui("查看全部")}</DeskText> <ArrowUpRight size={15} />
+              <DeskText>{ui("viewAll")}</DeskText> <ArrowUpRight size={15} />
             </Link>
           </div>
           {posts.data?.rows.map((a) => (
@@ -358,8 +367,10 @@ export function Overview() {
                 </span>
                 <small>
                   <DeskText>
-                    {categories.get(a.category) || a.category || ui("未分类")} ·{" "}
-                    {a.word_count.toLocaleString()} {ui("字")}
+                    {categories.get(a.category) ||
+                      a.category ||
+                      ui("uncategorized")}{" "}
+                    · {ui.format.number(a.word_count)} {ui("characters")}
                   </DeskText>
                 </small>
               </div>
@@ -367,15 +378,17 @@ export function Overview() {
               <ArrowUpRight size={16} />
             </Link>
           ))}
-          {posts.isPending && <LoadingRows label={ui("正在读取文章…")} />}
+          {posts.isPending && <LoadingRows label={ui("loadingPosts")} />}
           {posts.error
             ? message(posts.error, ui)
             : posts.data &&
               !posts.data.rows.length && (
                 <div className="overview-empty">
                   <FolderOpen />
-                  <span>{ui("还没有文章")}</span>
-                  <Link href="/admin/posts/new">{ui("创建第一篇文章 ↗")}</Link>
+                  <span>{ui("noPostsYet")}</span>
+                  <Link href="/admin/posts/new">
+                    {ui("createYourFirstPost")}
+                  </Link>
                 </div>
               )}
         </section>
@@ -383,10 +396,10 @@ export function Overview() {
           <div className="row">
             <h2>
               <MessageCircle />
-              <DeskText>{ui("待审评论")}</DeskText>
+              <DeskText>{ui("pendingComments")}</DeskText>
             </h2>
             <Link href="/admin/comments">
-              <DeskText>{ui("去审核")}</DeskText> <ArrowUpRight size={15} />
+              <DeskText>{ui("review")}</DeskText> <ArrowUpRight size={15} />
             </Link>
           </div>
           {comments.data?.rows.map((v) => (
@@ -400,15 +413,15 @@ export function Overview() {
               </div>
             </div>
           ))}
-          {comments.isPending && <LoadingRows label={ui("正在读取评论…")} />}
+          {comments.isPending && <LoadingRows label={ui("loadingComments2")} />}
           {comments.error
             ? message(comments.error, ui)
             : comments.data &&
               !comments.data.rows.length && (
                 <div className="overview-empty">
                   <CheckCheck />
-                  <span>{ui("没有待审核的评论")}</span>
-                  <Link href="/admin/comments">{ui("查看全部评论 ↗")}</Link>
+                  <span>{ui("noCommentsPending")}</span>
+                  <Link href="/admin/comments">{ui("viewAllComments")}</Link>
                 </div>
               )}
         </section>

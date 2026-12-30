@@ -1,10 +1,11 @@
 import { it, expect } from "vitest";
-import { authMessages, type AuthKey } from "./auth";
+import { auth } from "./catalogs";
+import { type AuthKey } from "./auth";
 import { locales } from "./locale";
 
-it.each(locales)("%s 身份页面的消息键和具名参数与中文一致", (code) => {
-  const reference = authMessages["zh-CN"];
-  const messages = authMessages[code];
+it.each(locales)("%s 身份页面的消息键和具名参数与中文一致", async (code) => {
+  const reference = (await auth.get("zh-CN")).labels;
+  const messages = (await auth.get(code)).labels;
   const args = (s: string) => s.match(/\{[^}]+\}/g)?.sort() ?? [];
   expect(Object.keys(messages).sort()).toEqual(Object.keys(reference).sort());
   for (const key of Object.keys(reference) as AuthKey[]) {

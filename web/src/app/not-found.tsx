@@ -6,12 +6,12 @@ export default function NotFound() {
   return (
     <main className="mx-auto max-w-xl px-6 py-16 my-24 text-center bg-card border rounded-2xl shadow-sm">
       <p className="text-6xl font-bold text-primary">404</p>
-      <h1 className="my-4 text-2xl font-semibold">{ui("这里没有这篇文章")}</h1>
+      <h1 className="my-4 text-2xl font-semibold">{ui("articleNotFound")}</h1>
       <p className="mb-8 text-muted-foreground">
-        {ui("链接可能有误，或文章尚未发布。")}
+        {ui("theLinkMayBeIncorrectOrTheArticle")}
       </p>
       <Link href="/" className="text-primary underline underline-offset-4">
-        {ui("返回博客首页")}
+        {ui("backToBlog")}
       </Link>
     </main>
   );

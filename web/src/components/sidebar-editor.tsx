@@ -1,4 +1,4 @@
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useSettingsText } from "@/lib/i18n/controls";
 import { DeskText } from "@/components/desk-heading";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,12 +14,12 @@ import { Rail } from "./blog-home";
 import { ask, useData } from "./desk-data";
 
 function options(
-  ui: ReturnType<typeof useInterfaceText>,
+  ui: ReturnType<typeof useSettingsText>,
   values: Record<string, string>,
 ) {
   return Object.entries(values).map(([k, v]) => (
     <option key={k} value={k}>
-      {ui(v)}
+      {ui.label(v)}
     </option>
   ));
 }
@@ -30,7 +30,7 @@ export function SidebarEditor({
   site: Site;
   change: (items: SidebarItem[]) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const rows = site.sidebar ?? defaults;
   const [open, setOpen] = useState("");
@@ -39,25 +39,23 @@ export function SidebarEditor({
     <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <b>
-          {ui("侧栏组件 ·")} {rows.length}/24
+          {ui("sidebarWidgets")} {rows.length}/24
         </b>
         <Button
           type="button"
           variant="ghost"
           onClick={async () => {
-            if (await ask(ui("恢复默认的五个组件？保存设置后生效。"))) {
+            if (await ask(ui("restoreTheFiveDefaultWidgetsSaveSettingsTo"))) {
               setOpen("");
               change(defaults);
             }
           }}
         >
           <RotateCcw />
-          <DeskText>{ui("恢复默认")}</DeskText>
+          <DeskText>{ui("restoreDefaults")}</DeskText>
         </Button>
       </div>
-      <small>
-        {ui("拖动手柄或使用箭头排序。关闭开关可保留配置并隐藏组件。")}
-      </small>
+      <small>{ui("dragOrUseTheArrowsToReorderDisable")}</small>
       {rows.map((w, i) => {
         const { buttons, drop } = controls(ui, rows, i, change, "sidebar");
         const expanded = w.id === open;
@@ -80,11 +78,11 @@ export function SidebarEditor({
                   className={expanded ? "rotate-180" : ""}
                 />
                 <span className="truncate">
-                  <DeskText>{w.title || ui(cards[w.type])}</DeskText>
+                  <DeskText>{w.title || ui.label(cards[w.type])}</DeskText>
                 </span>
               </button>
               <SettingSwitch
-                aria-label={ui("显示") + ui(cards[w.type])}
+                aria-label={ui("show") + ui.label(cards[w.type])}
                 checked={!w.disabled}
                 onCheckedChange={(v) =>
                   change(
@@ -107,7 +105,7 @@ export function SidebarEditor({
         );
       })}
       <label>
-        <DeskText>{ui("添加组件")}</DeskText>
+        <DeskText>{ui("addWidget")}</DeskText>
         <select
           value=""
           disabled={rows.length >= 24}
@@ -121,7 +119,7 @@ export function SidebarEditor({
           }}
         >
           <option disabled value="">
-            {ui("选择组件类型…")}
+            {ui("chooseWidgetType")}
           </option>
           {options(ui, cards)}
         </select>
@@ -138,7 +136,7 @@ function Fields({
   terms: Term[];
   patch: (p: Partial<SidebarItem>) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const field = (
     key: keyof SidebarItem,
@@ -186,7 +184,7 @@ function Fields({
         const list = w[key] ?? [];
         return (
           <div key={k}>
-            {toggle(ui(label), !list.includes(k), (v) =>
+            {toggle(ui.label(label), !list.includes(k), (v) =>
               patch({ [key]: v ? list.filter((x) => x !== k) : [...list, k] }),
             )}
           </div>
@@ -205,31 +203,33 @@ function Fields({
   const links = w.links ?? [];
   return (
     <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 border-t pt-3">
-      {w.title && w.title !== cards[w.type] && <b>{ui(cards[w.type])}</b>}
-      {field("title", ui("组件标题"), 60, ui("留空隐藏标题"))}
-      {select("icon", ui("标题图标"), { "": ui("默认"), ...icons })}
+      {w.title && w.title !== cards[w.type] && <b>{ui.label(cards[w.type])}</b>}
+      {field("title", ui("widgetTitle"), 60, ui("leaveBlankToHideTitle"))}
+      {select("icon", ui("titleIcon"), { "": ui("default"), ...icons })}
       {w.type === "profile" && (
         <>
-          {toggle(ui("使用站主资料"), !w.custom, (v) => patch({ custom: !v }))}
+          {toggle(ui("useOwnerProfile"), !w.custom, (v) =>
+            patch({ custom: !v }),
+          )}
           {w.custom && (
             <>
-              {image(ui("名片头像"), "avatar")}
-              {field("nickname", ui("昵称"), 240)}
-              {field("bio", ui("简介"), 240)}
+              {image(ui("profileAvatar"), "avatar")}
+              {field("nickname", ui("nickname"), 240)}
+              {field("bio", ui("bio2"), 240)}
               {field("github", "GitHub", 500, "https://…")}
-              {field("website", ui("个人网站"), 500, "https://…")}
+              {field("website", ui("personalWebsite"), 500, "https://…")}
             </>
           )}
-          {select("background", ui("背景样式"), {
-            "": ui("默认"),
-            solid: ui("纯色"),
-            gradient: ui("渐变色"),
-            image: ui("图片"),
+          {select("background", ui("backgroundStyle"), {
+            "": ui("default"),
+            solid: ui("solid"),
+            gradient: ui("gradient"),
+            image: ui("image"),
           })}
-          {w.background === "image" && image(ui("背景图"))}
+          {w.background === "image" && image(ui("backgroundImage"))}
           {(w.background === "solid" || w.background === "gradient") && (
             <label>
-              <DeskText>{ui("背景色")}</DeskText>
+              <DeskText>{ui("backgroundColor")}</DeskText>
               <input
                 type="color"
                 value={w.color || "#548cff"}
@@ -239,7 +239,7 @@ function Fields({
           )}
           {w.background === "gradient" && (
             <label>
-              <DeskText>{ui("结束色")}</DeskText>
+              <DeskText>{ui("endColor")}</DeskText>
               <input
                 type="color"
                 value={w.end_color || "#4158e8"}
@@ -248,47 +248,47 @@ function Fields({
             </label>
           )}
           {switches({
-            avatar: ui("头像"),
-            name: ui("昵称"),
-            bio: ui("简介"),
-            archives: ui("文章数"),
-            categories: ui("分类数"),
-            tags: ui("标签数"),
+            avatar: ui("avatar"),
+            name: ui("nickname"),
+            bio: ui("bio2"),
+            archives: ui("postCount"),
+            categories: ui("categoryCount"),
+            tags: ui("tagCount"),
             github: "GitHub",
-            website: ui("个人网站"),
-            button: ui("底部按钮"),
+            website: ui("personalWebsite"),
+            button: ui("bottomButton"),
           })}
           {!w.hide?.includes("button") && (
             <>
-              {field("button", ui("按钮文字"), 60, ui("订阅 RSS"))}
-              {field("url", ui("按钮地址"), 1000, "/rss.xml")}
+              {field("button", ui("buttonText"), 60, ui("subscribeViaRss"))}
+              {field("url", ui("buttonUrl"), 1000, "/rss.xml")}
             </>
           )}
         </>
       )}
       {["recent", "archives", "tags"].includes(w.type) && (
         <label>
-          <DeskText>{ui("展示数量（0 表示全部）")}</DeskText>
+          <DeskText>{ui("numberToShow0ForAll")}</DeskText>
           <input
             type="number"
             min={0}
             max={100}
             value={w.limit || ""}
-            placeholder={ui("全部")}
+            placeholder={ui("all")}
             onChange={(e) => patch({ limit: Number(e.target.value) })}
           />
         </label>
       )}
       {w.type === "tags" && (
         <>
-          {select("sort", ui("排序"), {
-            "": ui("默认顺序"),
-            count: ui("文章数从多到少"),
-            name: ui("名称"),
+          {select("sort", ui("sort"), {
+            "": ui("defaultOrder"),
+            count: ui("mostPostsFirst"),
+            name: ui("name"),
           })}
-          {switches({ color: ui("彩色标签") })}
+          {switches({ color: ui("coloredTags") })}
           <label>
-            <DeskText>{ui("指定标签（留空显示全部）")}</DeskText>
+            <DeskText>{ui("tagsBlankForAll")}</DeskText>
             <select
               multiple
               value={w.tags ?? []}
@@ -312,19 +312,19 @@ function Fields({
             variant="outline"
             onClick={() => patch({ tags: [] })}
           >
-            <DeskText>{ui("清除筛选")}</DeskText>
+            <DeskText>{ui("clearFilters")}</DeskText>
           </Button>
         </>
       )}
       {w.type === "recent" && (
         <>
           <label>
-            <DeskText>{ui("指定分类")}</DeskText>
+            <DeskText>{ui("category")}</DeskText>
             <select
               value={w.category ?? ""}
               onChange={(e) => patch({ category: e.target.value })}
             >
-              <option value="">{ui("全部分类")}</option>
+              <option value="">{ui("allCategories")}</option>
               {terms
                 .filter((t) => t.kind === "categories")
                 .map((t) => (
@@ -334,45 +334,45 @@ function Fields({
                 ))}
             </select>
           </label>
-          {switches({ cover: ui("展示封面") })}
-          {toggle(ui("展示日期"), !!w.show_date, (show_date) =>
+          {switches({ cover: ui("showCovers") })}
+          {toggle(ui("showDates"), !!w.show_date, (show_date) =>
             patch({ show_date }),
           )}
         </>
       )}
       {w.type === "archives" && (
         <>
-          {toggle(ui("按年归档"), !!w.yearly, (yearly) => patch({ yearly }))}
-          {switches({ count: ui("展示篇数") })}
+          {toggle(ui("groupByYear"), !!w.yearly, (yearly) => patch({ yearly }))}
+          {switches({ count: ui("showPostCount") })}
         </>
       )}
       {w.type === "stats" &&
         switches({
-          posts: ui("文章总数"),
-          days: ui("建站天数"),
-          words: ui("全站字数"),
+          posts: ui("totalPosts"),
+          days: ui("daysOnline"),
+          words: ui("wordCount"),
         })}
       {w.type === "markdown" && (
         <label>
-          <DeskText>{ui("Markdown 内容")}</DeskText>
+          <DeskText>{ui("markdownContent")}</DeskText>
           <textarea
             rows={8}
             maxLength={10000}
             value={w.markdown ?? ""}
-            placeholder={ui("支持 Markdown 排版，不执行 HTML。")}
+            placeholder={ui("supportsMarkdownHtmlIsNotExecuted")}
             onChange={(e) => patch({ markdown: e.target.value })}
           />
         </label>
       )}
       {w.type === "image" && (
         <>
-          {image(ui("卡片图片"))}
-          {field("alt", ui("图片说明"), 240)}
+          {image(ui("cardImage"))}
+          {field("alt", ui("imageDescription"), 240)}
           {field(
             "url",
-            ui("跳转地址"),
+            ui("destination3"),
             1000,
-            ui("可选，站内路径或 HTTPS 地址"),
+            ui("optionalSitePathOrHttpsUrl"),
           )}
         </>
       )}
@@ -397,8 +397,8 @@ function Fields({
                   <label key={k}>
                     <DeskText>
                       {k === "label"
-                        ? ui("链接名称")
-                        : ui("站内路径或 HTTPS 地址")}
+                        ? ui("linkName")
+                        : ui("sitePathOrHttpsUrl")}
                     </DeskText>
                     <input
                       required
@@ -423,16 +423,16 @@ function Fields({
             disabled={links.length >= 24}
             onClick={() => patch({ links: [...links, { label: "", url: "" }] })}
           >
-            <DeskText>{ui("添加链接")}</DeskText>
+            <DeskText>{ui("addLink2")}</DeskText>
           </Button>
         </>
       )}
       <b className="border-t pt-3">
-        <DeskText>{ui("展示位置")}</DeskText>
+        <DeskText>{ui("displayLocation")}</DeskText>
       </b>
       {switches(locations, "exclude")}
       <label>
-        <DeskText>{ui("展示设备")}</DeskText>
+        <DeskText>{ui("devices")}</DeskText>
         <select
           value={w.mobile_only ? "mobile" : w.desktop_only ? "desktop" : ""}
           onChange={(e) =>
@@ -443,9 +443,9 @@ function Fields({
           }
         >
           {options(ui, {
-            "": ui("全部设备"),
-            desktop: ui("仅桌面端"),
-            mobile: ui("仅移动端"),
+            "": ui("allDevices"),
+            desktop: ui("desktopOnly"),
+            mobile: ui("mobileOnly"),
           })}
         </select>
       </label>
@@ -453,7 +453,7 @@ function Fields({
   );
 }
 export function SidebarPreview({ site }: { site: Site }) {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const [page, setPage] = useState("home");
   const [mobile, setMobile] = useState(false);
@@ -475,28 +475,28 @@ export function SidebarPreview({ site }: { site: Site }) {
   return (
     <section className="site-preview panel self-start sidebar-panel">
       <h2>
-        <DeskText>{ui("侧栏预览")}</DeskText>
+        <DeskText>{ui("sidebarPreview")}</DeskText>
       </h2>
       <div className="flex gap-2">
         <select
-          aria-label={ui("预览页面")}
+          aria-label={ui("previewPage")}
           value={page}
           onChange={(e) => setPage(e.target.value)}
         >
           {options(ui, locations)}
         </select>
         <select
-          aria-label={ui("预览设备")}
+          aria-label={ui("previewDevice")}
           value={mobile ? "mobile" : "desktop"}
           onChange={(e) => setMobile(e.target.value === "mobile")}
         >
-          {options(ui, { desktop: ui("桌面端"), mobile: ui("移动端") })}
+          {options(ui, { desktop: ui("desktop"), mobile: ui("mobile") })}
         </select>
       </div>
       {terms.error || posts.error ? (
-        <p>{ui("预览数据加载失败")}</p>
+        <p>{ui("unableToLoadPreview")}</p>
       ) : !terms.data || !posts.data ? (
-        <p>{ui("加载中…")}</p>
+        <p>{ui("loading")}</p>
       ) : (
         <div
           className="journal sidebar-preview"

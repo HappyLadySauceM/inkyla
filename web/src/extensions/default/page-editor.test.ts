@@ -1,14 +1,17 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { defaultHero } from "@/lib/home-hero";
 import { usePageEditor } from "./page-editor";
 import { standalonePage } from "./page-layout";
 
-it("普通页面和首页大屏均可编辑，独立布局仅用于首页大屏", () => {
+it("普通页面和首页大屏均可编辑，独立布局仅用于首页大屏", async () => {
   const hero = defaultHero("首页");
-  const { result, rerender } = renderHook(usePageEditor, {
-    initialProps: hero,
-  });
+  const { result, rerender } = await act(async () =>
+    renderHook(usePageEditor, {
+      initialProps: hero,
+    }),
+  );
+  await waitFor(() => expect(result.current).not.toBeNull());
   expect(result.current).toMatchObject({
     canLink: false,
     canHost: false,

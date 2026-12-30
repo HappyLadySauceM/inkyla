@@ -44,9 +44,9 @@ export function CopyCode({ read }: { read: () => string }) {
     setTimeout(() => set(""), 2000);
   }
   return (
-    <button type="button" aria-label={ui("复制代码")} onClick={copy}>
+    <button type="button" aria-label={ui("copyCode")} onClick={copy}>
       {result === "已复制" ? <Check /> : <Copy />}
-      {ui(result || "复制")}
+      {ui.label(result || "复制")}
     </button>
   );
 }
@@ -65,7 +65,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
     <pre
       tabIndex={0}
       role="region"
-      aria-label={ui("代码块")}
+      aria-label={ui("codeBlock")}
       className={wrap ? "wrapped" : ""}
     >
       {numbers && !wrap && (
@@ -81,7 +81,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
       <div className="codebar">
         <b>{lang || "text"}</b>
         <button
-          title={ui("显示行号")}
+          title={ui("showLineNumbers")}
           aria-pressed={numbers}
           disabled={wrap}
           onClick={() => count(!numbers)}
@@ -89,13 +89,13 @@ function CodeBlock({ children }: { children: ReactNode }) {
           <ListOrdered />
         </button>
         <button
-          title={ui("自动换行")}
+          title={ui("wrapLines")}
           aria-pressed={wrap}
           onClick={() => toggle(!wrap)}
         >
           <WrapText />
         </button>
-        <button title={ui("展开代码")} onClick={() => open(true)}>
+        <button title={ui("expandCode")} onClick={() => open(true)}>
           <Maximize2 />
         </button>
         <CopyCode read={() => raw} />
@@ -103,13 +103,13 @@ function CodeBlock({ children }: { children: ReactNode }) {
       {code}
       {lines > 16 && (
         <button className="more-code" onClick={() => expand(!long)}>
-          {long ? ui("收起代码") : ui("显示全部 {} 行", lines)}
+          {long ? ui("collapseCode") : ui("showAllLines", { count: lines })}
         </button>
       )}
       <Modal
         open={full}
-        title={lang || ui("代码")}
-        description={ui("{} 行", lines)}
+        title={lang || ui("code")}
+        description={ui("lineCount", { count: lines })}
         wide
         onClose={() => open(false)}
       >
@@ -222,13 +222,13 @@ function InlineImage({ src, alt }: { src: string; alt: string }) {
   if (error || !src || !/^https?:\/\/|^\/(?!\/)/i.test(src))
     return (
       <span className="missing-image">
-        {ui("图片不可用")} · {alt}
+        {ui("imageUnavailable")} · {alt}
       </span>
     );
   return (
     <MediaImage
       src={src}
-      alt={alt.replace(/\|\d+$/, "") || ui("图片")}
+      alt={alt.replace(/\|\d+$/, "") || ui("image")}
       width={800}
       height={500}
       style={{ width: width ? Math.min(+width, 2400) : "auto", height: "auto" }}
@@ -312,7 +312,7 @@ export function Markdown({
           a: ({ href, children }) =>
             href?.startsWith("asset:") ? (
               <a href={asset(href)} download>
-                {children || ui("下载附件")}
+                {children || ui("downloadAttachment")}
               </a>
             ) : (
               <a href={href ? localPath(locale, href) : undefined}>
@@ -340,7 +340,7 @@ export function Markdown({
               className="my-6 min-w-0 overflow-x-auto"
               tabIndex={0}
               role="region"
-              aria-label={ui("表格横向滚动")}
+              aria-label={ui("scrollTableHorizontally")}
             >
               <table>{children}</table>
             </div>

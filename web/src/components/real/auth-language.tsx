@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { Languages } from "lucide-react";
 import { APIError } from "@/lib/api/client";
-import { authCookie, authMessages, type AuthKey } from "@/lib/i18n/auth";
+import { auth } from "@/lib/i18n/catalogs";
+import { authCookie, type AuthKey } from "@/lib/i18n/auth";
 import { type Locale, isLocale, locales, localeNames } from "@/lib/i18n/locale";
 
 export function authError(error: unknown): AuthKey {
@@ -17,12 +18,12 @@ export function authError(error: unknown): AuthKey {
 
 export function useAuthLanguage(initial: Locale, title: AuthKey) {
   const [locale, select] = useState(initial);
-  const t = authMessages[locale];
+  const t = auth.useText(locale);
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.lang;
     root.lang = locale;
-    document.title = t[title] + " · inkyla";
+    document.title = t(title) + " · inkyla";
     return () => {
       root.lang = previous;
     };
@@ -31,7 +32,7 @@ export function useAuthLanguage(initial: Locale, title: AuthKey) {
     <label className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm hover:bg-muted focus-within:ring-2">
       <Languages className="size-4" aria-hidden />
       <select
-        aria-label={t.language}
+        aria-label={t("language")}
         value={locale}
         className="max-w-28 cursor-pointer bg-transparent outline-none"
         onChange={(event) => {

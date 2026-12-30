@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useEditorText } from "@/lib/i18n/controls";
 
 import { tip } from "@/components/ui/tips";
 import { useState, useEffect, useMemo } from "react";
@@ -38,7 +38,7 @@ function Resource({
   jump: (offset: number) => void;
   replace: (r: Reference, v: string) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const motion = useDeskMotion();
   const [editing, edit] = useState(false),
@@ -64,16 +64,18 @@ function Resource({
         {file.data?.name || r.label || r.url}
       </button>
       <small>
-        {missing ? ui("未解析 ·") + " " : ""}
+        {missing ? ui("unresolved") + " " : ""}
         {asset
           ? file.data?.visibility === "private"
-            ? ui("私有附件")
-            : ui("媒体附件")
+            ? ui("privateAttachment")
+            : ui("mediaAttachment")
           : dest}
       </small>
       <Sheet open={editing} onOpenChange={edit}>
         <SheetContent {...motion} className="writer-sheet resource-sheet">
-          <SheetTitle>{asset ? ui("媒体附件") : ui("编辑链接")}</SheetTitle>
+          <SheetTitle>
+            {asset ? ui("mediaAttachment") : ui("editLink2")}
+          </SheetTitle>
           <SheetDescription>
             {file.data?.name || r.label || r.url}
           </SheetDescription>
@@ -94,7 +96,7 @@ function Resource({
                   jump(r.from);
                 }}
               >
-                {ui("定位原文")}
+                {ui("locateSource")}
               </button>
               <button
                 disabled={asset && !file.data}
@@ -112,27 +114,27 @@ function Resource({
                           )
                         : dest,
                     );
-                    tip(ui("已复制"));
+                    tip(ui("copied"));
                   } catch {
-                    tip(ui("复制失败"), "error");
+                    tip(ui("copyFailed"), "error");
                   }
                 }}
               >
-                {ui("复制")}
+                {ui("copy2")}
               </button>
               {target && (
                 <SafeLink href={"/admin/posts/" + target.id}>
-                  {ui("打开笔记")}
+                  {ui("openNote")}
                 </SafeLink>
               )}
               {asset && file.data && (
                 <a href={fileBytes(file.data.id)} download={file.data.name}>
-                  {ui("下载附件")}
+                  {ui("downloadAttachment")}
                 </a>
               )}
               {!target && /^https?:/.test(dest) && (
                 <a href={dest} target="_blank" rel="noreferrer">
-                  {ui("打开链接")}
+                  {ui("openLink")}
                 </a>
               )}
             </div>
@@ -146,7 +148,7 @@ function Resource({
                     (!/^asset:[\w-]+$/.test(value) &&
                       !defaultUrlTransform(value))
                   ) {
-                    tip(ui("请输入有效链接"), "error");
+                    tip(ui("enterAValidLink"), "error");
                     return;
                   }
                   replace(r, resourceLink({ ...r, label }, value));
@@ -154,16 +156,16 @@ function Resource({
                 }}
               >
                 <label>
-                  {ui("显示文字")}
+                  {ui("displayText")}
                   <input
                     value={label}
                     onChange={(e) => rename(e.target.value)}
                   />
                 </label>
                 <label>
-                  {ui("目标链接")}
+                  {ui("destination2")}
                   <input
-                    aria-label={ui("目标链接")}
+                    aria-label={ui("destination2")}
                     required
                     value={url}
                     onChange={(e) => set(e.target.value)}
@@ -171,9 +173,11 @@ function Resource({
                 </label>
                 <div className="sheet-actions">
                   <button type="button" onClick={() => choose(true)}>
-                    {ui("从媒体库替换")}
+                    {ui("replaceFromMediaLibrary")}
                   </button>
-                  <button className="primary-action">{ui("应用修改")}</button>
+                  <button className="primary-action">
+                    {ui("applyChanges")}
+                  </button>
                 </div>
               </form>
             )}
@@ -218,7 +222,7 @@ export function NoteTools({
   restore: (n: Note) => void;
   download: (n: Note, bundle: boolean) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const motion = useDeskMotion();
   const [q, search] = useState(""),
@@ -297,7 +301,7 @@ export function NoteTools({
   if (tab === "历史版本")
     return (
       <>
-        {!id && ui("保存后即可查看历史版本")}
+        {!id && ui("saveToViewHistory")}
         {versions.error && message(versions.error, ui)}
         {!!eligible.length && (
           <div className="history-actions">
@@ -310,23 +314,25 @@ export function NoteTools({
                   select(e.target.checked ? eligible.slice(0, 500) : [])
                 }
               />
-              {eligible.length > 500 ? ui("选择前 500 条") : ui("全选已加载")}
+              {eligible.length > 500
+                ? ui("selectFirst500")
+                : ui("selectAllLoaded")}
             </label>
             <button
               disabled={!selected.length || deletion.isPending}
               onClick={async () => {
                 if (
                   await ask(
-                    ui("确定删除选中的") +
+                    ui("permanentlyDeleteTheSelected") +
                       " " +
                       selected.length +
-                      (" " + ui("条历史版本？删除后无法恢复。")),
+                      (" " + ui("revisionsThisCannotBeUndone")),
                   )
                 )
                   deletion.mutate(selected);
               }}
             >
-              {ui("批量删除")}
+              {ui("bulkDelete")}
               {selected.length ? " (" + selected.length + ")" : ""}
             </button>
           </div>
@@ -335,7 +341,7 @@ export function NoteTools({
           <div className="history-row" key={v.revision}>
             <input
               type="checkbox"
-              aria-label={ui("选择修订") + " " + v.revision}
+              aria-label={ui("selectRevision") + " " + v.revision}
               checked={selected.includes(v.revision)}
               disabled={
                 !canDelete(v.revision) ||
@@ -364,19 +370,21 @@ export function NoteTools({
               }}
             >
               <b>
-                {v.autosave ? ui("自动保存") : ui("修订") + " " + v.revision}
+                {v.autosave
+                  ? ui("autosave")
+                  : ui("revision2") + " " + v.revision}
               </b>
-              {v.revision === revision ? " " + ui("· 当前") : ""}
+              {v.revision === revision ? " " + ui("current") : ""}
               {v.revision === publishedRevision
-                ? " " + ui("· 已发布")
-                : ""} · {v.body.length} {ui("字")}
+                ? " " + ui("published2")
+                : ""} · {v.body.length} {ui("characters")}
               <small>{v.title}</small>
             </button>
           </div>
         ))}
         {versions.hasNextPage && (
           <button onClick={() => versions.fetchNextPage()}>
-            {ui("更早版本")}
+            {ui("olderVersion")}
           </button>
         )}
         <Sheet
@@ -388,20 +396,20 @@ export function NoteTools({
           <SheetContent {...motion} className="writer-sheet version-sheet">
             <SheetTitle>
               {version?.autosave
-                ? ui("自动保存")
-                : ui("修订") + " " + version?.revision}
+                ? ui("autosave")
+                : ui("revision2") + " " + version?.revision}
             </SheetTitle>
             <SheetDescription>
-              {ui("恢复到草稿后，已发布内容保持不变。")}
+              {ui("restoringADraftLeavesThePublishedVersionUnchanged")}
             </SheetDescription>
             {version && (
               <>
                 <div className="sheet-actions">
                   <button aria-pressed={diff} onClick={() => compare(true)}>
-                    {ui("版本变更")}
+                    {ui("changes2")}
                   </button>
                   <button aria-pressed={!diff} onClick={() => compare(false)}>
-                    {ui("完整查看")}
+                    {ui("fullView")}
                   </button>
                   {diff && (
                     <>
@@ -410,27 +418,25 @@ export function NoteTools({
                           disabled={versions.isFetchingNextPage}
                           onClick={() => versions.fetchNextPage()}
                         >
-                          {ui("载入更早版本")}
+                          {ui("loadOlderRevisions")}
                         </button>
                       )}
                       <select
-                        aria-label={ui("比较版本")}
+                        aria-label={ui("compareVersions")}
                         value={baseline}
                         onChange={(e) => against(e.target.value)}
                       >
                         <option value="previous">
                           {previous
-                            ? ui("上一版 → 当前所选")
-                            : ui("初始内容 → 当前所选")}
+                            ? ui("previousSelected")
+                            : ui("initialSelected")}
                         </option>
-                        <option value="current">
-                          {ui("当前所选 → 编辑中")}
-                        </option>
+                        <option value="current">{ui("selectedEditing")}</option>
                         {history
                           .filter((v) => v.revision !== version.revision)
                           .map((v) => (
                             <option key={v.revision} value={v.revision}>
-                              {ui("修订")} {v.revision} {ui("→ 当前所选")}
+                              {ui("revision2")} {v.revision} {ui("selected")}
                             </option>
                           ))}
                       </select>
@@ -447,7 +453,7 @@ export function NoteTools({
                     <>
                       {version.cover && (
                         <MediaImage
-                          alt={ui("文章封面")}
+                          alt={ui("postCover")}
                           width={900}
                           height={270}
                           src={fileBytes(version.cover)}
@@ -475,34 +481,34 @@ export function NoteTools({
                       onClick={async () => {
                         if (
                           await ask(
-                            ui("确定删除修订") +
+                            ui("deleteRevision2") +
                               " " +
                               version.revision +
-                              ui("？删除后无法恢复。"),
+                              ui("thisCannotBeUndone"),
                           )
                         )
                           deletion.mutate([version.revision]);
                       }}
                     >
-                      {ui("删除版本")}
+                      {ui("deleteRevision")}
                     </button>
                   )}
                   <button onClick={() => download(draft(version), false)}>
-                    {ui("导出 MD")}
+                    {ui("exportMd")}
                   </button>
                   <button onClick={() => download(draft(version), true)}>
-                    {ui("导出 ZIP")}
+                    {ui("exportZip")}
                   </button>
                   <button
                     className="primary-action"
                     onClick={async () => {
-                      if (await ask(ui("将该版本恢复为新草稿？"))) {
+                      if (await ask(ui("restoreThisVersionAsANewDraft"))) {
                         restore(draft(version));
                         pick(undefined);
                       }
                     }}
                   >
-                    {ui("恢复为草稿")}
+                    {ui("restoreAsDraft")}
                   </button>
                 </div>
               </>
@@ -528,9 +534,9 @@ export function NoteTools({
       <>
         <section className="references note-references">
           <h3>
-            <span>{ui("链接到当前笔记")}</span>
+            <span>{ui("linksToThisNote")}</span>
             <small>
-              {backlinks.length} {ui("篇")}
+              {backlinks.length} {ui("posts2")}
             </small>
           </h3>
           {backlinks.length ? (
@@ -544,13 +550,13 @@ export function NoteTools({
               ))}
             </ul>
           ) : (
-            <p>{ui("暂无反向链接")}</p>
+            <p>{ui("noBacklinks")}</p>
           )}
         </section>
         <h3 className="ref-label">
-          {ui("正文链接与附件 ·")} {refs.length}
+          {ui("linksAndAttachments")} {refs.length}
         </h3>
-        {!refs.length && ui("正文中尚无链接")}
+        {!refs.length && ui("noLinksYet")}
         {refs.map((r) => (
           <Resource
             r={r}
@@ -567,12 +573,12 @@ export function NoteTools({
       <label className="tool-search">
         <Search size={15} />
         <input
-          placeholder={ui("查找标题")}
+          placeholder={ui("findHeading")}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
       </label>
-      {!outline.length && <small>{ui("添加标题后将生成大纲")}</small>}
+      {!outline.length && <small>{ui("addHeadingsToGenerateAnOutline")}</small>}
       {outline.map((h, i) => {
         if (
           !h.text.toLowerCase().includes(q.toLowerCase()) ||
@@ -596,7 +602,7 @@ export function NoteTools({
           >
             {children && (
               <button
-                title={ui("展开或收起")}
+                title={ui("expandOrCollapse")}
                 onClick={() =>
                   fold(
                     folded.includes(i)
@@ -629,25 +635,25 @@ export function NoteTools({
 }
 
 function Changes({ before, after }: { before?: Note; after: Note }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const chunks = diffLines(before?.body || "", after.body, { timeout: 500 });
   let old = 0,
     next = 0;
   const fields: Record<Exclude<keyof Note, "body">, string> = {
-    title: ui("标题"),
-    category: ui("分类"),
-    tags: ui("标签"),
-    cover: ui("封面"),
-    cover_position: ui("裁切位置"),
-    summary: ui("摘要"),
-    seo_title: ui("SEO 标题"),
-    seo_description: ui("SEO 描述"),
-    no_index: ui("禁止收录"),
-    slug: ui("永久链接"),
-    featured: ui("精选"),
-    closed: ui("关闭评论"),
-    properties: ui("属性"),
+    title: ui("title"),
+    category: ui("categories"),
+    tags: ui("tags"),
+    cover: ui("cover"),
+    cover_position: ui("cropPosition"),
+    summary: ui("summary"),
+    seo_title: ui("seoTitle"),
+    seo_description: ui("seoDescription"),
+    no_index: ui("excludeFromIndexing"),
+    slug: ui("permalink2"),
+    featured: ui("featured2"),
+    closed: ui("disableComments"),
+    properties: ui("properties"),
   };
   return (
     <div className="changes">
@@ -661,16 +667,16 @@ function Changes({ before, after }: { before?: Note; after: Note }) {
           b = display(after);
         return a !== b ? (
           <p key={key}>
-            <b>{label}</b> <del>{a}</del> → <ins>{b || ui("空")}</ins>
+            <b>{label}</b> <del>{a}</del> → <ins>{b || ui("empty")}</ins>
           </p>
         ) : null;
       })}
       {!chunks ? (
-        ui("内容过长，请切换到完整查看")
+        ui("contentTooLongSwitchToFullView")
       ) : (
         <>
           <strong>
-            {ui("正文")}{" "}
+            {ui("body")}{" "}
             <ins>
               +{chunks.reduce((n, c) => n + (c.added ? c.count : 0), 0)}
             </ins>{" "}
@@ -679,7 +685,7 @@ function Changes({ before, after }: { before?: Note; after: Note }) {
             </del>
           </strong>
           {chunks.every((c) => !c.added && !c.removed) ? (
-            <p>{ui("正文没有变化")}</p>
+            <p>{ui("bodyUnchanged")}</p>
           ) : (
             chunks.map((c, i) =>
               c.value

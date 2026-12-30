@@ -1,0 +1,22 @@
+{
+  "version": "Version und Lizenz",
+  "system": "Systemupdates",
+  "license": "Lizenz und Vorteile",
+  "site": "Website-Lizenz",
+  "notes": "Versionshinweise",
+  "verified": "Signatur geprüft",
+  "prior": "Zuletzt geprüfte Version",
+  "published": "Veröffentlicht",
+  "fallback": "Keine Übersetzung verfügbar. Das geprüfte Original wird angezeigt.",
+  "changes": "Alle Änderungen",
+  "checking": "Prüfung läuft…",
+  "check": "Updates suchen",
+  "install": "Jetzt aktualisieren",
+  "recent": "Letzte Updates",
+  "current": "Aktuelle Version",
+  "stable": "Neueste stabile Version",
+  "channel": "Stabiler Kanal",
+  "last": "Zuletzt geprüft",
+  "build": "Bereitstellung und Build",
+  "daily": "Tägliche automatische Prüfung. Manuelle Prüfung einmal pro Minute möglich."
+}

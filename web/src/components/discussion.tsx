@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { useSession } from "@/lib/api/queries";
 import Link from "next/link";
@@ -26,7 +26,7 @@ export function Discussion({
   slug: string;
   closed: boolean;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const session = useSession(signedIn);
   const user = signedIn ? session.data : undefined;
@@ -46,10 +46,10 @@ export function Discussion({
     <section className="discussion">
       <h2 className="flex items-center gap-2">
         <MessageSquare size={21} />
-        {ui("评论")}
+        {ui("comments")}
       </h2>
       {closed ? (
-        <p>{ui("评论已关闭")}</p>
+        <p>{ui("commentsAreClosed")}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -63,7 +63,7 @@ export function Discussion({
               });
               f.reset();
               count(0);
-              setHint(ui("已提交，站主审核通过后公开显示。"));
+              setHint(ui("submittedYourCommentWillAppearAfterApproval"));
             } catch (err) {
               setHint(message(err, ui));
             } finally {
@@ -78,7 +78,7 @@ export function Discussion({
                   <Link
                     className="comment-avatar"
                     href={"/u/" + user.username}
-                    aria-label={ui("我的公开资料")}
+                    aria-label={ui("myPublicProfile")}
                   >
                     <Avatar
                       name={user.display_name}
@@ -92,19 +92,19 @@ export function Discussion({
               </>
             ) : (
               <input
-                placeholder={ui("你的昵称")}
-                aria-label={ui("昵称")}
+                placeholder={ui("yourNickname")}
+                aria-label={ui("nickname")}
                 name="nickname"
                 maxLength={32}
                 required
               />
             )}
-            <small>{ui("审核通过后公开显示")}</small>
+            <small>{ui("visibleAfterApproval")}</small>
           </div>
           <textarea
             onChange={(e) => count(e.target.value.length)}
-            placeholder={ui("分享你的想法…")}
-            aria-label={ui("评论正文")}
+            placeholder={ui("shareYourThoughts")}
+            aria-label={ui("commentText")}
             name="body"
             required
             maxLength={2000}
@@ -116,19 +116,19 @@ export function Discussion({
               disabled={pending}
             >
               <Send size={15} />
-              {pending ? ui("提交中…") : ui("提交评论")}
+              {pending ? ui("submitting") : ui("postComment")}
             </button>
           </div>
           <span role="status">{hint}</span>
         </form>
       )}
-      {list.isLoading && <p>{ui("正在加载评论…")}</p>}
+      {list.isLoading && <p>{ui("loadingComments")}</p>}
       {list.data && !list.data.pages.flat().length && !closed && (
         <p className="text-sm text-muted-foreground">
-          {ui("还没有留言，欢迎分享你的想法。")}
+          {ui("noCommentsYetShareYourThoughts")}
         </p>
       )}
-      {list.error && <p>{ui("评论加载失败")}</p>}
+      {list.error && <p>{ui("unableToLoadComments")}</p>}
       {list.data?.pages.flat().map((v) => (
         <article key={v.id}>
           <CommentAvatar comment={v} />
@@ -151,7 +151,7 @@ export function Discussion({
                   <Link
                     className="comment-avatar"
                     href="/"
-                    aria-label={ui("站主主页")}
+                    aria-label={ui("siteOwnerSProfile")}
                   >
                     <Avatar
                       size={28}
@@ -165,7 +165,7 @@ export function Discussion({
                     <b>{owner.display_name}</b>
                     <span className="owner-badge">
                       <BadgeCheck size={13} />
-                      {ui("站主")}
+                      {ui("siteOwner")}
                     </span>
                     <Website url={owner.website} label={owner.website_name} />
                   </div>
@@ -177,7 +177,9 @@ export function Discussion({
         </article>
       ))}
       {list.hasNextPage && (
-        <button onClick={() => list.fetchNextPage()}>{ui("更多评论")}</button>
+        <button onClick={() => list.fetchNextPage()}>
+          {ui("moreComments")}
+        </button>
       )}
     </section>
   );

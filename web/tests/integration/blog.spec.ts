@@ -3296,7 +3296,7 @@ test("Free 站点激活后换包失败，保留绑定并可直接重试", async 
   });
   await page.goto("/admin/pages");
   await page.locator('aside a[title="更新与授权"]').click();
-  await page.getByRole("button", { name: "许可证与权益" }).click();
+  await page.getByRole("button", { name: "许可证与权益", exact: true }).click();
   const input = page.getByLabel("输入购买后获得的站点激活码");
   await expect(input).toHaveAttribute("type", "password");
   const code = "KC-" + "A".repeat(26);

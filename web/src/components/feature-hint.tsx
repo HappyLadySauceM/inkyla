@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useAdminText } from "@/lib/i18n/controls";
 
 import { createContext, useContext } from "react";
 import {
@@ -17,31 +17,31 @@ import { DeskText } from "./desk-heading";
 
 const features = {
   "ai.translate": {
-    title: "AI 翻译",
-    detail: "使用站主配置的模型翻译内容。手动编辑、发布和订阅永久免费。",
+    title: "aiTranslation",
+    detail: "translateWithYourOwnModelManualEditingPublishing",
     icon: Sparkles,
   },
   "ai.chat": {
-    title: "AI 智能问答",
-    detail: "让读者围绕公开文章提问，查看回答和原文出处。",
+    title: "aiQA",
+    detail: "readersCanAskQuestionsAboutPublicPostsAnd",
     icon: MessageCircleQuestion,
   },
   "design.hero": {
-    title: "高级首页设计",
-    detail: "让首页大屏跟随已发布页面更新，或直接展示交互项目。",
+    title: "advancedHomepageDesign",
+    detail: "showPublishedPagesOrInteractiveProjectsOnYour",
     icon: Wallpaper,
   },
   "pages.advanced": {
-    title: "高级页面与项目托管",
-    detail: "使用独立页面布局，上传 ZIP 托管 H5 或 WASM 项目。",
+    title: "advancedPagesAndProjectHosting",
+    detail: "useStandaloneLayoutsAndUploadZipFilesFor",
     icon: PanelsTopLeft,
   },
   "motion.advanced": {
-    title: "高级动效与动画 SDK",
-    detail: "解锁字符聚合、动效参数和自定义动效包，使用 SDK 开发和试跑动画。",
+    title: "advancedEffectsAndAnimationSdk",
+    detail: "adjustEffectsAndCharacterAssemblyCreateTestAnd",
     icon: Sparkles,
   },
-} satisfies Record<
+} as const satisfies Record<
   GuidedFeature,
   { title: string; detail: string; icon: typeof Wallpaper }
 >;
@@ -50,7 +50,7 @@ type Feature = GuidedFeature;
 export const OpenLicense = createContext<() => void>(() => {});
 
 export function FeatureBadge({ enabled }: { enabled: boolean }) {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
 
   return (
     <span className="feature-badge" data-unlocked={enabled}>
@@ -59,7 +59,7 @@ export function FeatureBadge({ enabled }: { enabled: boolean }) {
       ) : (
         <LockKeyhole size={13} aria-hidden />
       )}
-      <DeskText>{enabled ? ui("已授权解锁") : "Pro"}</DeskText>
+      <DeskText>{enabled ? ui("unlocked") : "Pro"}</DeskText>
     </span>
   );
 }
@@ -75,7 +75,7 @@ function FeatureRow({
   compact?: boolean;
   shortcut?: boolean;
 }) {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
 
   const { title, detail, icon: Icon } = features[feature];
   const open = useContext(OpenLicense);
@@ -106,7 +106,7 @@ function FeatureRow({
         <button
           type="button"
           {...props}
-          aria-label={title + ui("，已授权解锁，查看使用说明")}
+          aria-label={ui(title) + ui("unlockedViewInstructions")}
         >
           {label}
           <ChevronRight className="feature-next" aria-hidden size={15} />
@@ -117,7 +117,7 @@ function FeatureRow({
     <button
       type="button"
       {...props}
-      aria-label={title + ui("，Pro 未解锁，查看许可证与权益")}
+      aria-label={ui(title) + ui("proLockedViewLicenseAndBenefits")}
       aria-haspopup="dialog"
       onClick={open}
     >
@@ -147,10 +147,10 @@ export function FeatureHint({
 }
 
 export function FeatureList({ granted = [] }: { granted?: string[] }) {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
 
   return (
-    <div className="feature-list" role="group" aria-label={ui("Pro 功能")}>
+    <div className="feature-list" role="group" aria-label={ui("proFeatures")}>
       {(Object.keys(features) as Feature[]).map((feature) => (
         <FeatureRow
           key={feature}

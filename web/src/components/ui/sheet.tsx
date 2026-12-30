@@ -59,60 +59,65 @@ function SheetContent({
   const ui = useCommonText();
   const sheetId = React.useId();
   return (
-    <SheetPortal>
-      <SheetOverlay />
-      <SheetPrimitive.Content
-        data-slot="sheet-content"
-        data-sheet={sheetId}
-        onOpenAutoFocus={(event) => {
-          onOpenAutoFocus?.(event);
-          if (event.defaultPrevented || !(event.target instanceof HTMLElement))
-            return;
-          event.preventDefault();
-          event.target.focus({ preventScroll: true });
-        }}
-        onEscapeKeyDown={(event) => {
-          if (event.defaultPrevented) return;
-          // A second sheet can receive focus before Radix transfers its Escape listener.
-          // 新侧栏可能已获得焦点，但 Radix 还没移交 Escape 监听器。此时只关闭最上层。
-          const top = document.querySelector<HTMLElement>(
-            '[data-slot="sheet-content"][data-state="open"]:not([aria-hidden="true"])',
-          );
-          if (top && top.dataset.sheet !== sheetId) {
+    <React.Suspense fallback={null}>
+      <SheetPortal>
+        <SheetOverlay />
+        <SheetPrimitive.Content
+          data-slot="sheet-content"
+          data-sheet={sheetId}
+          onOpenAutoFocus={(event) => {
+            onOpenAutoFocus?.(event);
+            if (
+              event.defaultPrevented ||
+              !(event.target instanceof HTMLElement)
+            )
+              return;
             event.preventDefault();
-            top
-              .querySelector<HTMLButtonElement>('[data-slot="sheet-dismiss"]')
-              ?.click();
-            return;
-          }
-          onEscapeKeyDown?.(event);
-        }}
-        className={cn(
-          "fixed z-50 flex flex-col gap-4 bg-card shadow-sm transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-250",
-          side === "right" &&
-            "inset-y-0 right-0 h-full adaptive-sheet border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-          side === "left" &&
-            "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
-          side === "top" &&
-            "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-          side === "bottom" &&
-            "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close
-            data-slot="sheet-dismiss"
-            className="absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary"
-          >
-            <XIcon className="size-4" />
-            <span className="sr-only">{ui("关闭")}</span>
-          </SheetPrimitive.Close>
-        )}
-      </SheetPrimitive.Content>
-    </SheetPortal>
+            event.target.focus({ preventScroll: true });
+          }}
+          onEscapeKeyDown={(event) => {
+            if (event.defaultPrevented) return;
+            // A second sheet can receive focus before Radix transfers its Escape listener.
+            // 新侧栏可能已获得焦点，但 Radix 还没移交 Escape 监听器。此时只关闭最上层。
+            const top = document.querySelector<HTMLElement>(
+              '[data-slot="sheet-content"][data-state="open"]:not([aria-hidden="true"])',
+            );
+            if (top && top.dataset.sheet !== sheetId) {
+              event.preventDefault();
+              top
+                .querySelector<HTMLButtonElement>('[data-slot="sheet-dismiss"]')
+                ?.click();
+              return;
+            }
+            onEscapeKeyDown?.(event);
+          }}
+          className={cn(
+            "fixed z-50 flex flex-col gap-4 bg-card shadow-sm transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-250",
+            side === "right" &&
+              "inset-y-0 right-0 h-full adaptive-sheet border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            side === "left" &&
+              "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+            side === "top" &&
+              "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+            side === "bottom" &&
+              "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            className,
+          )}
+          {...props}
+        >
+          {children}
+          {showCloseButton && (
+            <SheetPrimitive.Close
+              data-slot="sheet-dismiss"
+              className="absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary"
+            >
+              <XIcon className="size-4" />
+              <span className="sr-only">{ui("close")}</span>
+            </SheetPrimitive.Close>
+          )}
+        </SheetPrimitive.Content>
+      </SheetPortal>
+    </React.Suspense>
   );
 }
 

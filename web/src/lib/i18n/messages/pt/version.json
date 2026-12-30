@@ -1,0 +1,22 @@
+{
+  "version": "Versão e licença",
+  "system": "Atualizações",
+  "license": "Licença e benefícios",
+  "site": "Licença do site",
+  "notes": "Notas da versão",
+  "verified": "Assinatura verificada",
+  "prior": "Última versão verificada",
+  "published": "Publicação",
+  "fallback": "Tradução indisponível. Exibindo o original verificado.",
+  "changes": "Todas as alterações",
+  "checking": "Verificando…",
+  "check": "Verificar atualizações",
+  "install": "Atualizar agora",
+  "recent": "Atualizações recentes",
+  "current": "Versão atual",
+  "stable": "Última versão estável",
+  "channel": "Canal estável",
+  "last": "Última verificação",
+  "build": "Implantação e compilação",
+  "daily": "Verificação diária automática. Aguarde um minuto entre verificações manuais."
+}

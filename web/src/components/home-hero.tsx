@@ -372,7 +372,11 @@ export function HomeHero({
     >
       <div className="journal home-hero" ref={hero} hidden={!enabled}>
         {intro}
-        <a className="hero-down" href="#feed" aria-label={ui("向下浏览文章")}>
+        <a
+          className="hero-down"
+          href="#feed"
+          aria-label={ui("scrollDownToArticles")}
+        >
           <ChevronDown size={34} />
         </a>
       </div>

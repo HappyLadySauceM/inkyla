@@ -146,29 +146,29 @@ export function Login({
         </SafeLink>
         <div className="flex items-center gap-1">
           {menu}
-          <ThemeToggle labels={t} />
+          <ThemeToggle locale={locale} />
         </div>
       </div>
       <section className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-lg shadow-black/5 sm:p-10">
         <h1 className="text-2xl font-semibold tracking-tight">
-          {register ? t.create : t.login}
+          {register ? t("create") : t("login")}
         </h1>
         {register && !registrationOpen ? (
           <p role="status" className="mt-3 text-sm">
             {site.isPending
-              ? t.checking
+              ? t("checking")
               : site.isSuccess && site.data?.registration_closed === true
-                ? t.closed
-                : t.unavailable}
+                ? t("closed")
+                : t("unavailable")}
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <p className="mb-8 mt-3 text-sm leading-7 text-muted-foreground">
-              {register ? t.registerIntro : t.intro}
+              {register ? t("registerIntro") : t("intro")}
             </p>
             {register && (
               <label className="block">
-                {t.username}
+                {t("username")}
                 <input
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
@@ -179,12 +179,12 @@ export function Login({
                   onChange={(e) => setUsername(e.target.value)}
                 />
                 <small className="text-muted-foreground">
-                  {t.usernameRule}
+                  {t("usernameRule")}
                 </small>
               </label>
             )}
             <label className="block">
-              {register ? t.email : t.identifier}
+              {register ? t("email") : t("identifier")}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={register ? "email" : "text"}
@@ -196,7 +196,7 @@ export function Login({
               />
             </label>
             <label className="block">
-              {t.password}
+              {t("password")}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type={visible ? "text" : "password"}
@@ -210,7 +210,7 @@ export function Login({
             </label>
             {register && (
               <label className="block">
-                {t.confirm}
+                {t("confirm")}
                 <input
                   className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3"
                   required
@@ -220,7 +220,7 @@ export function Login({
                   onChange={(e) => setConfirm(e.target.value)}
                 />
                 <small className="text-muted-foreground">
-                  {t.passwordRule}
+                  {t("passwordRule")}
                 </small>
               </label>
             )}
@@ -230,11 +230,11 @@ export function Login({
               aria-pressed={visible}
               onClick={() => reveal(!visible)}
             >
-              {visible ? t.hide : t.show}
+              {visible ? t("hide") : t("show")}
             </button>
             {error && (
               <p role="alert" className="text-destructive">
-                {t[error]}
+                {t(error)}
               </p>
             )}
             <Button
@@ -242,20 +242,20 @@ export function Login({
               disabled={pending || retry > 0}
             >
               {retry > 0
-                ? t.retry.replace("{seconds}", retry.toLocaleString(locale))
+                ? t("retry", { seconds: t.format.number(retry) })
                 : pending
-                  ? t.wait
+                  ? t("wait")
                   : register
                     ? options.data?.verify
-                      ? t.sendVerify
-                      : t.registerLogin
-                    : t.login}
+                      ? t("sendVerify")
+                      : t("registerLogin")
+                    : t("login")}
             </Button>
           </form>
         )}
         {notice && (
           <p role="status" className="mt-3 text-sm">
-            {t[notice]}
+            {t(notice)}
           </p>
         )}
         {(!register || registrationOpen) && (
@@ -272,11 +272,11 @@ export function Login({
               href={authPath(register ? "/login" : "/register", target)}
               className="text-primary"
             >
-              {register ? t.existing : t.register}
+              {register ? t("existing") : t("register")}
             </SafeLink>
           ) : null}
           <SafeLink href="/" className="text-sm text-primary action-link">
-            {t.home}
+            {t("home")}
           </SafeLink>
         </div>
       </section>
@@ -334,33 +334,33 @@ export function ForcePasswordChange({
         </SafeLink>
         <div className="flex items-center gap-1">
           {menu}
-          <ThemeToggle labels={t} />
+          <ThemeToggle locale={locale} />
         </div>
       </div>
       <section className="space-y-6 rounded-lg border bg-card p-6 sm:p-8">
         <div>
-          <h1 className="text-2xl font-semibold">{t.change}</h1>
+          <h1 className="text-2xl font-semibold">{t("change")}</h1>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            {t.changeIntro}
+            {t("changeIntro")}
           </p>
         </div>
         {session.isPending ? (
-          <p role="status">{t.loading}</p>
+          <p role="status">{t("loading")}</p>
         ) : session.error ? (
-          <p role="alert">{t[authError(session.error)]}</p>
+          <p role="alert">{t(authError(session.error))}</p>
         ) : !session.data ? (
           <SafeLink href="/login?next=%2Fforce-password-change">
-            {t.signInFirst}
+            {t("signInFirst")}
           </SafeLink>
         ) : !session.data.must_change_password ? (
           <p role="status">
-            {t.unchanged}
-            <SafeLink href="/admin">{t.admin}</SafeLink>
+            {t("unchanged")}
+            <SafeLink href="/admin">{t("admin")}</SafeLink>
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <label className="block">
-              {t.current}
+              {t("current")}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -371,7 +371,7 @@ export function ForcePasswordChange({
               />
             </label>
             <label className="block">
-              {t.newPassword}
+              {t("newPassword")}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -384,7 +384,7 @@ export function ForcePasswordChange({
               />
             </label>
             <label className="block">
-              {t.confirmNew}
+              {t("confirmNew")}
               <input
                 className="mt-2 min-h-11 w-full rounded-lg border bg-background px-3 py-2"
                 type="password"
@@ -396,14 +396,14 @@ export function ForcePasswordChange({
             </label>
             {error && (
               <p role="alert" className="text-destructive">
-                {t[error]}
+                {t(error)}
               </p>
             )}
             <Button
               className="min-h-11 w-full whitespace-normal"
               disabled={pending}
             >
-              {pending ? t.saving : t.save}
+              {pending ? t("saving") : t("save")}
             </Button>
           </form>
         )}

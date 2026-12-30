@@ -144,6 +144,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await language.focus();
   await language.selectOption("zh-CN");
   await expect(language).toHaveValue("zh-CN");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(editor).toBeFocused();
   expect(await selection()).toEqual([draft.length - 1, draft.length - 1, ""]);
   await page.keyboard.press("Shift+ArrowLeft");
@@ -162,6 +163,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   ] as const) {
     await language.focus();
     await language.selectOption(code);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(
       page.getByRole("button", { name: save, exact: true }),
     ).toBeVisible();

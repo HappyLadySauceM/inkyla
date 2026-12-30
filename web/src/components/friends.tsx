@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { useDeskMotion } from "./desk-motion";
 import { DeskText } from "@/components/desk-heading";
@@ -21,16 +21,16 @@ function FriendFields({
   item?: Friend;
   admin?: boolean;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   return (
     <>
       <label>
-        {admin ? <DeskText>{ui("站点名称")}</DeskText> : ui("站点名称")}
+        {admin ? <DeskText>{ui("siteName")}</DeskText> : ui("siteName")}
         <input name="name" maxLength={60} defaultValue={item?.name} required />
       </label>
       <label>
-        {admin ? <DeskText>{ui("站点地址")}</DeskText> : ui("站点地址")}
+        {admin ? <DeskText>{ui("siteUrl")}</DeskText> : ui("siteUrl")}
         <input
           name="url"
           type="url"
@@ -43,9 +43,9 @@ function FriendFields({
       </label>
       <label>
         {admin ? (
-          <DeskText>{ui("头像地址（选填）")}</DeskText>
+          <DeskText>{ui("avatarUrlOptional")}</DeskText>
         ) : (
-          ui("头像地址（选填）")
+          ui("avatarUrlOptional")
         )}
         <input
           name="avatar"
@@ -58,9 +58,9 @@ function FriendFields({
       </label>
       <label>
         {admin ? (
-          <DeskText>{ui("站点简介（选填）")}</DeskText>
+          <DeskText>{ui("siteDescriptionOptional")}</DeskText>
         ) : (
-          ui("站点简介（选填）")
+          ui("siteDescriptionOptional")
         )}
         <textarea
           className="w-full"
@@ -72,16 +72,16 @@ function FriendFields({
       {admin && (
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <DeskText>{ui("分组")}</DeskText>
+            <DeskText>{ui("group")}</DeskText>
             <input
               name="category"
-              placeholder={ui("未分组")}
+              placeholder={ui("ungrouped")}
               maxLength={30}
               defaultValue={item?.category}
             />
           </label>
           <label>
-            <DeskText>{ui("优先级（高值优先）")}</DeskText>
+            <DeskText>{ui("priorityHigherFirst")}</DeskText>
             <input
               type="number"
               min={0}
@@ -127,7 +127,7 @@ export function FriendPage({
   origin: string;
   embedded?: boolean;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [open, show] = useState(false),
     [busy, wait] = useState(false),
@@ -135,16 +135,16 @@ export function FriendPage({
     [notice, notify] = useState("");
   const groups = new Map<string, Friend[]>();
   for (const friend of friends) {
-    const key = friend.category || ui("朋友们");
+    const key = friend.category || ui("friends");
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(friend);
   }
   const icon = site.avatar || site.logo_asset_id;
   const identity = [
-    ui("站点名称") + " " + site.title,
-    ui("站点地址") + " " + origin,
-    icon && ui("头像地址") + " " + new URL(file(icon), origin).href,
-    site.description && ui("站点简介") + " " + site.description,
+    ui("siteName") + " " + site.title,
+    ui("siteUrl") + " " + origin,
+    icon && ui("avatarUrl") + " " + new URL(file(icon), origin).href,
+    site.description && ui("siteDescription") + " " + site.description,
   ]
     .filter(Boolean)
     .join("\n");
@@ -153,9 +153,9 @@ export function FriendPage({
       <div className="flex flex-wrap items-center justify-between gap-5">
         {!embedded && (
           <div>
-            <h1 className="text-3xl font-bold">{ui("友链")}</h1>
+            <h1 className="text-3xl font-bold">{ui("blogroll")}</h1>
             <p className="mt-2 text-muted-foreground">
-              {ui("欢迎来串门，也欢迎把你的网站介绍给我。")}
+              {ui("exploreTheseSitesOrShareYourOwn")}
             </p>
           </div>
         )}
@@ -165,14 +165,14 @@ export function FriendPage({
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(identity);
-                notify(ui("本站信息已复制"));
+                notify(ui("siteDetailsCopied"));
               } catch {
                 notify(identity);
               }
             }}
           >
             <Copy />
-            {ui("复制本站信息")}
+            {ui("copySiteDetails")}
           </Button>
           <Button
             onClick={() => {
@@ -182,7 +182,7 @@ export function FriendPage({
             }}
           >
             <Plus />
-            {ui("申请友链")}
+            {ui("requestALink")}
           </Button>
         </div>
       </div>
@@ -196,7 +196,7 @@ export function FriendPage({
       )}
       {!friends.length && (
         <p className="my-16 text-center text-muted-foreground">
-          {ui("还没有公开的友链，欢迎提交第一份申请。")}
+          {ui("noPublicLinksYetBeTheFirstTo")}
         </p>
       )}
       {Array.from(groups, ([name, items]) => (
@@ -224,8 +224,8 @@ export function FriendPage({
         </section>
       ))}
       <Modal
-        title={ui("申请友链")}
-        description={ui("请填写 HTTPS 地址。审核通过后，以下资料将公开展示。")}
+        title={ui("requestALink")}
+        description={ui("enterAnHttpsAddressTheseDetailsBecomePublic")}
         open={open}
         onClose={() => {
           if (!busy) show(false);
@@ -243,11 +243,11 @@ export function FriendPage({
                 body: Object.fromEntries(new FormData(e.currentTarget)),
               });
               show(false);
-              notify(ui("申请已提交，等待站主审核。"));
+              notify(ui("requestSubmittedForReview"));
             } catch (err) {
               set(
                 err instanceof APIError && err.status === 409
-                  ? ui("此地址已提交，请勿重复申请。")
+                  ? ui("thisAddressWasAlreadySubmitted")
                   : message(err, ui),
               );
             } finally {
@@ -257,7 +257,7 @@ export function FriendPage({
         >
           <FriendFields />
           {error && <p role="alert">{error}</p>}
-          <Button disabled={busy}>{ui("提交申请")}</Button>
+          <Button disabled={busy}>{ui("submitRequest")}</Button>
         </form>
       </Modal>
     </section>
@@ -265,13 +265,13 @@ export function FriendPage({
 }
 
 const states = {
-  pending: "待审核",
-  approved: "已公开",
-  rejected: "已拒绝",
-  paused: "已暂停",
-};
+  pending: "pendingReview",
+  approved: "public2",
+  rejected: "rejected",
+  paused: "paused",
+} as const;
 export function FriendAdmin() {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const motion = useDeskMotion();
   const query = useData<Friend[]>("/admin/links");
@@ -284,7 +284,7 @@ export function FriendAdmin() {
   const list = rows.filter(
     (v) =>
       (!status || status === v.status) &&
-      (!category || category === (v.category || ui("未分组"))) &&
+      (!category || category === (v.category || ui("ungrouped"))) &&
       (v.name + " " + v.url).toLowerCase().includes(q.trim().toLowerCase()),
   );
   const { visible, pager } = useListPage(
@@ -294,24 +294,24 @@ export function FriendAdmin() {
   return (
     <>
       <div className="row">
-        <h1>{ui("友链管理")}</h1>
+        <h1>{ui("manageLinks")}</h1>
         <Button onClick={() => edit(null)}>
           <Plus />
-          <DeskText>{ui("新增友链")}</DeskText>
+          <DeskText>{ui("addLink")}</DeskText>
         </Button>
       </div>
       <div className="bar">
         <input
-          placeholder={ui("搜索站点名称或地址")}
+          placeholder={ui("searchSiteNameOrUrl")}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
         <select
-          aria-label={ui("审核状态")}
+          aria-label={ui("reviewStatus")}
           value={status}
           onChange={(e) => filter(e.target.value)}
         >
-          <option value="">{ui("全部状态")}</option>
+          <option value="">{ui("allStatuses")}</option>
           {Object.entries(states).map(([key, label]) => (
             <option key={key} value={key}>
               {ui(label)} · {rows.filter((v) => v.status === key).length}
@@ -319,28 +319,28 @@ export function FriendAdmin() {
           ))}
         </select>
         <select
-          aria-label={ui("友链分组")}
+          aria-label={ui("linkGroup")}
           value={category}
           onChange={(e) => group(e.target.value)}
         >
-          <option value="">{ui("全部分组")}</option>
+          <option value="">{ui("allGroups")}</option>
           {Array.from(
-            new Set(rows.map((v) => v.category || ui("未分组"))),
+            new Set(rows.map((v) => v.category || ui("ungrouped"))),
             (name) => (
               <option key={name}>{name}</option>
             ),
           )}
         </select>
         <SafeLink href="/links">
-          <DeskText>{ui("查看友链页 ↗")}</DeskText>
+          <DeskText>{ui("viewBlogroll")}</DeskText>
         </SafeLink>
       </div>
       {query.error ? (
         message(query.error, ui)
       ) : query.isLoading ? (
-        <LoadingRows label={ui("正在读取友链…")} />
+        <LoadingRows label={ui("loadingLinks")} />
       ) : !list.length ? (
-        <p className="empty">{ui("暂无符合条件的友链")}</p>
+        <p className="empty">{ui("noMatchingLinks")}</p>
       ) : (
         <ul className="management-list divide-y rounded-xl border bg-card">
           {visible.map((item) => {
@@ -378,7 +378,7 @@ export function FriendAdmin() {
                   <small>
                     <DeskText>
                       {ui(states[item.status])} ·{" "}
-                      {item.category || ui("未分组")} {ui("· 优先级")}{" "}
+                      {item.category || ui("ungrouped")} {ui("priorityLabel")}{" "}
                       {item.priority} · {item.created_at.slice(0, 10)}
                     </DeskText>
                   </small>
@@ -390,12 +390,14 @@ export function FriendAdmin() {
                       variant="outline"
                       onClick={() => change("paused")}
                     >
-                      <DeskText>{ui("暂停")}</DeskText>
+                      <DeskText>{ui("pause")}</DeskText>
                     </Button>
                   ) : (
                     <Button disabled={busy} onClick={() => change("approved")}>
                       <DeskText>
-                        {item.status === "paused" ? ui("恢复") : ui("通过")}
+                        {item.status === "paused"
+                          ? ui("restore")
+                          : ui("approve")}
                       </DeskText>
                     </Button>
                   )}
@@ -405,7 +407,7 @@ export function FriendAdmin() {
                       variant="outline"
                       onClick={() => change("rejected")}
                     >
-                      <DeskText>{ui("拒绝")}</DeskText>
+                      <DeskText>{ui("reject")}</DeskText>
                     </Button>
                   )}
                   <Button
@@ -413,14 +415,18 @@ export function FriendAdmin() {
                     disabled={busy}
                     onClick={() => edit(item)}
                   >
-                    <DeskText>{ui("编辑")}</DeskText>
+                    <DeskText>{ui("edit2")}</DeskText>
                   </Button>
                   <Button
                     variant="ghost"
                     className="text-destructive"
                     disabled={busy}
                     onClick={async () => {
-                      if (await ask(ui("永久删除友链「") + item.name + "」？"))
+                      if (
+                        await ask(
+                          ui("permanentlyDeleteLink") + item.name + "」？",
+                        )
+                      )
                         run(() =>
                           api(path, {
                             method: "DELETE",
@@ -429,7 +435,7 @@ export function FriendAdmin() {
                         );
                     }}
                   >
-                    <DeskText>{ui("删除")}</DeskText>
+                    <DeskText>{ui("delete")}</DeskText>
                   </Button>
                 </div>
               </li>
@@ -440,11 +446,11 @@ export function FriendAdmin() {
       {pager}
       <Modal
         open={editing !== undefined}
-        title={editing ? ui("编辑友链") : ui("新增友链")}
+        title={editing ? ui("editLink") : ui("addLink")}
         description={
           editing
-            ? ui("保存资料不会改变审核状态。")
-            : ui("站主添加的友链会直接公开。")
+            ? ui("savingDetailsKeepsTheReviewStatusUnchanged")
+            : ui("linksAddedByTheOwnerAreImmediatelyPublic")
         }
         onClose={() => {
           if (!busy) edit(undefined);
@@ -471,7 +477,9 @@ export function FriendAdmin() {
         >
           <FriendFields admin item={editing ?? undefined} />
           <Button disabled={busy}>
-            <DeskText>{editing ? ui("保存修改") : ui("添加并公开")}</DeskText>
+            <DeskText>
+              {editing ? ui("saveChanges") : ui("addAndPublish")}
+            </DeskText>
           </Button>
         </form>
       </Modal>

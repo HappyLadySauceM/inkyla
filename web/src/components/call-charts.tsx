@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useMonitorText } from "@/lib/i18n/controls";
 
 import { DeskText } from "@/components/desk-heading";
 import { chartInk } from "./chart-ink";
@@ -100,9 +100,9 @@ function Summary({
   keyTotal?: number;
   days: Daily[];
 }) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const cards: {
     title: string;
@@ -111,33 +111,33 @@ function Summary({
     unit?: string;
   }[] = [
     {
-      title: ui("AI 调用"),
+      title: ui("aiCalls"),
       icon: Sparkles,
       get: (d) => d.AI,
     },
     {
-      title: ui("Token 消耗"),
+      title: ui("tokenUsage"),
       icon: Coins,
       get: (d) => (d.AI && !d.Reported ? null : d.Tokens),
     },
     {
-      title: ui("MCP 调用"),
+      title: ui("mcpCalls"),
       icon: Cable,
       get: (d) => d.MCP,
     },
     {
-      title: ui("活跃密钥"),
+      title: ui("activeKeys"),
       icon: KeyRound,
       get: (d) => d.Active,
     },
     {
-      title: ui("调用成功率"),
+      title: ui("successRate"),
       icon: CheckCircle2,
       get: rate,
       unit: "%",
     },
     {
-      title: ui("平均响应"),
+      title: ui("averageResponseTime"),
       icon: Timer,
       get: latency,
       unit: " ms",
@@ -172,18 +172,17 @@ function Summary({
             </strong>
             <small data-desk-ink>
               {!data.Comparable || previous === null || current === null
-                ? ui("暂无环比")
+                ? ui("noComparisonAvailable")
                 : previous === 0
                   ? current
-                    ? ui("上期为 0")
-                    : ui("环比持平")
+                    ? ui("previousPeriod0")
+                    : ui("unchanged2")
                   : Math.abs(delta) < 0.05
-                    ? ui("环比持平")
-                    : ui(
-                        "环比 {} {}%",
-                        delta > 0 ? "↑" : "↓",
-                        num(Math.abs(delta)),
-                      )}
+                    ? ui("unchanged2")
+                    : ui("change", {
+                        direction: delta > 0 ? "↑" : "↓",
+                        percent: num(Math.abs(delta)),
+                      })}
             </small>
             <svg
               viewBox="0 -2 100 33"
@@ -201,9 +200,9 @@ function Summary({
 
 type Series = { dates: string[]; days: Daily[] };
 function Trend({ dates, days }: Series) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const [hover, set] = useState<number>();
   const id = useId(),
@@ -225,7 +224,7 @@ function Trend({ dates, days }: Series) {
       <div className="row">
         <h2>
           <Activity size={17} />
-          <DeskText>{ui("调用趋势")}</DeskText>
+          <DeskText>{ui("callTrends")}</DeskText>
         </h2>
         <div className="monitor-legend">
           {(["AI", "MCP"] as const).map((source) => (
@@ -241,8 +240,8 @@ function Trend({ dates, days }: Series) {
         </div>
       </div>
       <small>
-        {dates[i]} {ui("· 共")} {num(days[i].AI + days[i].MCP)} {ui("次，失败")}{" "}
-        {num(days[i].Failures)} {ui("次")}
+        {dates[i]} {ui("total")} {num(days[i].AI + days[i].MCP)}{" "}
+        {ui("callsFailures")} {num(days[i].Failures)} {ui("calls")}
       </small>
       <div className="trend-box">
         <div className="trend-axis">
@@ -255,7 +254,7 @@ function Trend({ dates, days }: Series) {
           preserveAspectRatio="none"
           tabIndex={0}
           role="slider"
-          aria-label={ui("AI 与 MCP 每日调用次数，方向键查看")}
+          aria-label={ui("dailyAiAndMcpCallsNavigateWithArrow")}
           aria-valuemin={1}
           aria-valuemax={days.length}
           aria-valuenow={i + 1}
@@ -349,22 +348,19 @@ function Trend({ dates, days }: Series) {
 const sorted = (groups: Counts) =>
   Object.entries(groups).sort((a, b) => b[1] - a[1]);
 function Pie({ groups }: { groups: Counts }) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const [focus, set] = useState("");
   const rows = sorted(groups),
     total = rows.reduce((a, [, n]) => a + n, 0);
   const active = groups[focus] ? focus : "";
   return (
-    <section
-      className="panel monitor-donut"
-      aria-label={ui("MCP 调用类型分布")}
-    >
+    <section className="panel monitor-donut" aria-label={ui("mcpCallsByType")}>
       <h2>
         <ChartPie size={17} />
-        <DeskText>{ui("MCP 调用类型分布")}</DeskText>
+        <DeskText>{ui("mcpCallsByType")}</DeskText>
       </h2>
       {!total ? (
         <NoData />
@@ -374,7 +370,7 @@ function Pie({ groups }: { groups: Counts }) {
             <svg
               viewBox="0 0 120 120"
               role="img"
-              aria-label={ui("共 {} 次 MCP 调用", total)}
+              aria-label={ui("mcpCallCount", { count: total })}
             >
               {rows.map(([k, n], i) => {
                 const start =
@@ -402,7 +398,7 @@ function Pie({ groups }: { groups: Counts }) {
             </svg>
             <span>
               <strong>{num(groups[active] || total)}</strong>
-              <small>{active || ui("总调用")}</small>
+              <small>{active || ui("totalCalls")}</small>
             </span>
           </div>
           <ul>
@@ -430,18 +426,18 @@ function Pie({ groups }: { groups: Counts }) {
   );
 }
 function NoData() {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
-  return <p className="monitor-empty">{ui("暂无数据")}</p>;
+  return <p className="monitor-empty">{ui("noData")}</p>;
 }
 function Bars({
   items,
 }: {
   items: { key: string; name: string; n: number; detail?: string }[];
 }) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const max = Math.max(1, ...items.map((v) => v.n));
   return !items.length ? (
@@ -455,7 +451,7 @@ function Bars({
           </span>
           <b>
             <DeskText>
-              {num(n)} {ui("次")}
+              {num(n)} {ui("calls")}
             </DeskText>
           </b>
           <i>
@@ -472,9 +468,9 @@ function Bars({
   );
 }
 function Columns({ dates, days }: Series) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const max = Math.max(1, ...days.map((d) => d.Tokens)),
     split = days.reduce((a, d) => a + d.Split, 0);
@@ -484,25 +480,25 @@ function Columns({ dates, days }: Series) {
     <section className="panel monitor-tokens">
       <h2>
         <Coins size={17} />
-        <DeskText>{ui("AI Token 消耗")}</DeskText>
+        <DeskText>{ui("aiTokenUsage")}</DeskText>
       </h2>
       <div className="monitor-legend">
         <span>
           <i style={{ background: chartInk(1) }} />
-          {ui("输入")} {split ? num(input) : "—"}
+          {ui("input2")} {split ? num(input) : "—"}
         </span>
         <span>
           <i style={{ background: chartInk(0) }} />
-          {ui("输出")} {split ? num(output) : "—"}
+          {ui("output2")} {split ? num(output) : "—"}
         </span>
         <span>
           <i style={{ background: chartInk(8) }} />
-          {ui("未拆分")}{" "}
+          {ui("unclassified")}{" "}
           {num(days.reduce((s, d) => s + d.Tokens, 0) - input - output)}
         </span>
       </div>
       {days.some((d) => d.AI > d.Reported) && (
-        <small>{ui("仅统计服务商已上报的 Token")}</small>
+        <small>{ui("onlyTokensReportedByTheProviderAreCounted")}</small>
       )}
       <div className="monitor-columns">
         {days.map((d, i) => (
@@ -515,16 +511,16 @@ function Columns({ dates, days }: Series) {
               " Token" +
               (d.Split
                 ? " " +
-                  ui("· 输入") +
+                  ui("input") +
                   " " +
                   d.Input +
-                  (" " + ui("· 输出") + " ") +
+                  (" " + ui("output") + " ") +
                   d.Output
                 : "")
             }
             role="img"
             aria-label={
-              dates[i] + (" " + ui("消耗") + " ") + d.Tokens + " Token"
+              dates[i] + (" " + ui("usage") + " ") + d.Tokens + " Token"
             }
           >
             {[
@@ -551,7 +547,7 @@ function Columns({ dates, days }: Series) {
   );
 }
 function Calendar({ dates, days }: Series) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const short = dates.length <= 35;
   const max = Math.max(1, ...days.map((d) => d.AI + d.MCP)),
@@ -561,7 +557,7 @@ function Calendar({ dates, days }: Series) {
       <div className="row">
         <h2>
           <Flame size={17} />
-          <DeskText>{ui("调用活跃度")}</DeskText>
+          <DeskText>{ui("callActivity")}</DeskText>
         </h2>
         <small>
           {dates[0]} — {dates.at(-1)}
@@ -579,15 +575,15 @@ function Calendar({ dates, days }: Series) {
           {short &&
             Array.from({ length: 7 }, (_, day) => (
               <small key={day}>
-                {new Intl.DateTimeFormat(ui.locale, {
+                {ui.format.dateTime(Date.UTC(2024, 0, 1 + day), {
                   weekday: "short",
                   timeZone: "UTC",
-                }).format(Date.UTC(2024, 0, 1 + day))}
+                })}
               </small>
             ))}
           {dates.map((date, i) => {
             const n = days[i].AI + days[i].MCP;
-            const label = date + " · " + n + (" " + ui("次"));
+            const label = date + " · " + n + (" " + ui("calls"));
             return (
               <div
                 key={date}
@@ -617,8 +613,8 @@ function Calendar({ dates, days }: Series) {
         </div>
       </div>
       <small>
-        {!short && ui("每列一周，周一至周日 ·") + " "}
-        {ui("颜色越深，调用越多")}
+        {!short && ui("oneWeekPerColumnMondayToSunday") + " "}
+        {ui("darkerColorsIndicateMoreCalls")}
       </small>
     </section>
   );
@@ -634,9 +630,9 @@ export function Charts({
   dates: string[];
   label: (k: string) => string;
 }) {
-  const ui = useInterfaceText();
-  const num = new Intl.NumberFormat(ui.locale, { maximumFractionDigits: 1 })
-    .format;
+  const ui = useMonitorText();
+  const num = (value: number) =>
+    ui.format.number(value, { maximumFractionDigits: 1 });
 
   const days = dates.map((d) => data.Days[d] ?? empty),
     series = { days, dates };
@@ -663,12 +659,12 @@ export function Charts({
         <section className="panel">
           <h2>
             <KeyRound size={17} />
-            <DeskText>{ui("MCP 密钥调用排行")}</DeskText>
+            <DeskText>{ui("mcpKeysByUsage")}</DeskText>
           </h2>
           {idle && (
             <small>
-              {ui("本期活跃")} {keys.length}{" "}
-              {ui("个（含历史密钥） · 本期未调用")} {idle.length} {ui("个")}
+              {ui("activeThisPeriod")} {keys.length}{" "}
+              {ui("includingHistoricalKeysInactive")} {idle.length} {ui("keys")}
             </small>
           )}
           <Bars
@@ -677,27 +673,26 @@ export function Charts({
                 key,
                 name: v.Name + " · " + key.slice(-6),
                 n: v.Calls,
-                detail: ui(
-                  "成功率 {}% · 最后调用 {}",
-                  num((1 - v.Failures / v.Calls) * 100),
-                  new Date(v.Last * 1000)
+                detail: ui("successRateLastCall", {
+                  rate: num((1 - v.Failures / v.Calls) * 100),
+                  last: new Date(v.Last * 1000)
                     .toISOString()
                     .slice(0, 16)
                     .replace("T", " "),
-                ),
+                }),
               })),
               ...(idle ?? []).map((t) => ({
                 key: t.ID,
                 name: t.Name + " · " + t.ID.slice(-6),
                 n: 0,
                 detail: t.LastUsed
-                  ? ui("最后使用") +
+                  ? ui("lastUsed2") +
                     " " +
                     new Date(t.LastUsed * 1000)
                       .toISOString()
                       .slice(0, 16)
                       .replace("T", " ")
-                  : ui("从未使用"),
+                  : ui("neverUsed"),
               })),
             ]}
           />
@@ -709,15 +704,15 @@ export function Charts({
         <section className="panel">
           <h2>
             <Clock3 size={17} />
-            <DeskText>{ui("时段分布 · UTC")}</DeskText>
+            <DeskText>{ui("hourlyDistributionUtc")}</DeskText>
           </h2>
           <div className="monitor-columns">
             {data.Hours.map((n, i) => (
               <div
                 key={i}
-                title={i + (" " + ui("时 ·") + " ") + n + (" " + ui("次"))}
+                title={i + (" " + ui("h2") + " ") + n + (" " + ui("calls"))}
                 role="img"
-                aria-label={i + (" " + ui("时") + " ") + n + (" " + ui("次"))}
+                aria-label={i + (" " + ui("h") + " ") + n + (" " + ui("calls"))}
               >
                 <i style={{ height: (n * 100) / peak + "%" }} />
               </div>
@@ -734,10 +729,11 @@ export function Charts({
         <div className="row">
           <h2>
             <GitCompareArrows size={17} />
-            <DeskText>{ui("MCP 内容变更")}</DeskText>
+            <DeskText>{ui("mcpContentChanges")}</DeskText>
           </h2>
           <small>
-            {ui("敏感操作 ·")} {data.Impact.sensitive || 0} {ui("次")}
+            {ui("sensitiveOperations2")} {data.Impact.sensitive || 0}{" "}
+            {ui("calls")}
           </small>
         </div>
         <div className="impact-counts">
@@ -746,7 +742,7 @@ export function Charts({
             .map(([k, v]) => (
               <div key={k}>
                 <small>
-                  <DeskText>{ui(v)}</DeskText>
+                  <DeskText>{ui.label(v)}</DeskText>
                 </small>
                 <strong>
                   <DeskText>{data.Impact[k] ?? 0}</DeskText>
@@ -755,7 +751,7 @@ export function Charts({
             ))}
           <div>
             <small>
-              <DeskText>{ui("正文与源码 · 行")}</DeskText>
+              <DeskText>{ui("bodyAndSourceLines")}</DeskText>
             </small>
             <strong>
               {data.Compared ? (
@@ -769,19 +765,18 @@ export function Charts({
           </div>
         </div>
         <small>
-          {ui("按成功操作计数 ·")} {data.Compared} {ui("份完整文本差异")}
+          {ui("successfulOperations")} {data.Compared} {ui("completeDiffs")}
           {data.Unclassified > 0 &&
             " " +
-              ui(
-                "· {} 条旧记录无法区分新建、修改或上传阶段",
-                data.Unclassified,
-              )}
+              ui("operationStagesUnavailableForOlderRecords", {
+                count: data.Unclassified,
+              })}
         </small>
       </section>
       <div className="monitor-trio">
         <section className="panel">
           <h2>
-            <DeskText>{ui("高频修改文章 · TOP 5")}</DeskText>
+            <DeskText>{ui("mostEditedArticlesTop5")}</DeskText>
           </h2>
           <Bars
             items={articles.map(([key, v]) => ({
@@ -793,8 +788,8 @@ export function Charts({
         </section>
         {(
           [
-            [ui("MCP 高频工具"), data.Tools],
-            [ui("AI 功能分布"), data.Kinds],
+            [ui("popularMcpTools"), data.Tools],
+            [ui("aiUsageByFeature"), data.Kinds],
           ] as const
         ).map(([title, counts]) => (
           <section className="panel" key={title}>
@@ -805,7 +800,7 @@ export function Charts({
               items={sorted(counts).map(([key, n]) => ({
                 key,
                 n,
-                name: ui(label(key)),
+                name: ui.label(label(key)),
               }))}
             />
           </section>
@@ -815,10 +810,10 @@ export function Charts({
         <section className="panel monitor-failures">
           <div className="row">
             <h2>
-              <DeskText>{ui("失败原因")}</DeskText>
+              <DeskText>{ui("failureReasons")}</DeskText>
             </h2>
             <small>
-              {ui("全部失败 ·")} {data.Current.Failures}
+              {ui("allFailures")} {data.Current.Failures}
             </small>
           </div>
           <Bars
@@ -832,17 +827,16 @@ export function Charts({
         <section className="panel">
           <div className="row">
             <h2>
-              <DeskText>{ui("响应耗时分布")}</DeskText>
+              <DeskText>{ui("responseTimes")}</DeskText>
             </h2>
             <small>
               {data.Current.Measured
-                ? ui(
-                    "P95 {} ms · P99 {} ms · {} 次采样",
-                    data.P95,
-                    data.P99,
-                    data.Current.Measured,
-                  )
-                : ui("暂无采样")}
+                ? ui("p95MsP99MsSamples", {
+                    p95: data.P95,
+                    p99: data.P99,
+                    count: data.Current.Measured,
+                  })
+                : ui("noSamples")}
             </small>
           </div>
           <Bars

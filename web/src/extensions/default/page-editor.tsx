@@ -33,7 +33,7 @@ export function usePagePreview(page: PageInput): PagePreviewData {
   const ui = useCommonText();
   return nativeFormat(page)
     ? { display: page }
-    : { notice: ui("已保留原页面数据，请使用官方发行版预览。") };
+    : { notice: ui("pageDataPreservedPreviewWithTheOfficialRelease") };
 }
 
 export function usePageEditor(page: PageInput): PageEditorOptions {
@@ -49,7 +49,7 @@ export function usePageEditor(page: PageInput): PageEditorOptions {
     publishReady: !locked,
     renderEditor: () => (
       <small>
-        {ui("已保留原页面数据")} · {page.format}
+        {ui("originalPageDataPreserved")} · {page.format}
       </small>
     ),
   };

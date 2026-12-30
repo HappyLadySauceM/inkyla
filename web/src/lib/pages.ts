@@ -1,6 +1,3 @@
-import nav from "@/lib/i18n/navigation.json";
-import type { Locale } from "@/lib/i18n/locale";
-import blog from "@/lib/i18n/blog.json";
 import type { Site, SiteLink, PageSummary } from "./api/types";
 
 export const linksPageID = "00000000-0000-4000-8000-000000000002";
@@ -61,10 +58,8 @@ export const defaultNav: SiteLink[] = builtins
 export function publishedSite(
   site: Site,
   pages: PageSummary[],
-  locale: Locale = "zh-CN",
+  defaults: readonly string[] = defaultNav.map(({ label }) => label),
 ): Site {
-  const n = nav[locale];
-  const defaults = [blog[locale].home, n.category, n.tag, n.archive];
   const index = new Map(pages.map((v) => [v.id, v.slug]));
   const resolve = (links: SiteLink[]) =>
     links.flatMap((l) => {
