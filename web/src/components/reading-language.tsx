@@ -1,4 +1,5 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 import { useInitial } from "@/lib/i18n/initial";
 import { api } from "@/lib/api/client";
@@ -26,6 +27,7 @@ export function ReadingLanguage({
   signedIn: boolean;
 }) {
   const router = useRouter();
+  const interactive = useHydrated();
   const [busy, setBusy] = useState(false);
   const [pending, transition] = useTransition();
   const t = navigationCatalog.useText(locale, useInitial(locale)?.navigation);
@@ -38,7 +40,7 @@ export function ReadingLanguage({
       <select
         aria-label={label}
         value={locale}
-        disabled={busy || pending}
+        disabled={!interactive || busy || pending}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         onChange={async (event) => {
           const code = event.currentTarget.value;

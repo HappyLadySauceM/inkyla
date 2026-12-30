@@ -1,4 +1,5 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useAdminText } from "@/lib/i18n/controls";
 
 import { translation as translationMessagesCatalog } from "@/lib/i18n/catalogs";
@@ -220,6 +221,7 @@ export function Admin({
   id?: string;
   initialLocale: Locale;
 }) {
+  const interactive = useHydrated();
   const [locale, setLocale] = useState(initialLocale);
   usePageLanguage(locale);
   useEffect(() => {
@@ -384,7 +386,7 @@ export function Admin({
                   aria-label={authLabel}
                   className="absolute inset-0 size-full cursor-pointer opacity-0"
                   value={locale}
-                  disabled={syncing}
+                  disabled={!interactive || syncing}
                   onChange={async (event) => {
                     const code = event.currentTarget.value;
                     if (!isLocale(code)) return;

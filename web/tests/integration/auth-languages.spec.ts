@@ -122,6 +122,8 @@ test("登录首屏只携带当前语言的公共和认证文案", async ({ page 
   const response = await page.goto("/login");
   const source = await response!.text();
   expect(source).toContain("usernameRule");
+  expect(source).toMatch(/<select\b[^>]*\bdisabled/);
+  await expect(page.getByRole("combobox")).toBeEnabled();
   expect(source).not.toContain("disabledOnThisSite");
   expect(source).not.toContain("preferenceError");
   await expect(page.getByRole("heading")).toHaveText("Sign in");

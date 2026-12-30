@@ -1,4 +1,5 @@
 "use client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { auth, common } from "@/lib/i18n/catalogs";
 import { startTransition, useEffect, useState } from "react";
 import { Languages } from "lucide-react";
@@ -18,6 +19,7 @@ export function authError(error: unknown): AuthKey {
 }
 
 export function useAuthLanguage(initial: Locale, title: AuthKey) {
+  const interactive = useHydrated();
   const [locale, select] = useState(initial);
   usePageLanguage(locale);
   const t = useAuthText(locale);
@@ -39,7 +41,7 @@ export function useAuthLanguage(initial: Locale, title: AuthKey) {
         aria-label={t("language")}
         value={locale}
         className="max-w-28 cursor-pointer bg-transparent outline-none"
-        disabled={busy}
+        disabled={!interactive || busy}
         onChange={async (event) => {
           const value = event.currentTarget.value;
           if (!isLocale(value)) return;
