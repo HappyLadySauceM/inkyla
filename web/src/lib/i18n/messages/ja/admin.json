@@ -140,7 +140,6 @@
   "categories": "カテゴリー",
   "categoryIcon": "カテゴリ アイコン",
   "group": "グループ",
-  "minutes": "分",
   "column": "コラム",
   "list": "リスト",
   "createCategoryOrTag": "カテゴリーまたはタグを作成",
@@ -214,7 +213,6 @@
   "avatarUpdated": "Avatar 更新",
   "media": "メディア",
   "mediaVisibilityAndReplacement": "メディアの可視性と代替",
-  "characters": "人物",
   "security": "セキュリティ",
   "securityLog": "セキュリティログ",
   "reviewStatus": "レビュー 状態",
@@ -696,5 +694,6 @@
   "request": "(要望 {id})",
   "proLockedViewLicenseAndBenefits": "、Pro は未解除。ライセンスと特典を表示",
   "unlockedViewInstructions": "開封、指示を表示",
-  "versionAndLicenseDescription": "バージョン、サイトライセンス、高度な機能を確認します。"
+  "versionAndLicenseDescription": "バージョン、サイトライセンス、高度な機能を確認します。",
+  "characterCount": "{count} 文字"
 }

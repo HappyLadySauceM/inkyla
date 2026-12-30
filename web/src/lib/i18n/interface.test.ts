@@ -14,6 +14,10 @@ test("dynamic values stay literal and plural forms follow the locale", async () 
     "将从 1 更新至 2",
   );
   expect(text.label("constructor")).toBe("constructor");
+  expect(text("characterCount", { count: 1 })).toBe("1 character");
+  expect((await admin.get("ru"))("characterCount", { count: 22 })).toBe(
+    "22 символа",
+  );
   expect(text("mcpCallCount", { count: 1 })).toBe("1 MCP call");
   expect(text("mcpCallCount", { count: 2 })).toBe("2 MCP calls");
   expect((await admin.get("ru"))("mcpCallCount", { count: 5 })).toBe(

@@ -140,7 +140,6 @@
   "categories": "分类",
   "categoryIcon": "分类图标",
   "group": "分组",
-  "minutes": "分钟",
   "column": "列",
   "list": "列表",
   "createCategoryOrTag": "创建分类或标签",
@@ -214,7 +213,6 @@
   "avatarUpdated": "头像已更新",
   "media": "媒体",
   "mediaVisibilityAndReplacement": "媒体可见性与替换",
-  "characters": "字",
   "security": "安全管理",
   "securityLog": "安全记录",
   "reviewStatus": "审核状态",
@@ -696,5 +694,6 @@
   "request": "（请求 {id}）",
   "proLockedViewLicenseAndBenefits": "，Pro 未解锁，查看许可证与权益",
   "unlockedViewInstructions": "，已授权解锁，查看使用说明",
-  "versionAndLicenseDescription": "查看版本、站点许可证和高级功能"
+  "versionAndLicenseDescription": "查看版本、站点许可证和高级功能",
+  "characterCount": "{count} 字"
 }

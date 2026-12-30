@@ -140,7 +140,6 @@
   "categories": "Kategorien",
   "categoryIcon": "Kategorie Ikon",
   "group": "Gruppe",
-  "minutes": "Minuten",
   "column": "Kolumne",
   "list": "Liste",
   "createCategoryOrTag": "Kategorie oder Tag erstellen",
@@ -214,7 +213,6 @@
   "avatarUpdated": "Avatar aktualisiert",
   "media": "Medien",
   "mediaVisibilityAndReplacement": "Mediensicht und Ersatz",
-  "characters": "Charaktere",
   "security": "Sicherheit",
   "securityLog": "Sicherheitslog",
   "reviewStatus": "Überprüfung Status",
@@ -696,5 +694,6 @@
   "request": "(Anforderung {id})",
   "proLockedViewLicenseAndBenefits": ", Pro gesperrt, Lizenz und Vorteile anzeigen",
   "unlockedViewInstructions": ", unlocked, Anweisungen anzeigen",
-  "versionAndLicenseDescription": "Version, Website-Lizenz und erweiterte Funktionen prüfen."
+  "versionAndLicenseDescription": "Version, Website-Lizenz und erweiterte Funktionen prüfen.",
+  "characterCount": "{count, plural, one {# Zeichen} other {# Zeichen}}"
 }

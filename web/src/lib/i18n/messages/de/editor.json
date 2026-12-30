@@ -47,7 +47,6 @@
   "blockEditor": "Blockeditor",
   "processing": "Verarbeitung…",
   "mediaAttachment": "Medienverbindung",
-  "charactersAbout": "Charaktere · Über",
   "unsavedLocalDraftFound": "Unschützte lokalen Entwürfe gefunden",
   "done": "Done",
   "fullView": "Vollständige Sicht",
@@ -168,7 +167,6 @@
   "generate": "Generieren",
   "customProperties": "Custom Eigentum",
   "draftSaved": "Entwurf gespeichert",
-  "lineColumn": "Linie, Kolonne",
   "cropPosition": "Pflanzenposition",
   "visit": "Besuch",
   "urlSlug": "URL-Kürzel",
@@ -201,5 +199,7 @@
   "top": "Top",
   "defaultVersion": "Standardversion",
   "addTag": "+ Tag hinzufügen",
-  "thisCannotBeUndone": "? Dies lässt sich nicht rückgängig machen."
+  "thisCannotBeUndone": "? Dies lässt sich nicht rückgängig machen.",
+  "readingTime": "≈ {count, plural, one {# Minute} other {# Minuten}}",
+  "cursorPosition": "Zeile {line}, Spalte {column}"
 }

@@ -47,7 +47,6 @@
   "blockEditor": "Éditeur de blocs",
   "processing": "Traitement…",
   "mediaAttachment": "Médias attachés",
-  "charactersAbout": "Les personnages · A propos",
   "unsavedLocalDraftFound": "Un projet local inédit trouvé",
   "done": "Donne",
   "fullView": "Vue complète",
@@ -168,7 +167,6 @@
   "generate": "génération",
   "customProperties": "Propriétés personnalisées",
   "draftSaved": "Brouillon enregistré",
-  "lineColumn": "La ligne, la colonne",
   "cropPosition": "Position des cultures",
   "visit": "Visite",
   "urlSlug": "Identifiant d’URL",
@@ -201,5 +199,7 @@
   "top": "Top",
   "defaultVersion": "Version par défaut",
   "addTag": "+ ajouter le tag",
-  "thisCannotBeUndone": " ? Cette suppression est irréversible."
+  "thisCannotBeUndone": " ? Cette suppression est irréversible.",
+  "readingTime": "≈ {count, plural, one {# minute} other {# minutes}}",
+  "cursorPosition": "Ligne {line}, colonne {column}"
 }

@@ -47,7 +47,6 @@
   "blockEditor": "块编辑",
   "processing": "处理中…",
   "mediaAttachment": "媒体附件",
-  "charactersAbout": "字 约",
   "unsavedLocalDraftFound": "存在未保存的本地草稿",
   "done": "完成",
   "fullView": "完整查看",
@@ -168,7 +167,6 @@
   "generate": "自动生成",
   "customProperties": "自定义属性",
   "draftSaved": "草稿保存成功",
-  "lineColumn": "行，第",
   "cropPosition": "裁切位置",
   "visit": "访问",
   "urlSlug": "访问别名",
@@ -201,5 +199,7 @@
   "top": "顶部",
   "defaultVersion": "默认版本",
   "addTag": "＋ 添加标签",
-  "thisCannotBeUndone": "？删除后无法恢复。"
+  "thisCannotBeUndone": "？删除后无法恢复。",
+  "readingTime": "约 {count} 分钟",
+  "cursorPosition": "第 {line} 行，第 {column} 列"
 }

@@ -47,7 +47,6 @@
   "blockEditor": "Editor de bloques",
   "processing": "Procesamiento…",
   "mediaAttachment": "Medios de adhesivos",
-  "charactersAbout": "Los personajes · Sobre",
   "unsavedLocalDraftFound": "Descubren un proyecto local desechado",
   "done": "Dona",
   "fullView": "Vista completa",
@@ -168,7 +167,6 @@
   "generate": "Generando",
   "customProperties": "Propiedades personalizadas",
   "draftSaved": "Borrador guardado",
-  "lineColumn": "La línea, la columna",
   "cropPosition": "Posición de cultivo",
   "visit": "Visita",
   "urlSlug": "Slug de la URL",
@@ -201,5 +199,7 @@
   "top": "Top",
   "defaultVersion": "Versión de default",
   "addTag": "+ Añadir etiquetas",
-  "thisCannotBeUndone": "? Esta acción no se puede deshacer."
+  "thisCannotBeUndone": "? Esta acción no se puede deshacer.",
+  "readingTime": "≈ {count, plural, one {# minuto} other {# minutos}}",
+  "cursorPosition": "Línea {line}, columna {column}"
 }

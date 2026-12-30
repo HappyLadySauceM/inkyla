@@ -140,7 +140,6 @@
   "categories": "Категории",
   "categoryIcon": "Категория Икона",
   "group": "Группа",
-  "minutes": "мин.",
   "column": "Колонна",
   "list": "Список",
   "createCategoryOrTag": "Создать категорию или тег",
@@ -214,7 +213,6 @@
   "avatarUpdated": "Аватар обновлен",
   "media": "СМИ",
   "mediaVisibilityAndReplacement": "Медийная видимость и замена",
-  "characters": "персонажи",
   "security": "Безопасность",
   "securityLog": "Безопасность Log",
   "reviewStatus": "Обзор статуса",
@@ -696,5 +694,6 @@
   "request": "(Письма {id})",
   "proLockedViewLicenseAndBenefits": ", Pro недоступна, посмотреть лицензию и преимущества",
   "unlockedViewInstructions": ", отключен, просмотр инструкции",
-  "versionAndLicenseDescription": "Проверьте версию, лицензию сайта и дополнительные функции."
+  "versionAndLicenseDescription": "Проверьте версию, лицензию сайта и дополнительные функции.",
+  "characterCount": "{count, plural, one {# символ} few {# символа} many {# символов} other {# символа}}"
 }

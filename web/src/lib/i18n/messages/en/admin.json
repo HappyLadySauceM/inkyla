@@ -140,7 +140,6 @@
   "categories": "Categories",
   "categoryIcon": "Category icon",
   "group": "Group",
-  "minutes": "minutes",
   "column": "Column",
   "list": "List",
   "createCategoryOrTag": "Create category or tag",
@@ -214,7 +213,6 @@
   "avatarUpdated": "Avatar updated",
   "media": "Media",
   "mediaVisibilityAndReplacement": "Media visibility and replacement",
-  "characters": "characters",
   "security": "Security",
   "securityLog": "Security log",
   "reviewStatus": "Review status",
@@ -696,5 +694,6 @@
   "request": "(Request {id})",
   "proLockedViewLicenseAndBenefits": ", Pro locked, view license and benefits",
   "unlockedViewInstructions": ", unlocked, view instructions",
-  "versionAndLicenseDescription": "Check your version, site license and advanced features."
+  "versionAndLicenseDescription": "Check your version, site license and advanced features.",
+  "characterCount": "{count, plural, one {# character} other {# characters}}"
 }

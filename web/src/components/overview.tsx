@@ -370,7 +370,7 @@ export function Overview() {
                     {categories.get(a.category) ||
                       a.category ||
                       ui("uncategorized")}{" "}
-                    · {ui.format.number(a.word_count)} {ui("characters")}
+                    · {ui("characterCount", { count: a.word_count })}
                   </DeskText>
                 </small>
               </div>

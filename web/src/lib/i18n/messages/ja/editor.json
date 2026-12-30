@@ -47,7 +47,6 @@
   "blockEditor": "ブロック編集",
   "processing": "処理…",
   "mediaAttachment": "メディア関連",
-  "charactersAbout": "キャラクターについて",
   "unsavedLocalDraftFound": "未定の地図見つかりました",
   "done": "ダン",
   "fullView": "全視点",
@@ -168,7 +167,6 @@
   "generate": "生成",
   "customProperties": "カスタマイズ 属性",
   "draftSaved": "下書きを保存しました",
-  "lineColumn": "ライン、コラム",
   "cropPosition": "植物の位置",
   "visit": "訪問",
   "urlSlug": "URL スラッグ",
@@ -201,5 +199,7 @@
   "top": "トップ",
   "defaultVersion": "デフォルトバージョン",
   "addTag": "+ タグを追加",
-  "thisCannotBeUndone": "？削除すると復元できません。"
+  "thisCannotBeUndone": "？削除すると復元できません。",
+  "readingTime": "約 {count} 分",
+  "cursorPosition": "{line} 行、{column} 列"
 }

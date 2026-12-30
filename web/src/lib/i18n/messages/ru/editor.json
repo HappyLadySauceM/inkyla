@@ -47,7 +47,6 @@
   "blockEditor": "Блочный редактор",
   "processing": "Обработка…",
   "mediaAttachment": "Медиа привязанности",
-  "charactersAbout": "персонажи · О",
   "unsavedLocalDraftFound": "Несчитаны местные проекты",
   "done": "Доно",
   "fullView": "Полный взгляд",
@@ -168,7 +167,6 @@
   "generate": "генерация",
   "customProperties": "Крайне персонализированные свойства",
   "draftSaved": "Черновик сохранён",
-  "lineColumn": "Колонна , Колонна",
   "cropPosition": "Позиция растений",
   "visit": "посещение",
   "urlSlug": "Часть URL",
@@ -201,5 +199,7 @@
   "top": "ТОП",
   "defaultVersion": "Стандартная версия",
   "addTag": "+ Добавить тег",
-  "thisCannotBeUndone": "? Восстановить данные будет невозможно."
+  "thisCannotBeUndone": "? Восстановить данные будет невозможно.",
+  "readingTime": "≈ {count, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}",
+  "cursorPosition": "Строка {line}, столбец {column}"
 }

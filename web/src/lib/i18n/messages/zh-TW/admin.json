@@ -140,7 +140,6 @@
   "categories": "分類",
   "categoryIcon": "分類圖示",
   "group": "分組",
-  "minutes": "分鐘",
   "column": "列",
   "list": "列表",
   "createCategoryOrTag": "建立分類或標籤",
@@ -214,7 +213,6 @@
   "avatarUpdated": "頭像已更新",
   "media": "媒體",
   "mediaVisibilityAndReplacement": "媒體可見性與替換",
-  "characters": "字",
   "security": "安全管理",
   "securityLog": "安全記錄",
   "reviewStatus": "稽核狀態",
@@ -696,5 +694,6 @@
   "request": "（請求 {id}）",
   "proLockedViewLicenseAndBenefits": "，Pro 未解鎖，檢視許可證與權益",
   "unlockedViewInstructions": "，已授權解鎖，檢視使用說明",
-  "versionAndLicenseDescription": "查看版本、網站授權與進階功能"
+  "versionAndLicenseDescription": "查看版本、網站授權與進階功能",
+  "characterCount": "{count} 字"
 }

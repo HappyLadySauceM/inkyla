@@ -47,7 +47,6 @@
   "blockEditor": "塊編輯",
   "processing": "處理中…",
   "mediaAttachment": "媒體附件",
-  "charactersAbout": "字 約",
   "unsavedLocalDraftFound": "存在未儲存的本地草稿",
   "done": "完成",
   "fullView": "完整檢視",
@@ -168,7 +167,6 @@
   "generate": "自動生成",
   "customProperties": "自定義屬性",
   "draftSaved": "草稿儲存成功",
-  "lineColumn": "行，第",
   "cropPosition": "裁切位置",
   "visit": "訪問",
   "urlSlug": "訪問別名",
@@ -201,5 +199,7 @@
   "top": "頂部",
   "defaultVersion": "預設版本",
   "addTag": "＋ 新增標籤",
-  "thisCannotBeUndone": "？刪除後無法恢復。"
+  "thisCannotBeUndone": "？刪除後無法恢復。",
+  "readingTime": "約 {count} 分鐘",
+  "cursorPosition": "第 {line} 行，第 {column} 欄"
 }

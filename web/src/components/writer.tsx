@@ -735,19 +735,16 @@ function Editor({ initial }: { initial?: Article }) {
         )}
       </div>
       <footer className="note-status">
-        Markdown {value.body.length} {ui("charactersAbout")}{" "}
-        {Math.max(1, Math.ceil(value.body.length / 450))} {ui("minutes")}{" "}
+        Markdown {ui("characterCount", { count: value.body.length })} ·{" "}
+        {ui("readingTime", {
+          count: Math.max(1, Math.ceil(value.body.length / 450)),
+        })}{" "}
         <span>
-          {mode === "edit" ? (
-            <>
-              {ui("page")} {cursor.line} {ui("lineColumn")} {cursor.col}{" "}
-              {ui("column")}
-            </>
-          ) : mode === "blocks" ? (
-            ui("typeToInsertContentOrSelectTextTo")
-          ) : (
-            ui("readingMode")
-          )}
+          {mode === "edit"
+            ? ui("cursorPosition", { line: cursor.line, column: cursor.col })
+            : mode === "blocks"
+              ? ui("typeToInsertContentOrSelectTextTo")
+              : ui("readingMode")}
         </span>
       </footer>
       {mobile && (

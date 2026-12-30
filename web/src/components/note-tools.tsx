@@ -377,7 +377,7 @@ export function NoteTools({
               {v.revision === revision ? " " + ui("current") : ""}
               {v.revision === publishedRevision
                 ? " " + ui("published2")
-                : ""} · {v.body.length} {ui("characters")}
+                : ""} · {ui("characterCount", { count: v.body.length })}
               <small>{v.title}</small>
             </button>
           </div>

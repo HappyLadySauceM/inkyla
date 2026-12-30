@@ -47,7 +47,6 @@
   "blockEditor": "Block editor",
   "processing": "Processing…",
   "mediaAttachment": "Media attachment",
-  "charactersAbout": "characters · About",
   "unsavedLocalDraftFound": "Unsaved local draft found",
   "done": "Done",
   "fullView": "Full view",
@@ -168,7 +167,6 @@
   "generate": "Generate",
   "customProperties": "Custom properties",
   "draftSaved": "Draft saved",
-  "lineColumn": "line, column",
   "cropPosition": "Crop position",
   "visit": "Visit",
   "urlSlug": "URL slug",
@@ -201,5 +199,7 @@
   "top": "Top",
   "defaultVersion": "Default version",
   "addTag": "＋ Add tag",
-  "thisCannotBeUndone": "? This cannot be undone."
+  "thisCannotBeUndone": "? This cannot be undone.",
+  "readingTime": "≈ {count, plural, one {# minute} other {# minutes}}",
+  "cursorPosition": "Line {line}, column {column}"
 }

@@ -47,7 +47,6 @@
   "blockEditor": "블록 편집",
   "processing": "처리…",
   "mediaAttachment": "미디어 접속",
-  "charactersAbout": "캐릭터 · About",
   "unsavedLocalDraftFound": "발견되지 않은 지역 프로젝트",
   "done": "도네",
   "fullView": "전체 보기",
@@ -168,7 +167,6 @@
   "generate": "생성",
   "customProperties": "Custom 부동산",
   "draftSaved": "초안을 저장했습니다",
-  "lineColumn": "라인, 열",
   "cropPosition": "식물 위치",
   "visit": "방문",
   "urlSlug": "URL 슬러그",
@@ -201,5 +199,7 @@
   "top": "맨 위",
   "defaultVersion": "기본 버전",
   "addTag": "+ 태그 추가",
-  "thisCannotBeUndone": "？삭제하면 복구할 수 없습니다."
+  "thisCannotBeUndone": "？삭제하면 복구할 수 없습니다.",
+  "readingTime": "약 {count}분",
+  "cursorPosition": "{line}행 {column}열"
 }

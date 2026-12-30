@@ -150,7 +150,8 @@ export function NoteImport({
       {data && (
         <>
           <h3 className="font-bold">
-            {data.note.title} · {data.note.body.length} {ui("characters")}
+            {data.note.title} ·{" "}
+            {ui("characterCount", { count: data.note.body.length })}
           </h3>
           <p className="max-h-32 overflow-auto text-sm whitespace-pre-wrap">
             {data.note.body.slice(0, 500)}
