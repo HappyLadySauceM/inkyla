@@ -7,8 +7,9 @@ export function releaseNotes(notes: string, locale: Locale, changes: string) {
   const [original, ...parts] = notes
     .slice(0, notes.length - suffix.length)
     .split(/^#### 🌐 /m);
-  const codes = locales.filter((code) => code !== "zh-CN");
-  const index = codes.indexOf(locale as (typeof codes)[number]);
+  const codes: Locale[] =
+    parts.length === 1 ? ["en"] : locales.filter((code) => code !== "zh-CN");
+  const index = codes.indexOf(locale);
   const complete =
     parts.length === codes.length &&
     codes.every(
@@ -16,7 +17,7 @@ export function releaseNotes(notes: string, locale: Locale, changes: string) {
         parts[i].startsWith(code + " · " + localeNames[code] + "\n") &&
         parts[i].slice(parts[i].indexOf("\n")).trim(),
     );
-  const fallback = locale !== "zh-CN" && !complete;
+  const fallback = locale !== "zh-CN" && (!complete || index < 0);
   const chosen =
     complete && index >= 0
       ? parts[index].slice(parts[index].indexOf("\n"))

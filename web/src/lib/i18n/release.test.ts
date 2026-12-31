@@ -5,11 +5,29 @@ import { releaseNotes } from "./release";
 import { version } from "./catalogs";
 
 const notes = readFileSync("../docs/releases/v3.0.0.md", "utf8");
-it("同一份已验签说明按后台语言选择，保留完整变更链接", async () => {
+it("双语说明仅为英文界面选择英文，其他语言回退到中文原文", () => {
+  const [original, english] = notes.split("#### 🌐 en · English");
+  for (const code of locales) {
+    const result = releaseNotes(notes, code, "Changes");
+    expect(result.fallback).toBe(code !== "zh-CN" && code !== "en");
+    expect(result.text).toBe((code === "en" ? english : original).trim());
+  }
+});
+it("兼容历史十语清单，保留完整变更链接", async () => {
+  const legacy = locales
+    .map(
+      (code) =>
+        (code === "zh-CN"
+          ? ""
+          : "#### 🌐 " + code + " · " + localeNames[code] + "\n") +
+        code +
+        " [Guide](docs/guide.md)",
+    )
+    .join("\n");
   const results = new Set<string>();
   for (const code of locales) {
     const result = releaseNotes(
-      notes.trim() + "\n\n[完整变更 · v3.0.0 → v3.0.1](https://example.com)",
+      legacy + "\n\n[完整变更 · v3.0.0 → v3.0.1](https://example.com)",
       code,
       (await version.get(code))("changes"),
     );
