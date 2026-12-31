@@ -83,7 +83,7 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 使用 [生产 Compose](docker-compose.production.yaml) 时可设置 `KC_TAG=v3.2.0` 固定版本。首次安装请使用独立的空目录和数据卷。
 
-从源码构建本地镜像需要 Linux amd64、Go 1.26、Node.js 24、pnpm 10.22、Just 和 Docker Compose。默认使用 SQLite 和本地媒体存储。
+从源码构建本地镜像需要 Go 1.26、Node.js 24、pnpm 10.22、Just、支持 BuildKit 的 Docker 和 Docker Compose。支持本地构建 Linux amd64 和 arm64，详见[版本管理](docs/versioning.md)。默认使用 SQLite 和本地媒体存储。
 
 **1. 构建并启动。** 在源码根目录按[单容器部署](docs/guide.md#单容器部署)准备配置、构建镜像并启动。请将示例域名替换为你的 HTTPS 地址。需要修改代码时也可[分开启动前后端](docs/guide.md#本地开发)。
 

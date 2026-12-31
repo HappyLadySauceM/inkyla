@@ -13,13 +13,25 @@ for attempt in {1..60}; do
   fi
   sleep 1
 done
+docker exec "$container" sh -ec 'for tool in npm npx yarn corepack; do ! command -v "$tool" || exit 1; done'
 for cli in inkyla knowledge-core /opt/knowledge-core/seed/api/knowledge-core; do
   docker exec "$container" "$cli" launcher --help | grep -F 'inkyla launcher' >/dev/null
 done
 docker exec -i "$container" node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const manifest = JSON.parse(readFileSync('/opt/knowledge-core/seed/manifest.json'));
+import {readFileSync, statSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const seed = '/opt/knowledge-core/seed';
+const current = statSync(seed + '/api/inkyla');
+const legacy = statSync(seed + '/api/knowledge-core');
+assert.equal(legacy.dev, current.dev);
+assert.equal(legacy.ino, current.ino);
+const sharp = createRequire(seed + '/web/server.js')('sharp');
+const image = await sharp({create: {width: 8, height: 8, channels: 3, background: 'white'}})
+  .resize(4).webp().toBuffer();
+assert.equal((await sharp(image).metadata()).width, 4);
+const manifest = JSON.parse(readFileSync(seed + '/manifest.json'));
+assert.equal(process.arch, manifest.arch === 'arm64' ? 'arm64' : 'x64');
 assert.notEqual(process.getuid(), 0);
 const request = (path, options = {}) => fetch('http://127.0.0.1:3000' + path, {
   redirect: 'manual', signal: AbortSignal.timeout(10000), ...options

@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"testing"
 
@@ -135,7 +136,14 @@ func TestManagedBuildExecutables(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	metadata := []byte(`{"version":"v3.0.0","edition":"free","commit":"0123456789012345678901234567890123456789"}`)
+	arch := ""
+	if goruntime.GOARCH == "arm64" {
+		arch = "arm64"
+	}
+	metadata, err := json.Marshal(buildInfo{Arch: arch, Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{"/manifest.json", "/web/public/build-info.json", "/web/server.js"} {
 		if err := os.WriteFile(dir+name, metadata, 0644); err != nil {
 			t.Fatal(err)
@@ -205,8 +213,8 @@ func TestV3PanelBoundary(t *testing.T) {
 func TestValidateEditionPackage(t *testing.T) {
 	const sql = "SELECT 1;\n"
 	checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(sql)))
-	active := buildInfo{Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)}
-	candidate := buildInfo{Version: active.Version, Edition: "pro", Commit: active.Commit}
+	active := buildInfo{Arch: goruntime.GOARCH, Version: "v3.0.0", Edition: "free", Commit: strings.Repeat("1", 40)}
+	candidate := buildInfo{Arch: goruntime.GOARCH, Version: active.Version, Edition: "pro", Commit: active.Commit}
 	write := func(path, body string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -235,6 +243,16 @@ func TestValidateEditionPackage(t *testing.T) {
 		change func(string, *version.Release)
 	}{
 		{"valid", nil},
+		{"wrong architecture", func(dir string, _ *version.Release) {
+			info := candidate
+			info.Arch = "arm64"
+			if goruntime.GOARCH == "arm64" {
+				info.Arch = ""
+			}
+			meta, _ := json.Marshal(info)
+			write(dir+"/manifest.json", string(meta))
+			write(dir+"/web/public/build-info.json", string(meta))
+		}},
 		{"unsigned build edition", func(dir string, _ *version.Release) {
 			meta, _ := json.Marshal(buildInfo{Version: candidate.Version, Commit: candidate.Commit})
 			write(dir+"/manifest.json", string(meta))
@@ -294,5 +312,43 @@ func TestManagedStorageCombinations(t *testing.T) {
 				t.Fatalf("local path validation %s, %s", db, media)
 			}
 		}
+	}
+}
+
+func TestLinkEntryPoints(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		mode       os.FileMode
+		linked     bool
+	}{
+		{"identical", "app", 0755, true}, {"different", "old", 0755, false}, {"permissions", "app", 0644, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.Mkdir(dir+"/api", 0755); err != nil {
+				t.Fatal(err)
+			}
+			a, b := dir+"/api/inkyla", dir+"/api/knowledge-core"
+			if err := os.WriteFile(a, []byte("app"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(b, []byte(tc.body), tc.mode); err != nil {
+				t.Fatal(err)
+			}
+			if err := linkEntryPoints(dir); err != nil {
+				t.Fatal(err)
+			}
+			x, err := os.Stat(a)
+			if err != nil {
+				t.Fatal(err)
+			}
+			y, err := os.Stat(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if os.SameFile(x, y) != tc.linked {
+				t.Fatal("incorrect entry point sharing")
+			}
+		})
 	}
 }

@@ -19,6 +19,16 @@ just build
 
 `just build` 先通过 `just binary` 编译 `linux/amd64` 的 `bin/inkyla`（保留 `bin/knowledge-core`），再构建 Next.js Standalone、组装生产依赖及版本清单，最后构建本地 Docker 镜像，默认名称为 `inkyla:<版本号>`。该流程不会创建 Git 标签，也不会推送镜像。
 
+## 本地构建不同架构
+
+默认构建 amd64。在 ARM 主机上可以用 `just --set KC_TARGET_ARCH arm64 build` 构建原生 Linux 镜像。构建器必须能运行目标架构的程序，并支持 BuildKit 的 `COPY --exclude`。本地默认使用 Node 24 Alpine，运行镜像只保留服务所需的工具。
+
+安装 Bash、Docker Buildx 并启用支持多平台加载的 containerd 镜像存储后，可执行 `just multi`。该命令只编译一次 Web，分别组装两种架构的 API、迁移器和 Sharp 依赖，在同一本地标签下加载两种镜像，不推送。执行 `docker image ls --tree` 可查看各平台大小。通过 `DOCKER_DEFAULT_PLATFORM=linux/arm64 bash scripts/build/smoke.sh <本地标签>` 验证 ARM64，替换为 `linux/amd64` 验证 AMD64。
+
+版本卷只供同一架构使用。旧版无架构字段的安装按 amd64 处理。切换架构前请备份并在独立环境验证数据恢复，切勿直接复用另一架构的程序卷。首次安装和新版本解包在卷内对相同的两个程序入口使用硬链接。不支持硬链接时保留两份文件，现有版本目录不改动。
+
+本地构建不代表相应平台已正式发行。ARM64 在线升级需要同版本的 `manifest-arm64.json`、`manifest-arm64.sig` 和 `knowledge-core-vX.Y.Z-linux-arm64.tar.gz`，签名、迁移清单和归档校验规则与 AMD64 一致。AMD64 沿用原有附件名。
+
 ## V3 发行边界
 
 构建记录区分 Free 与 Pro。V3 只使用独立的 V3 源码历史和发行来源。切换到同版 Pro 需要经授权取得安装包，并校验签名、来源版别、目标版别、版本号及两套数据库清单。仅完成构建不能启用在线换包。V3 必须使用独立空环境首次安装。没有从 V2 原地升级或通过 V2 备份直接导入 V3 的入口。保留 V2 的原程序、数据库、附件、密钥及配置，使用匹配的工具演练[备份与恢复](backup-restore.md)。
@@ -80,7 +90,7 @@ Pro 使用授权服务检查后续更新。下载清单与归档时会分别认�
 
 ### 部署条件
 
-V3 后台安装要求 Linux amd64、Node 24 musl、单实例组合部署、`launcher --managed`、可信发行公钥和启用的更新检查。目标清单必须声明 `min_launcher: 3`。非托管部署请使用部署工具更新。**普通本地构建通常带有 RC 后缀，无法直接激活换版。**
+V3 后台安装要求有对应架构的发行包、Linux amd64 或 arm64、Node 24 musl、单实例组合部署、`launcher --managed`、可信发行公钥和启用的更新检查。目标清单必须声明 `min_launcher: 3`。非托管部署请使用部署工具更新。**普通本地构建通常带有 RC 后缀，无法直接激活换版。**
 
 [生产 Compose](../docker-compose.production.yaml) 的 `app-releases` 卷保存已安装程序和任务记录。启动器以受限能力的 root 运行，API 和备份进程使用 UID 10001，Web 使用 UID 10002。确保 UID 10001 可以读取配置并写入 `data` 和 `backups`，保留版本卷、加密密钥及站点授权文件。不要让业务进程写入版本卷。
 

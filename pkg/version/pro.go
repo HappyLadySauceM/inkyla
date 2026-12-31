@@ -127,7 +127,7 @@ func (p *ProClient) read(ctx context.Context, current Info, target *Target) (*ht
 	path := "/v2/pro/manifest"
 	req := proRequest{
 		Product: "knowledge-core", ID: claims.ID, Instance: state.Instance, Generation: claims.Generation,
-		From: current.Edition, OS: "linux", Arch: "amd64",
+		From: current.Edition, OS: "linux", Arch: runtime.GOARCH,
 	}
 	if current.Edition == "free" {
 		req.Version = current.Version
@@ -199,7 +199,7 @@ func (c *Checker) SupportsProSwitch() bool {
 	return c.key != nil && c.client != nil && s.Combined && s.Current.Edition == "free" &&
 		(shortCommitPattern.MatchString(s.Current.Commit) || commitPattern.MatchString(s.Current.Commit)) &&
 		semver.Major(s.Current.Version) == "v3" && stableVersion.MatchString(s.Current.Version) &&
-		runtime.GOOS == "linux" && runtime.GOARCH == "amd64" && os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1"
+		runtime.GOOS == "linux" && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1"
 }
 
 // PreparePro binds once and verifies a fresh same-version target without changing the public update cache.

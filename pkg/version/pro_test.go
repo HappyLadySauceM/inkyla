@@ -94,7 +94,7 @@ func TestFreeBindingAndAuthorizedDownload(t *testing.T) {
 		var req proRequest
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
-		if dec.Decode(&req) != nil || req.Product != "knowledge-core" || req.Instance != firstSite.Load() || req.Generation != 2 || req.ID != "site" || req.OS != "linux" || req.Arch != "amd64" {
+		if dec.Decode(&req) != nil || req.Product != "knowledge-core" || req.Instance != firstSite.Load() || req.Generation != 2 || req.ID != "site" || req.OS != "linux" || req.Arch != runtime.GOARCH {
 			t.Error("invalid private download identity")
 		}
 		switch r.URL.Path {
@@ -166,7 +166,7 @@ func TestFreeBindingAndAuthorizedDownload(t *testing.T) {
 	if _, _, err := launcher.Manifest(ctx, Info{Version: current.Version, Edition: "pro"}); err != nil {
 		t.Fatal(err)
 	}
-	if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
+	if runtime.GOOS == "linux" && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") {
 		c := NewSiteChecker(p)
 		c.status.Current = current
 		c.status.Current.Commit = current.Commit[:7]
