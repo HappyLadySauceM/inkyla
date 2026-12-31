@@ -53,8 +53,12 @@ func (p *Provider) Validate(endpoint string) error {
 
 type completion struct {
 	Choices []struct {
-		Message, Delta app.Message
-		FinishReason   string `json:"finish_reason"`
+		Message, Delta struct {
+			Content   string          `json:"content"`
+			Calls     json.RawMessage `json:"tool_calls"`
+			Reasoning string          `json:"reasoning_content"`
+		}
+		FinishReason string `json:"finish_reason"`
 	}
 	Usage app.TokenUsage
 	Error json.RawMessage
@@ -63,8 +67,11 @@ type completion struct {
 // Optional streaming transport is linked with the visitor answer module.
 // 流式传输适配器由访客问答模块静态装配。
 var streaming struct {
-	request func(map[string]any, func() (*http.Response, error)) (*http.Response, error)
-	decode  func(*io.LimitedReader, func(completion) error) error
+	prepare  func(context.Context, map[string]any)
+	consume  func(context.Context, completion) (bool, error)
+	rejected func(context.Context, *http.Response)
+	request  func(map[string]any, func() (*http.Response, error)) (*http.Response, error)
+	decode   func(*io.LimitedReader, func(completion) error) error
 }
 
 func requestFailure(err error) error {
@@ -102,6 +109,12 @@ func requestFailure(err error) error {
 }
 
 func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model string, msg []app.Message, stream bool, emit func(string) error) (app.TokenUsage, error) {
+	return p.GenerateWithAdmission(ctx, c, secret, model, msg, stream, emit, nil)
+}
+
+// GenerateWithAdmission reserves usage after local validation, once for a logical generation.
+// GenerateWithAdmission 在本地校验通过后预留用量，兼容参数协商不重复扣减。
+func (p *Provider) GenerateWithAdmission(ctx context.Context, c app.Settings, secret, model string, msg []app.Message, stream bool, emit func(string) error, admit func() error) (app.TokenUsage, error) {
 	var usage app.TokenUsage
 	if !p.Ready() || p.Validate(c.URL) != nil {
 		return usage, app.Unavailable
@@ -122,6 +135,9 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	if effort != "" {
 		payload["reasoning_effort"] = effort
 	}
+	if stream && streaming.prepare != nil {
+		streaming.prepare(ctx, payload)
+	}
 	endpoint := strings.TrimRight(c.URL, "/")
 	if !strings.HasSuffix(endpoint, "/chat/completions") {
 		endpoint += "/chat/completions"
@@ -129,7 +145,10 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	t := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 40 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
 	client := http.Client{Transport: t, Timeout: 85 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	request := func() (*http.Response, error) {
-		data, _ := json.Marshal(payload)
+		data, err := json.Marshal(payload)
+		if err != nil {
+			return nil, app.Invalid
+		}
 		req, e := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(data))
 		if e != nil {
 			return nil, app.Invalid
@@ -138,6 +157,12 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 		req.Header.Set("Content-Type", "application/json")
 		if stream {
 			req.Header.Set("Accept", "text/event-stream, application/json")
+		}
+		if admit != nil {
+			if err := admit(); err != nil {
+				return nil, err
+			}
+			admit = nil
 		}
 		return client.Do(req)
 	}
@@ -155,11 +180,15 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		if stream && streaming.rejected != nil {
+			streaming.rejected(ctx, resp)
+		}
 		return usage, app.ProviderHTTPError(resp.StatusCode)
 	}
 	body := &io.LimitedReader{R: resp.Body, N: 4 << 20}
 	isStream := stream && !strings.Contains(resp.Header.Get("Content-Type"), "application/json")
 	var size int
+	var hasCalls bool
 	read := func(v completion) error {
 		if len(v.Error) > 0 && string(v.Error) != "null" {
 			return app.ErrProviderJSONError
@@ -186,6 +215,13 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 			case "content_filter":
 				return app.ErrProviderResponse
 			}
+		}
+		if stream && streaming.consume != nil {
+			found, err := streaming.consume(ctx, v)
+			if err != nil {
+				return err
+			}
+			hasCalls = hasCalls || found
 		}
 		text := v.Choices[0].Delta.Content
 		if text == "" {
@@ -224,7 +260,7 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 			return usage, err
 		}
 	}
-	if size == 0 {
+	if size == 0 && !hasCalls {
 		return usage, app.ErrProviderEmpty
 	}
 	return usage, nil

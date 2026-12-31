@@ -22,8 +22,9 @@ type Model struct {
 // Persist the catalog and endpoint-bound ciphertext in the same versioned row.
 // 目录和与地址绑定的密文共用版本控制，兼容旧版单密钥。
 type modelCatalog struct {
-	Legacy  string
-	Entries []savedModel
+	Extension string `json:"Extension,omitempty"`
+	Legacy    string
+	Entries   []savedModel
 }
 type savedModel struct {
 	Model
@@ -43,7 +44,7 @@ func catalog(raw string) (modelCatalog, error) {
 	return v, nil
 }
 func (v modelCatalog) encode() (string, error) {
-	if len(v.Entries) == 0 {
+	if len(v.Entries) == 0 && v.Extension == "" {
 		return v.Legacy, nil
 	}
 	raw, err := json.Marshal(v)
