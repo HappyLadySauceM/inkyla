@@ -5,7 +5,7 @@ import { localPath, splitLanguage } from "@/lib/i18n/reading";
 import { useState, type CSSProperties } from "react";
 import { socialLinks, platforms } from "./social";
 import { MediaImage } from "@/components/media-image";
-import { file } from "./blog-home";
+import { file } from "@/lib/media/url";
 import Link from "next/link";
 import { Globe, RefreshCw, ShieldCheck } from "lucide-react";
 import type {

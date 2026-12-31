@@ -1,7 +1,7 @@
 "use client";
 import type { Locale } from "@/lib/i18n/locale";
 import type { AuthKey } from "@/lib/i18n/auth";
-import { useAuthLanguage, authError } from "@/components/real/auth-language";
+import { useAuthLanguage, authError } from "@/features/auth/auth-language";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, APIError, clearCredentials } from "@/lib/api/client";

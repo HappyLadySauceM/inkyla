@@ -17,7 +17,7 @@ import {
   type Contact,
 } from "./profile-card";
 import { platforms } from "./social";
-import { UploadWindow } from "./real/upload-window";
+import { UploadWindow } from "@/features/media/upload-window";
 import { Button } from "./ui/button";
 
 const field =

@@ -7,9 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FileText, UploadCloud, X } from "lucide-react";
 import { api, uploadBytes, message } from "@/lib/api/client";
 import type { Asset, Upload } from "@/lib/api/types";
-import { invalidateMedia, ask } from "../desk-data";
-import { Button } from "../ui/button";
-import { Modal } from "../ui/modal";
+import { invalidateMedia, ask } from "@/components/desk-data";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 
 const MiB = 1024 * 1024;
 const labels = { image: "图片", audio: "音频", video: "视频", file: "文件" };

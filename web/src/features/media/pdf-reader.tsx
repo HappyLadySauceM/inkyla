@@ -4,7 +4,7 @@ import { useMediaText } from "@/lib/i18n/controls";
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url,

@@ -8,7 +8,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { SiteFooter } from "./site-footer";
 import { Chat } from "@site/chat";
 import { QuickSearch } from "./reading-tools";
-import { file } from "./blog-home";
+import { file } from "@/lib/media/url";
 
 import { ReadingLanguage } from "./reading-language";
 import { readingLocale } from "@/lib/i18n/reading-server";

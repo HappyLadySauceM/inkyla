@@ -5,14 +5,14 @@ import { useDeskMotion } from "@/components/desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { UploadWindow } from "./upload-window";
-import { ReferenceCard } from "../reference-card";
+import { ReferenceCard } from "@/components/reference-card";
 import {
   useData,
   BatchBar,
   invalidateMedia,
   ask,
   LoadingRows,
-} from "../desk-data";
+} from "@/components/desk-data";
 import {
   imageBytes,
   MediaImage,
@@ -23,9 +23,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, assetBytes, message, uploadBytes } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
 import type { Article, Asset, AssetReference, Upload } from "@/lib/api/types";
-import { Button } from "../ui/button";
-import { Card, CardContent } from "../ui/card";
-import { Badge } from "../ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   List,
   LayoutGrid,
@@ -45,9 +45,9 @@ import {
   Image as ImageIcon,
   Package,
 } from "lucide-react";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "../ui/sheet";
-import { Modal } from "../ui/modal";
-import { useGuard } from "../providers";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Modal } from "@/components/ui/modal";
+import { useGuard } from "@/components/providers";
 import { FilePreview, fileBytes } from "./file-preview";
 const MiB = 1024 * 1024;
 const gridPageSize = 12;

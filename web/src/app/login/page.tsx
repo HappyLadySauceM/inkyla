@@ -1,5 +1,5 @@
 import { authLocale, authMetadata } from "@/lib/i18n/auth-server";
-import { Login } from "@/components/real/auth";
+import { Login } from "@/features/auth/auth";
 
 export async function generateMetadata() {
   return authMetadata("login");

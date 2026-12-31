@@ -13,7 +13,7 @@ import { useCommonText } from "@/lib/i18n/common";
 import { Tips } from "./ui/tips";
 import { ConfirmHost, ask } from "./desk-data";
 import Link from "next/link";
-import { SiteAppearance } from "./real/site-appearance";
+import { SiteAppearance } from "@/features/appearance/site-appearance";
 const GuardContext = createContext<{
   setDirty: (dirty: boolean, source?: string) => void;
   canLeave: () => boolean;

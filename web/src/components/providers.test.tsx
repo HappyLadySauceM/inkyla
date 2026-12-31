@@ -7,7 +7,7 @@ import { Providers } from "./providers";
 vi.mock("next-themes", () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock("./real/site-appearance", () => ({ SiteAppearance: () => null }));
+vi.mock("@/features/appearance/site-appearance", () => ({ SiteAppearance: () => null }));
 
 it("keeps an observed query connected after StrictMode effect cleanup", async () => {
   let complete!: (value: string) => void;

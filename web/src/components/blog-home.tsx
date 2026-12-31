@@ -39,8 +39,7 @@ import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { colorFor } from "@/lib/headings";
 import { CoverImage, Spotlight } from "./reading-tools";
-export const file = (id: string) =>
-  "/api/v1/files/" + encodeURIComponent(id) + "/bytes";
+import { file } from "@/lib/media/url";
 export const date = (a: Article) => a.published_at?.slice(0, 10) || "";
 import type { Locale } from "@/lib/i18n/locale";
 import { localPath } from "@/lib/i18n/reading";

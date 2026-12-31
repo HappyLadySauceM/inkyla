@@ -3,8 +3,8 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { useAuthLanguage, authError } from "./auth-language";
 import type { AuthKey } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/locale";
-import { LoginWays, type Options } from "../access";
-import { useData } from "../desk-data";
+import { LoginWays, type Options } from "@/components/access";
+import { useData } from "@/components/desk-data";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   afterLogin,
@@ -14,10 +14,10 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, APIError, clearCredentials } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
-import { SafeLink } from "../providers";
-import { Button } from "../ui/button";
-import { Brand } from "../brand";
-import { ThemeToggle } from "../theme-toggle";
+import { SafeLink } from "@/components/providers";
+import { Button } from "@/components/ui/button";
+import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Site, User } from "@/lib/api/types";
 
 export function Login({

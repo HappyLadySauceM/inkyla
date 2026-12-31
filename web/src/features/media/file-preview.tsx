@@ -2,7 +2,7 @@
 import { useMediaText } from "@/lib/i18n/controls";
 
 import dynamic from "next/dynamic";
-import { imageBytes, MediaImage } from "../media-image";
+import { imageBytes, MediaImage } from "@/components/media-image";
 import { useRef, useEffect, useState } from "react";
 import DOMPurify from "dompurify";
 import {
@@ -12,9 +12,9 @@ import {
 } from "@/lib/preview-runtime";
 import type { Asset } from "@/lib/api/types";
 import { assetBytes } from "@/lib/api/client";
-import { Modal } from "../ui/modal";
-import { Button } from "../ui/button";
-import { Markdown } from "../markdown";
+import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
+import { Markdown } from "@/components/markdown";
 const PdfReader = dynamic(() => import("./pdf-reader"), {
   ssr: false,
   loading: function Loading() {

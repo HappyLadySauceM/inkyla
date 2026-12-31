@@ -23,8 +23,8 @@ import { StateBadge } from "./overview";
 import { SafeLink } from "./providers";
 import { useDeskMotion } from "./desk-motion";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
-import { AssetPicker } from "./real/files";
-import { fileBytes } from "./real/file-preview";
+import { AssetPicker } from "@/features/media/files";
+import { fileBytes } from "@/features/media/file-preview";
 import { imageBytes, MediaImage } from "@/components/media-image";
 import { defaultUrlTransform } from "react-markdown";
 function Resource({

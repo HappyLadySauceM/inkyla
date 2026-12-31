@@ -47,7 +47,7 @@ import {
 } from "./motion-settings";
 import { SidebarEditor, SidebarPreview } from "./sidebar-editor";
 import { ImageField } from "./image-field";
-import { Files } from "./real/files";
+import { Files } from "@/features/media/files";
 import {
   DiscoveryFields,
   DiscoveryPreview,
@@ -121,7 +121,7 @@ import { Modal } from "./ui/modal";
 import { Search, PanelLeft, Layers, RotateCcw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { MediaImage } from "@/components/media-image";
-import { file } from "./blog-home";
+import { file } from "@/lib/media/url";
 import { brandForeground } from "@/lib/brand";
 type Preferences = LayoutTab | "updates";
 type OpenPreferences = (page: Preferences) => void;

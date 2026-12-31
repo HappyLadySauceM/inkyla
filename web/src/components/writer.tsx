@@ -22,7 +22,7 @@ import {
 } from "./ui/sheet";
 import { Popover } from "radix-ui";
 import { MediaImage } from "@/components/media-image";
-import { UploadWindow } from "./real/upload-window";
+import { UploadWindow } from "@/features/media/upload-window";
 import { Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
@@ -30,7 +30,7 @@ import type { Article } from "@/lib/api/types";
 import { Summary } from "./agent-settings";
 import type { EditorHandle } from "./markdown-editor";
 import { Markdown } from "./markdown";
-import { AssetPicker } from "./real/files";
+import { AssetPicker } from "@/features/media/files";
 import { useGuard } from "./providers";
 
 import { allArticles, originOf } from "@/lib/vault";

@@ -11,7 +11,7 @@ import { api, APIError, message } from "@/lib/api/client";
 import type { Site, Friend } from "@/lib/api/types";
 import { Modal } from "./ui/modal";
 import { Button } from "./ui/button";
-import { file } from "./blog-home";
+import { file } from "@/lib/media/url";
 import { SafeLink } from "./providers";
 import { useListPage, ask, useAction, useData, LoadingRows } from "./desk-data";
 

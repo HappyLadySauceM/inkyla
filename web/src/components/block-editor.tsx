@@ -58,7 +58,7 @@ import { BlockNoteView } from "@blocknote/shadcn";
 import { useTheme } from "next-themes";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { FilePanelExtension } from "@blocknote/core/extensions";
-import { UploadWindow, type UploadKind } from "./real/upload-window";
+import { UploadWindow, type UploadKind } from "@/features/media/upload-window";
 import { Button } from "./ui/button";
 import type { Asset } from "@/lib/api/types";
 import "@blocknote/shadcn/style.css";
