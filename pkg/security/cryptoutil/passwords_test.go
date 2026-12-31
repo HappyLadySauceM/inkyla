@@ -17,3 +17,12 @@ func TestPasswordHashAndOutboxEncryption(t *testing.T) {
 		t.Fatalf("incorrect password verification = %v, %v", ok, err)
 	}
 }
+
+func TestDummyPasswordHashUsesCurrentVerifier(t *testing.T) {
+	for _, password := range []string{"dummy-password-for-timing-equalization", "other"} {
+		ok, err := VerifyPassword(DummyPasswordHash(), password)
+		if err != nil || ok != (password == "dummy-password-for-timing-equalization") {
+			t.Fatalf("dummy verification = %v, %v", ok, err)
+		}
+	}
+}
