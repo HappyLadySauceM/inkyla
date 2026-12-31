@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 const repo = "https://github.com/HappyLadySauceM/inkyla";
@@ -19,18 +18,13 @@ export function validateNotes(text, version) {
       (link.startsWith(repo + "/pull/") && /^\d+$/.test(link.slice(repo.length + 6))),
       "Use links to public PRs or tagged guides");
   }
-  const names = JSON.parse(readFileSync(new URL("../../web/src/lib/i18n/locales.json", import.meta.url), "utf8"));
   const [original, ...localized] = text.split(/^#### 🌐 /m);
-  const languages = Object.entries(names).filter(([code]) => code !== "zh-CN");
-  assert.equal(localized.length, languages.length, "Missing or extra release translation");
+  assert.equal(localized.length, 1, "Expected exactly one English release translation");
+  const [header, ...body] = localized[0].split("\n");
+  assert.equal(header, "en · English");
+  assert.ok(body.join("").trim() && !/^#{1,4} /m.test(body.join("\n")), "Invalid translation");
   const links = source => [...source.matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]).sort();
-  for (const [i, block] of localized.entries()) {
-    const [code, name] = languages[i];
-    const [header, ...body] = block.split("\n");
-    assert.equal(header, code + " · " + name);
-    assert.ok(body.join("").trim() && !/^#{1,4} /m.test(body.join("\n")), "Invalid translation");
-    assert.deepEqual(links(block), links(original), "Release links differ for " + code);
-  }
+  assert.deepEqual(links(localized[0]), links(original), "Release links differ for en");
   const sections = original.split(/^## /m);
   assert.equal(sections.length, 3);
   assert.equal(sections[0], "");
