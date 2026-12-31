@@ -40,6 +40,23 @@ definitions:
           $ref: '#/definitions/v1.AICallResponse'
         type: array
     type: object
+  v1.AIModel:
+    properties:
+      Effort:
+        type: string
+      ID:
+        type: string
+      Input:
+        type: integer
+      Model:
+        type: string
+      Name:
+        type: string
+      Output:
+        type: integer
+      URL:
+        type: string
+    type: object
   v1.AISettingsRequest:
     properties:
       Chat:
@@ -60,10 +77,14 @@ definitions:
         type: string
       Minute:
         type: integer
+      ModelChange:
+        $ref: '#/definitions/v1.AIModel'
       Output:
         type: integer
       Prompt:
         type: string
+      Remove:
+        type: boolean
       Summary:
         type: boolean
       SummaryEffort:
@@ -99,6 +120,10 @@ definitions:
         type: boolean
       Minute:
         type: integer
+      Models:
+        items:
+          $ref: '#/definitions/v1.AIModel'
+        type: array
       Output:
         type: integer
       Prompt:
@@ -142,10 +167,14 @@ definitions:
         type: string
       Minute:
         type: integer
+      ModelChange:
+        $ref: '#/definitions/v1.AIModel'
       Output:
         type: integer
       Prompt:
         type: string
+      Remove:
+        type: boolean
       Summary:
         type: boolean
       SummaryEffort:
@@ -1057,6 +1086,8 @@ definitions:
         items:
           type: string
         type: array
+      Version:
+        type: integer
     type: object
   v1.MCPLog:
     properties:
@@ -1091,6 +1122,8 @@ definitions:
     properties:
       Enabled:
         type: boolean
+      Version:
+        type: integer
     type: object
   v1.MCPTokenResponse:
     properties:
@@ -1104,6 +1137,8 @@ definitions:
         type: string
       Scopes:
         type: string
+      Version:
+        type: integer
     type: object
   v1.MCPTokensResponse:
     properties:
@@ -1117,6 +1152,8 @@ definitions:
         items:
           $ref: '#/definitions/v1.MCPTokenResponse'
         type: array
+      version:
+        type: integer
     type: object
   v1.MCPUsage:
     properties:
@@ -3820,6 +3857,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: 令牌当前版本
+        in: query
+        name: version
+        required: true
+        type: integer
       responses:
         "200":
           description: OK

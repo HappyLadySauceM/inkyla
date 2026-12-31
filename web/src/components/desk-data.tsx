@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { useState, useEffect } from "react";
 import {
@@ -130,7 +130,7 @@ export function useStats() {
   }>("/admin/dashboard");
 }
 export function useAction(refreshAll = true) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [busy, wait] = useState(false);
   const client = useQueryClient();
@@ -140,7 +140,7 @@ export function useAction(refreshAll = true) {
     try {
       await fn();
       if (refreshAll) await client.invalidateQueries();
-      tip(ui("已保存"));
+      tip(ui("saved"));
     } catch (e) {
       tip(message(e, ui), "error");
     } finally {
@@ -159,7 +159,7 @@ export function ask(text: string) {
 }
 
 export function ConfirmHost() {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [item, set] = useState<Question>();
   useEffect(() => {
@@ -174,14 +174,14 @@ export function ConfirmHost() {
   return (
     <Modal
       open={!!item}
-      title={ui("请确认操作")}
+      title={ui("confirmAction")}
       description={item?.text}
       onClose={() => finish(false)}
     >
       <div className="flex justify-end gap-4">
-        <button onClick={() => finish(false)}>{ui("取消")}</button>
+        <button onClick={() => finish(false)}>{ui("cancel")}</button>
         <button className="solid" onClick={() => finish(true)}>
-          {ui("确认")}
+          {ui("confirm")}
         </button>
       </div>
     </Modal>
@@ -220,18 +220,18 @@ export function Pager({
   total: number | undefined;
   go: (n: number) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   if (total === undefined) return null;
   return (
     <div className="bar">
       <small className="grow">
         <DeskText>
-          {ui("共")} {total} {ui("条记录")}
+          {ui("total")} {total} {ui("records")}
         </DeskText>
       </small>
       <button type="button" disabled={!page} onClick={() => go(page - 1)}>
-        <DeskText>{ui("上一页")}</DeskText>
+        <DeskText>{ui("previousPage")}</DeskText>
       </button>
       {page + 1} / {Math.max(1, Math.ceil(total / size))}
       <button
@@ -239,7 +239,7 @@ export function Pager({
         disabled={(page + 1) * size >= total}
         onClick={() => go(page + 1)}
       >
-        <DeskText>{ui("下一页")}</DeskText>
+        <DeskText>{ui("nextPage")}</DeskText>
       </button>
     </div>
   );
@@ -256,17 +256,17 @@ export function BatchBar({
   busy: boolean;
   children: React.ReactNode;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   return (
-    <div className="batch-bar" role="group" aria-label={ui("批量操作")}>
+    <div className="batch-bar" role="group" aria-label={ui("bulkActions")}>
       <span aria-live="polite">{label}</span>
       <div>{children}</div>
       <button
         type="button"
         disabled={busy}
         onClick={clear}
-        aria-label={ui("取消选择")}
+        aria-label={ui("clearSelection")}
       >
         <X />
       </button>

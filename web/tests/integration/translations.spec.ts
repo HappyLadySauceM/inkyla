@@ -30,18 +30,30 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   const settings = (await (await api.get("/api/v1/admin/languages")).json())
     .data;
   await page.getByRole("button", { name: "多语言", exact: true }).click();
-  await page.getByRole("checkbox", { name: "English" }).check();
+  await page.getByRole("button", { name: /管理语言/ }).click();
+  const english = page.getByRole("checkbox", { name: "English" });
+  if (!(await english.isChecked())) await english.click();
+  await expect(english).toBeChecked();
   await page.getByRole("button", { name: "保存语言设置" }).click();
-  await expect(
-    page.getByRole("combobox", { name: "原文", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "站点内容翻译" })).toHaveCount(
+    0,
+  );
   await page.goto("/admin/posts");
   const row = page.getByRole("row").filter({ hasText: "多语言测试" });
   await expect(row.getByRole("link")).toHaveAttribute(
     "href",
     "/admin/posts/" + a.id,
   );
-  await expect(row.getByRole("button", { name: "AI 翻译" })).toBeVisible();
+  await row.getByRole("button", { name: "文章 · 翻译" }).click();
+  await expect(page.locator(".translation-blank svg")).toBeVisible();
+  await expect(page.getByRole("dialog").locator("textarea")).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "文章属性" }),
+  ).toBeVisible();
+  await expect(page.getByText("对照原文")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await row.getByRole("checkbox").check();
   await expect(
     page.getByRole("button", { name: "批量翻译" }).locator("svg").first(),
@@ -73,6 +85,13 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   );
   await page.getByRole("button", { name: "发布译文", exact: true }).click();
   await expect(page.getByText("第 1 版已发布")).toBeVisible();
+  await page.goto("/admin/posts");
+  await row.getByRole("button", { name: "文章 · 翻译" }).click();
+  await expect(page.locator(".translation-paper article")).toContainText(
+    "English text",
+  );
+  await expect(page.getByRole("dialog").locator("textarea")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await write("languages", { ...updated, primary: "en" });
   const legacy = await api.get("/posts/polyglot?from=rss", { maxRedirects: 0 });
   expect(legacy.status()).toBe(308);
@@ -104,9 +123,16 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     "href",
     /\/zh-CN\/posts\/polyglot$/,
   );
+  const beforeSwitch = await page.evaluate(() => performance.timeOrigin);
   await page.getByRole("combobox", { name: "Language" }).selectOption("zh-CN");
   await expect(page).toHaveURL(/zh-CN\/posts\/polyglot\?from=link#feed/);
   await expect(page.getByText("原文段落").first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(beforeSwitch);
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    /\/zh-CN\/posts\/polyglot$/,
+  );
   const prefs = async () =>
     (await (await api.get("/api/v1/users/me/languages")).json()).data;
   expect((await prefs()).reading).toBe("zh-CN");
@@ -116,6 +142,17 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     page.getByRole("link", { name: "Site settings" }).first(),
   ).toBeVisible();
   expect(await prefs()).toEqual({ reading: "zh-CN", admin: "en" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  const tabs = page.locator("[data-settings-tabs] [data-desk-ink]");
+  await expect(tabs).toHaveCount(9);
+  expect(
+    await tabs.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => node.scrollWidth > node.clientWidth + 1)
+        .map((node) => node.textContent),
+    ),
+  ).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.reload();
   await expect(page.locator(".desk-body > header select")).toHaveValue("en");
   await expect(
@@ -127,7 +164,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     page.getByRole("button", { name: "Save draft", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Publish article", exact: true }),
+    page.getByRole("button", { name: "Publish post", exact: true }),
   ).toBeVisible();
   const language = page.locator(".desk-body > header select");
   const draft = "Text • 未发布";
@@ -144,6 +181,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await language.focus();
   await language.selectOption("zh-CN");
   await expect(language).toHaveValue("zh-CN");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(editor).toBeFocused();
   expect(await selection()).toEqual([draft.length - 1, draft.length - 1, ""]);
   await page.keyboard.press("Shift+ArrowLeft");
@@ -162,6 +200,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   ] as const) {
     await language.focus();
     await language.selectOption(code);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(
       page.getByRole("button", { name: save, exact: true }),
     ).toBeVisible();

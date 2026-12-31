@@ -90,6 +90,7 @@ jobs:
           (
             cd web
             pnpm lint
+            pnpm i18n:check
             pnpm test
             pnpm typecheck
             echo "- Web checks ${SECONDS}s" >> "$GITHUB_STEP_SUMMARY"

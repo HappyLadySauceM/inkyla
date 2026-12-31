@@ -9,23 +9,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const defaults = {
-  toggle: "切换主题",
-  theme: "主题",
-  light: "浅色",
-  dark: "深色",
-  system: "跟随系统",
-};
-export function ThemeToggle({
-  labels = defaults,
-}: {
-  labels?: typeof defaults;
-}) {
+import { useInitial } from "@/lib/i18n/initial";
+import { common } from "@/lib/i18n/catalogs";
+import { useAdminLocale } from "@/lib/i18n/admin";
+import type { Locale } from "@/lib/i18n/locale";
+export function ThemeToggle({ locale }: { locale?: Locale }) {
+  const admin = useAdminLocale();
+  const code = locale ?? admin;
+  const t = common.useText(code, useInitial(code)?.common);
   const { theme, setTheme } = useTheme();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={labels.toggle}>
+        <Button variant="ghost" size="icon" aria-label={t("toggle")}>
           <Sun className="size-4 dark:hidden" />
           <Moon className="hidden size-4 dark:block" />
         </Button>
@@ -33,13 +29,13 @@ export function ThemeToggle({
       <DropdownMenuContent
         align="end"
         className="theme-options"
-        aria-label={labels.theme}
+        aria-label={t("theme")}
       >
         {(
           [
-            ["light", labels.light, Sun],
-            ["dark", labels.dark, Moon],
-            ["system", labels.system, Monitor],
+            ["light", t("light"), Sun],
+            ["dark", t("dark"), Moon],
+            ["system", t("system"), Monitor],
           ] as const
         ).map(([value, label, Icon]) => (
           <DropdownMenuItem

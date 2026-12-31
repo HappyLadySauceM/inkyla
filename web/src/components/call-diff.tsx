@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useMonitorText } from "@/lib/i18n/controls";
 
 import {
   useCallback,
@@ -136,7 +136,7 @@ function align(blocks: Block[]) {
 
 type Side = "left" | "right" | "both";
 function renderLines(
-  ui: ReturnType<typeof useInterfaceText>,
+  ui: ReturnType<typeof useMonitorText>,
   groups: Group[],
   side: Side,
   page: number,
@@ -171,8 +171,8 @@ function renderLines(
               onClick={() => expand(target)}
             >
               <FoldVertical size={13} />
-              {ui("展开")} {limit - head - tail} {ui("行")}
-              {same ? ui("未修改内容") : ui("变更")}
+              {ui("expand")} {limit - head - tail} {ui("lines")}
+              {same ? ui("unchanged") : ui("changes")}
             </button>,
           );
           i = limit - tail - 1;
@@ -210,7 +210,7 @@ function renderLines(
               {text}
               {value.endsWith("\r") && <em>CR</em>}
               {block.unterminated && i === block.lines.length - 1 && !same && (
-                <em title={ui("末尾无换行")}>↵̸</em>
+                <em title={ui("noNewlineAtEnd")}>↵̸</em>
               )}
             </code>
           </div>,
@@ -224,7 +224,7 @@ function renderLines(
           className="diff-gap"
           onClick={() => expand(offset + length)}
         >
-          {ui("展开查看其余内容")}
+          {ui("showRemainingContent")}
         </button>,
       );
       break;
@@ -248,7 +248,7 @@ function DiffPanes({
   full: boolean;
   expand: (offset: number) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const frame = useRef<HTMLDivElement>(null);
   const paired = layout !== "unified";
@@ -319,7 +319,7 @@ function DiffPanes({
         <div className="diff-pane" key={side}>
           {side !== "both" && (
             <div className={"diff-label " + side}>
-              {side === "left" ? ui("修改前") : ui("修改后")}
+              {side === "left" ? ui("before") : ui("after")}
             </div>
           )}
           <div
@@ -327,10 +327,10 @@ function DiffPanes({
             tabIndex={0}
             aria-label={
               side === "left"
-                ? ui("修改前")
+                ? ui("before")
                 : side === "right"
-                  ? ui("修改后")
-                  : ui("统一差异")
+                  ? ui("after")
+                  : ui("unifiedDiff")
             }
           >
             {lines}
@@ -352,7 +352,7 @@ export function CallDiff({
   setFull: (value: boolean) => void;
   title: string;
 }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const [layout, setLayout] = useState<Layout>("unified");
   const [expanded, setExpanded] = useState(false);
@@ -393,7 +393,7 @@ export function CallDiff({
   return (
     <section
       className={"call-diff" + (open ? " expanded" : "")}
-      aria-label={change.Field + ui("差异")}
+      aria-label={change.Field + ui("differences")}
       onKeyDown={(e) => {
         if (e.key === "F7") {
           e.preventDefault();
@@ -407,13 +407,13 @@ export function CallDiff({
           <strong>{change.Field}</strong>
           <span
             className="diff-added"
-            aria-label={ui("新增") + " " + added + (" " + ui("行"))}
+            aria-label={ui("added") + " " + added + (" " + ui("lines"))}
           >
             +{added}
           </span>
           <span
             className="diff-removed"
-            aria-label={ui("删除") + " " + removed + (" " + ui("行"))}
+            aria-label={ui("delete") + " " + removed + (" " + ui("lines"))}
           >
             −{removed}
           </span>
@@ -423,41 +423,45 @@ export function CallDiff({
             </span>
           )}
         </div>
-        <div className="diff-layout" role="group" aria-label={ui("对比方式")}>
+        <div
+          className="diff-layout"
+          role="group"
+          aria-label={ui("comparisonView")}
+        >
           {layouts.map(([mode, label, Symbol]) => (
             <button
               key={mode}
-              title={ui(label)}
-              aria-label={ui(label)}
+              title={ui.label(label)}
+              aria-label={ui.label(label)}
               aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}
             >
               <Symbol size={15} />
-              {ui(label)}
+              {ui.label(label)}
             </button>
           ))}
         </div>
         <div className="diff-nav">
           <button
-            aria-label={ui("上一处修改")}
-            title={ui("上一处修改 (Shift + F7)")}
+            aria-label={ui("previousChange")}
+            title={ui("previousChangeShiftF7")}
             disabled={previous < 0}
             onClick={() => jump(previous)}
           >
             <ChevronUp size={16} />
-            <small>{ui("上一处")}</small>
+            <small>{ui("previous")}</small>
           </button>
           <span aria-live="polite">
             {active < 0 ? "–" : Math.min(active + 1, stops.length)} /{" "}
             {stops.length}
           </span>
           <button
-            aria-label={ui("下一处修改")}
-            title={ui("下一处修改 (F7)")}
+            aria-label={ui("nextChange")}
+            title={ui("nextChangeF7")}
             disabled={next < 0 || next >= stops.length}
             onClick={() => jump(next)}
           >
-            <small>{ui("下一处")}</small>
+            <small>{ui("next")}</small>
             <ChevronDown size={16} />
           </button>
         </div>
@@ -479,47 +483,45 @@ export function CallDiff({
               <ChevronsUpDown size={15} />
             )}
             {expanded
-              ? ui("收起差异")
+              ? ui("collapseDiff")
               : change.FullText
-                ? ui("展开完整差异")
-                : ui("展开记录片段")}
+                ? ui("expandFullDiff")
+                : ui("expandExcerpt")}
           </button>
         )}
         <button
           className="diff-maximize"
           onClick={toggleFull}
-          title={full ? ui("退出全屏 (Esc)") : ui("全屏查看")}
+          title={full ? ui("exitFullScreenEsc") : ui("viewFullScreen")}
         >
           {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          {full ? ui("退出全屏") : ui("全屏")}
+          {full ? ui("exitFullScreen") : ui("fullScreen")}
         </button>
       </div>
-      {!change.FullText && (
-        <p>{ui("历史记录仅保存了片段，行号从片段开头计算。")}</p>
-      )}
-      {coarse && <p>{ui("变更较多，按整段删除和新增展示。")}</p>}
+      {!change.FullText && <p>{ui("onlyAnExcerptWasSavedNumbersStartAt")}</p>}
+      {coarse && <p>{ui("manyChangesEntireParagraphsAreShownAsDeletions")}</p>}
       {open && pages > 1 && (
         <div className="diff-pager">
           <button
             disabled={!page}
             onClick={() => expand((page - 1) * pageSize)}
           >
-            {ui("上一段")}
+            {ui("previousSection")}
           </button>
           <span>
-            {ui("第")} {page + 1} / {pages} {ui("段")}
+            {ui("page")} {page + 1} / {pages} {ui("paragraphs")}
           </span>
           <button
             disabled={page + 1 >= pages}
             onClick={() => expand((page + 1) * pageSize)}
           >
-            {ui("下一段")}
+            {ui("nextSection")}
           </button>
         </div>
       )}
       <div id={id} className="diff-view">
         {added + removed === 0 ? (
-          <p>{ui("脱敏后两版内容相同。")}</p>
+          <p>{ui("bothVersionsAreIdenticalAfterRedaction")}</p>
         ) : (
           <DiffPanes
             groups={groups}

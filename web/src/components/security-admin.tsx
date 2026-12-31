@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useSettingsText } from "@/lib/i18n/controls";
 
 import { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -54,7 +54,7 @@ const input =
 const grid = "grid gap-4 sm:grid-cols-2";
 const cancelled = Symbol("cancelled");
 function useSave() {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const [busy, wait] = useState(false);
   const [action, check] = useState("");
@@ -112,7 +112,7 @@ function useSave() {
       if (e !== cancelled)
         tip(
           e instanceof APIError && e.message === "SMTP test failed"
-            ? ui("发送失败，请检查 SMTP 地址、加密方式、授权码和收件地址。")
+            ? ui("sendingFailedCheckSmtpHostEncryptionCredentialsAnd")
             : message(e, ui),
           "error",
         );
@@ -140,7 +140,7 @@ export function AccessSettings({
   mail: boolean;
   mark: (v: boolean) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const path = "/admin/settings/" + (mail ? "mail" : "auth");
   const config = useData<MailConfig | LoginConfig>(path);
@@ -149,7 +149,7 @@ export function AccessSettings({
   const { busy, run, submit, feedback } = useSave();
   const v = draft ?? config.data;
   if (!v)
-    return <p>{config.error ? message(config.error, ui) : ui("正在读取…")}</p>;
+    return <p>{config.error ? message(config.error, ui) : ui("loading3")}</p>;
   function change(next: MailConfig | LoginConfig) {
     update(next);
     mark(true);
@@ -161,42 +161,46 @@ export function AccessSettings({
         !v.Enabled &&
         (v.Recovery || v.Verify || v.Alerts) &&
         !(await ask(
-          ui("关闭邮件服务会同时关闭注册验证、找回密码和邮件告警。确认关闭？"),
+          ui("disableEmailRegistrationVerificationPasswordRecoveryAndAlerts"),
         ))
       )
         return "";
-      const result = await submit<{ affected: number }>(ui("保存配置"), path, {
-        method: "PUT",
-        body: v,
-      });
+      const result = await submit<{ affected: number }>(
+        ui("saveConfiguration"),
+        path,
+        {
+          method: "PUT",
+          body: v,
+        },
+      );
       if (result.affected) {
         if (
           !(await ask(
-            ui("关闭后将有") +
+            ui("disablingThisMethodLeaves") +
               " " +
               result.affected +
-              (" " +
-                ui("个账号失去唯一登录方式，需要联系站主恢复。确认强制关闭？")),
+              (" " + ui("accountsWithoutASignInMethodTheOwner")),
           ))
         )
           return "";
-        await submit(ui("强制关闭登录方式"), path, {
+        await submit(ui("forceDisableSignInMethod"), path, {
           method: "PUT",
           body: { ...v, Force: true },
         });
       }
       update(undefined);
       mark(false);
-      return ui("配置已保存。");
+      return ui("settingsSaved");
     });
   return (
     <div className="min-w-0">
-      <div className={mail ? "access-panels mail-panels" : "access-panels"}>
+      <fieldset
+        disabled={busy || !v.Ready}
+        className={mail ? "access-panels mail-panels" : "access-panels"}
+      >
         {!v.Ready && (
           <p className="rounded-lg bg-muted p-3 text-sm">
-            {ui(
-              "凭据加密暂不可用。请检查服务器密钥文件的持久化和权限，升级或迁移后请确认已恢复原密钥。",
-            )}
+            {ui("credentialEncryptionUnavailableCheckKeyFilePermissionsAnd")}
           </p>
         )}
         {"Host" in v ? (
@@ -204,7 +208,7 @@ export function AccessSettings({
             <section className={panel}>
               <h2 className="flex items-center gap-2 font-semibold">
                 <Mail size={18} />
-                {ui("SMTP 邮件服务")}
+                {ui("smtpEmailService")}
               </h2>
               <label>
                 <input
@@ -212,17 +216,17 @@ export function AccessSettings({
                   checked={v.Enabled}
                   onChange={(e) => change({ ...v, Enabled: e.target.checked })}
                 />{" "}
-                <DeskText>{ui("启用邮件服务")}</DeskText>
+                <DeskText>{ui("enableEmail")}</DeskText>
               </label>
               <div className={grid}>
                 {(
                   [
-                    ["Host", ui("SMTP 服务器")],
-                    ["Port", ui("端口")],
-                    ["Username", ui("SMTP 用户名")],
-                    ["Password", ui("密码或授权码")],
-                    ["Name", ui("发件人名称")],
-                    ["From", ui("发件邮箱")],
+                    ["Host", ui("smtpHost")],
+                    ["Port", ui("port")],
+                    ["Username", ui("smtpUsername")],
+                    ["Password", ui("passwordOrAppPassword")],
+                    ["Name", ui("senderName")],
+                    ["From", ui("senderEmail")],
                   ] as const
                 ).map(([k, title]) => (
                   <label key={k}>
@@ -242,7 +246,7 @@ export function AccessSettings({
                       autoComplete={k === "Password" ? "new-password" : "off"}
                       placeholder={
                         k === "Password" && v.HasPassword
-                          ? ui("已配置，留空保留")
+                          ? ui("configuredLeaveBlankToKeep")
                           : ""
                       }
                       onChange={(e) =>
@@ -258,7 +262,7 @@ export function AccessSettings({
                   </label>
                 ))}
                 <label>
-                  <DeskText>{ui("加密方式")}</DeskText>
+                  <DeskText>{ui("encryption")}</DeskText>
                   <select
                     className={input}
                     value={v.ImplicitTLS ? "tls" : "starttls"}
@@ -272,11 +276,11 @@ export function AccessSettings({
                 </label>
               </div>
               <p className="text-sm text-muted-foreground">
-                {ui("更换服务器、端口或用户名时请重新填写授权码。")}
+                {ui("enterCredentialsAgainWhenChangingHostPortOr")}
               </p>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1">
-                  <DeskText>{ui("测试收件邮箱")}</DeskText>
+                  <DeskText>{ui("testRecipient")}</DeskText>
                   <input
                     className={input}
                     value={to}
@@ -289,27 +293,30 @@ export function AccessSettings({
                   disabled={busy || !to}
                   onClick={() =>
                     run(async () => {
-                      await submit(ui("发送测试邮件"), path + "/test", {
+                      await submit(ui("sendTestEmail"), path + "/test", {
                         method: "POST",
                         body: { Settings: v, To: to },
                       });
-                      return ui("测试邮件已提交至 SMTP 服务器。");
+                      return ui("testEmailSubmittedToSmtpServer");
                     })
                   }
                 >
-                  <DeskText>{ui("发送测试邮件")}</DeskText>
+                  <DeskText>{ui("sendTestEmail")}</DeskText>
                 </Button>
               </div>
             </section>
             <section className={panel}>
               <h2 className="font-semibold">
-                <DeskText>{ui("邮件用途")}</DeskText>
+                <DeskText>{ui("emailFunctions")}</DeskText>
               </h2>
               {(
                 [
-                  ["Verify", ui("本地注册需要验证邮箱")],
-                  ["Recovery", ui("允许通过已验证邮箱找回密码")],
-                  ["Alerts", ui("高风险登录和凭据变更提醒")],
+                  [
+                    "Verify",
+                    ui("requireEmailVerificationForLocalRegistration"),
+                  ],
+                  ["Recovery", ui("allowPasswordRecoveryViaVerifiedEmail")],
+                  ["Alerts", ui("highRiskSignInAndCredentialChangeAlerts")],
                 ] as const
               ).map(([k, label]) => (
                 <label className="block" key={k}>
@@ -327,9 +334,7 @@ export function AccessSettings({
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              {ui(
-                "本地密码登录始终可用。注册权限沿用基本信息中的开关。第三方用户首次授权可直接注册，无需邮箱。",
-              )}
+              {ui("localPasswordSignInIsAlwaysAvailableRegistration")}
             </p>
             {(Object.keys(v.Channels) as Provider[]).map((id) => {
               const item = v.Channels[id];
@@ -350,7 +355,7 @@ export function AccessSettings({
                         checked={item.Enabled}
                         onChange={(e) => patch({ Enabled: e.target.checked })}
                       />{" "}
-                      <DeskText>{ui("启用")}</DeskText>
+                      <DeskText>{ui("enable")}</DeskText>
                     </label>
                   </div>
                   <div className={grid}>
@@ -379,7 +384,9 @@ export function AccessSettings({
                         autoComplete="new-password"
                         className={input}
                         placeholder={
-                          item.HasSecret ? ui("已配置，留空保留") : ui("未配置")
+                          item.HasSecret
+                            ? ui("configuredLeaveBlankToKeep")
+                            : ui("notConfigured")
                         }
                         value={item.Secret}
                         onChange={(e) => patch({ Secret: e.target.value })}
@@ -388,7 +395,7 @@ export function AccessSettings({
                   </div>
                   <div className="flex items-end gap-2">
                     <label className="min-w-0 flex-1">
-                      <DeskText>{ui("授权回调地址")}</DeskText>
+                      <DeskText>{ui("callbackUrl")}</DeskText>
                       <input
                         className={input}
                         value={item.Callback}
@@ -401,17 +408,19 @@ export function AccessSettings({
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(item.Callback);
-                          tip(ui("已复制回调地址。"));
+                          tip(ui("callbackUrlCopied"));
                         } catch {
                           tip(
-                            ui("无法写入剪贴板，请选中回调地址手动复制。"),
+                            ui(
+                              "clipboardUnavailableSelectAndCopyTheUrlManually",
+                            ),
                             "error",
                           );
                         }
                       }}
                     >
                       <Copy size={15} />
-                      <DeskText>{ui("复制")}</DeskText>
+                      <DeskText>{ui("copy2")}</DeskText>
                     </Button>
                   </div>
                 </section>
@@ -419,11 +428,11 @@ export function AccessSettings({
             })}
           </>
         )}
-        {feedback}
         <Button disabled={busy || !draft || !v.Ready} onClick={save}>
-          <DeskText>{ui("保存配置")}</DeskText>
+          <DeskText>{ui("saveConfiguration")}</DeskText>
         </Button>
-      </div>
+      </fieldset>
+      {feedback}
     </div>
   );
 }
@@ -440,7 +449,7 @@ type Policy = {
 };
 
 export function SecurityAdmin() {
-  const ui = useInterfaceText();
+  const ui = useSettingsText();
 
   const [tab, set] = useState(0);
   const summary = useData<{
@@ -459,13 +468,17 @@ export function SecurityAdmin() {
         title={
           <>
             <ShieldCheck />
-            {ui("安全管理")}
+            {ui("security")}
           </>
         }
-        description={ui("查看登录风险、管理受限账号与 IP，调整自动防护策略")}
+        description={ui("reviewSignInRisksManageRestrictedAccountsAnd")}
       />
       <nav className="flex flex-wrap gap-2">
-        {[ui("安全概览"), ui("封禁管理"), ui("安全事件")].map((t, i) => (
+        {[
+          ui("securityOverview"),
+          ui("blockedAccountsAndIps"),
+          ui("securityEvents"),
+        ].map((t, i) => (
           <Button
             key={t}
             aria-pressed={tab === i}
@@ -481,24 +494,24 @@ export function SecurityAdmin() {
         summary.error || policy.error ? (
           <p role="alert">{message(summary.error || policy.error, ui)}</p>
         ) : !s || !p ? (
-          <p>{ui("正在加载…")}</p>
+          <p>{ui("loading2")}</p>
         ) : (
           <>
             <section className={panel}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold">
-                  <DeskText>{ui("最近 24 小时")}</DeskText>
+                  <DeskText>{ui("last24Hours")}</DeskText>
                 </h2>
                 <Button variant="link" size="sm" onClick={() => set(2)}>
-                  <DeskText>{ui("查看安全事件")}</DeskText>
+                  <DeskText>{ui("viewSecurityEvents")}</DeskText>
                   <ChevronRight />
                 </Button>
               </div>
               <div className="security-totals grid grid-cols-3 gap-2 sm:gap-4">
                 {[
-                  ["login", ui("登录成功")],
-                  ["failed", ui("验证失败")],
-                  ["limited", ui("请求限流")],
+                  ["login", ui("signedIn")],
+                  ["failed", ui("verificationFailed")],
+                  ["limited", ui("rateLimit")],
                 ].map(([k, label]) => (
                   <div key={k} className="rounded-xl bg-muted p-3 sm:p-4">
                     <p
@@ -516,48 +529,46 @@ export function SecurityAdmin() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
                   <DeskText>
-                    {ui("当前限制 · 账号")} {s.counts.locks ?? 0} {ui("项，IP")}{" "}
-                    {s.counts.ips ?? 0} {ui("项")}
+                    {ui("currentRestrictionsAccounts")} {s.counts.locks ?? 0}{" "}
+                    {ui("ipAddresses")} {s.counts.ips ?? 0} {ui("items")}
                   </DeskText>
                 </span>
                 <Button variant="outline" size="sm" onClick={() => set(1)}>
-                  <DeskText>{ui("管理限制")}</DeskText>
+                  <DeskText>{ui("manageRestrictions")}</DeskText>
                 </Button>
               </div>
             </section>
             <section className={panel}>
               <h2 className="font-semibold">
-                <DeskText>{ui("自动防护")}</DeskText>
+                <DeskText>{ui("automaticProtection")}</DeskText>
               </h2>
               <div className="protection-grid text-sm">
                 {[
                   {
                     icon: KeyRound,
-                    title: ui("登录保护"),
-                    text: ui(
-                      "同一账号在同一 IP 下，{} 分钟内登录失败 {} 次，将暂时限制密码登录 {} 分钟。多次触发或更换 IP 后持续失败，系统会进一步限制登录。",
-                      p.PairMinutes,
-                      p.Pair,
-                      p.LockMinutes,
-                    ),
+                    title: ui("signInProtection"),
+                    text: ui("withinMinutesFailuresForTheSameAccountAnd", {
+                      minutes: p.PairMinutes,
+                      attempts: p.Pair,
+                      duration: p.LockMinutes,
+                    }),
                   },
                   {
                     icon: Network,
-                    title: ui("IP 限流"),
-                    text: ui(
-                      "登录、注册、邮件和评论等请求按来源 IP 分别限流。同一 IP 在 {} 分钟内对至少 {} 个账号累计登录失败 {} 次，将限制该来源 {} 分钟。",
-                      p.SourceMinutes,
-                      p.Accounts,
-                      p.Source,
-                      p.SourceLock,
-                    ),
+                    title: ui("ipRateLimiting"),
+                    text: ui("signInRegistrationEmailAndCommentsHaveSeparate", {
+                      minutes: p.SourceMinutes,
+                      accounts: p.Accounts,
+                      attempts: p.Source,
+                      duration: p.SourceLock,
+                    }),
                   },
                   {
                     icon: History,
-                    title: ui("安全事件"),
+                    title: ui("securityEvents"),
                     text: ui(
-                      "记录登录、验证失败和限制操作，保留 {} 天。",
-                      p.Days,
+                      "keepSignInsVerificationFailuresAndRestrictionsFor",
+                      { days: p.Days },
                     ),
                   },
                 ].map(({ icon: Icon, title, text }) => (
@@ -581,7 +592,7 @@ export function SecurityAdmin() {
               </div>
               <details className="border-t pt-4 text-sm">
                 <summary className="w-fit cursor-pointer font-medium text-primary">
-                  <DeskText>{ui("调整登录次数和记录保留时间")}</DeskText>
+                  <DeskText>{ui("changeAttemptLimitsAndRetention")}</DeskText>
                 </summary>
                 <form
                   key={p.Version}
@@ -592,17 +603,17 @@ export function SecurityAdmin() {
                     const Pair = Number(fields.get("Pair")),
                       Days = Number(fields.get("Days"));
                     void run(async () => {
-                      await submit(ui("保存策略"), "/admin/security/policy", {
+                      await submit(ui("savePolicy"), "/admin/security/policy", {
                         method: "PUT",
                         body: { ...p, Pair, Days },
                       });
-                      return ui("安全策略已更新。");
+                      return ui("securityPolicyUpdated");
                     });
                   }}
                 >
                   <div className={grid}>
                     <label>
-                      <DeskText>{ui("登录失败次数（同一账号与 IP）")}</DeskText>
+                      <DeskText>{ui("failedSignInsPerAccountAndIp")}</DeskText>
                       <input
                         className={input}
                         name="Pair"
@@ -610,11 +621,12 @@ export function SecurityAdmin() {
                         required
                         min={1}
                         max={1440}
+                        disabled={busy}
                         defaultValue={p.Pair}
                       />
                     </label>
                     <label>
-                      <DeskText>{ui("记录保留天数（7–180）")}</DeskText>
+                      <DeskText>{ui("retentionInDays7180")}</DeskText>
                       <input
                         className={input}
                         name="Days"
@@ -622,12 +634,13 @@ export function SecurityAdmin() {
                         required
                         min={7}
                         max={180}
+                        disabled={busy}
                         defaultValue={p.Days}
                       />
                     </label>
                   </div>
                   <Button disabled={busy}>
-                    <DeskText>{ui("保存策略")}</DeskText>
+                    <DeskText>{ui("savePolicy")}</DeskText>
                   </Button>
                 </form>
               </details>
@@ -635,19 +648,17 @@ export function SecurityAdmin() {
             <section className={panel + " text-sm"}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold">
-                  {ui("来源 IP ·")} {s.ip}
+                  {ui("sourceIp2")} {s.ip}
                 </h2>
                 <span className="text-muted-foreground">
                   {s.memory
-                    ? ui("内存计数 · 重启后清空")
-                    : ui("Redis 共享计数")}
+                    ? ui("inMemoryResetOnRestart")
+                    : ui("sharedRedisCounters")}
                 </span>
               </div>
               {!s.proxy && (
                 <p className="text-muted-foreground">
-                  {ui(
-                    "未配置可信代理。若使用反向代理，请核对来源 IP，避免访客共用限额。",
-                  )}
+                  {ui("noTrustedProxyConfiguredVerifySourceIpsBehind")}
                 </p>
               )}
             </section>
@@ -663,7 +674,7 @@ export function SecurityAdmin() {
                 d = new FormData(f);
               void run(async () => {
                 await submit(
-                  ui("临时封禁 IP"),
+                  ui("temporarilyBlockIp"),
                   "/admin/security/restrictions",
                   {
                     method: "POST",
@@ -675,26 +686,26 @@ export function SecurityAdmin() {
                   },
                 );
                 f.reset();
-                return ui("已临时封禁。");
+                return ui("temporarilyBlocked");
               });
             }}
           >
             <h2>
-              <DeskText>{ui("临时封禁 IP")}</DeskText>
+              <DeskText>{ui("temporarilyBlockIp")}</DeskText>
             </h2>
             <div className={grid}>
               <label>
-                <DeskText>{ui("来源 IP")}</DeskText>
+                <DeskText>{ui("sourceIp")}</DeskText>
                 <input className={input} name="ip" required />
               </label>
               <label>
-                <DeskText>{ui("封禁时长")}</DeskText>
+                <DeskText>{ui("blockDuration")}</DeskText>
                 <select className={input} name="minutes">
                   {[
-                    [15, ui("15 分钟")],
-                    [60, ui("1 小时")],
-                    [1440, ui("24 小时")],
-                    [10080, ui("7 天")],
+                    [15, ui("value15Minutes")],
+                    [60, ui("value1Hour")],
+                    [1440, ui("value24Hours")],
+                    [10080, ui("value7Days")],
                   ].map(([v, label]) => (
                     <option key={v} value={v}>
                       {label}
@@ -704,13 +715,13 @@ export function SecurityAdmin() {
               </label>
             </div>
             <label>
-              <DeskText>{ui("原因")}</DeskText>
+              <DeskText>{ui("reason")}</DeskText>
               <input className={input} required name="reason" maxLength={80} />
             </label>
             <div className="restriction-actions">
               <Button type="submit" disabled={busy}>
                 <ShieldBan aria-hidden />
-                <DeskText>{ui("确认封禁")}</DeskText>
+                <DeskText>{ui("confirmBlock")}</DeskText>
               </Button>
             </div>
           </form>
@@ -719,8 +730,8 @@ export function SecurityAdmin() {
             active
             release={(path, method) =>
               run(async () => {
-                await submit(ui("解除限制"), path, { method });
-                return ui("已解除限制。");
+                await submit(ui("removeRestriction"), path, { method });
+                return ui("restrictionRemoved");
               })
             }
           />

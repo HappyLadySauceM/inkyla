@@ -1,12 +1,11 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useAdminText } from "@/lib/i18n/controls";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useFeatureState } from "@/lib/features";
 import { enter } from "@site/desk-entrance";
 import { parseOptions } from "@site/desk-options";
 import type { MotionConfig } from "@/motion/settings";
-import { tip } from "./ui/tips";
 
 const key = "knowledge-core:desk-motion";
 const change = "desk-motion-change";
@@ -32,19 +31,6 @@ function usePreference() {
 
 const optionsKey = "knowledge-core:desk-motion-options";
 
-function save(
-  ui: ReturnType<typeof useInterfaceText>,
-  name: string,
-  value: string,
-) {
-  try {
-    localStorage.setItem(name, value);
-    window.dispatchEvent(new Event(change));
-  } catch {
-    tip(ui("浏览器未允许保存动效偏好，请检查本地存储设置。"), "error");
-  }
-}
-
 function readOptions() {
   try {
     return localStorage.getItem(optionsKey);
@@ -66,19 +52,57 @@ function useOptions() {
 }
 
 export function useDeskPreferences() {
-  const ui = useInterfaceText();
+  const ui = useAdminText();
+  const checked = usePreference();
+  const { options } = useOptions();
+  const [draft, set] = useState<{ checked?: boolean; options?: MotionConfig }>(
+    {},
+  );
+  const dirty = draft.checked !== undefined || !!draft.options;
+  function commit() {
+    if (!dirty) return;
+    try {
+      const old = localStorage.getItem(key);
+      if (draft.checked !== undefined)
+        localStorage.setItem(key, draft.checked ? "on" : "off");
+      try {
+        if (draft.options)
+          localStorage.setItem(optionsKey, JSON.stringify(draft.options));
+      } catch (error) {
+        if (draft.checked !== undefined) {
+          if (old === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, old);
+        }
+        throw error;
+      }
+      window.dispatchEvent(new Event(change));
+      set({});
+    } catch {
+      throw new Error(ui("unableToSaveMotionPreferencesCheckBrowserStorage"));
+    }
+  }
   return {
-    checked: usePreference(),
-    options: useOptions().options,
-    setEnabled: (on: boolean) => save(ui, key, on ? "on" : "off"),
+    checked: draft.checked ?? checked,
+    options: draft.options ?? options,
+    dirty,
+    commit,
+    reset: () => set({}),
+    setEnabled: (on: boolean) =>
+      set((prev) => ({ ...prev, checked: on === checked ? undefined : on })),
     setOptions: (next: MotionConfig) =>
-      save(ui, optionsKey, JSON.stringify(next)),
+      set((prev) => ({
+        ...prev,
+        options:
+          JSON.stringify(next) === JSON.stringify(options) ? undefined : next,
+      })),
   };
 }
 
-export function useDeskMotion() {
-  const { options, ready } = useOptions();
-  const on = usePreference() && ready;
+export function useDeskMotion(preview?: MotionConfig) {
+  const saved = useOptions();
+  const options = preview ?? saved.options;
+  const enabled = usePreference();
+  const on = (!!preview || enabled) && saved.ready;
   const ref = useCallback(
     (root: HTMLElement | null) => {
       if (!on || !root || !root.animate || !window.IntersectionObserver) return;

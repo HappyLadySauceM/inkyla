@@ -11,14 +11,23 @@ import (
 
 type MCPStore struct{ DB *database.DB }
 
-func (s MCPStore) Enabled(ctx context.Context) (bool, error) {
-	var v bool
-	e := s.DB.From(ctx, "identity_mcp_state").Columns("enabled").Scan(&v)
-	return v, e
+func (s MCPStore) State(ctx context.Context) (bool, int64, error) {
+	var enabled bool
+	var version int64
+	err := s.DB.From(ctx, "identity_mcp_state").Where("id=1").Columns("enabled,version").Scan(&enabled, &version)
+	return enabled, version, err
 }
-
-func (s MCPStore) Switch(ctx context.Context, v bool) error {
-	return s.DB.From(ctx, "identity_mcp_state").Where("id=1").Set(map[string]any{"enabled": v}).Err
+func checkGrantChange(r database.Change) error {
+	if r.Err != nil {
+		return r.Err
+	}
+	if r.Affected != 1 {
+		return app.ErrConflict
+	}
+	return nil
+}
+func (s MCPStore) Switch(ctx context.Context, enabled bool, version int64) error {
+	return checkGrantChange(s.DB.From(ctx, "identity_mcp_state").Where("id=1 AND version=?", version).Set(map[string]any{"enabled": enabled, "version": database.Expr("version+1")}))
 }
 
 func (s MCPStore) Tokens(ctx context.Context, a string) ([]app.MCPToken, error) {
@@ -38,23 +47,17 @@ func (s MCPStore) Save(ctx context.Context, t app.MCPToken, mode string) error {
 	if mode == "create" {
 		return s.DB.Exec(ctx, "INSERT INTO identity_mcp_tokens(id,actor,security_version,name,digest,scopes,expires) VALUES(?,?,?,?,?,?,?)", t.ID, t.Actor, t.SecurityVersion, t.Name, t.Digest, t.Scopes, t.Expires)
 	}
-	q = q.Where("id=? AND actor=?", t.ID, t.Actor)
-	fields := []string{"name", "scopes", "expires"}
+	q = q.Where("id=? AND actor=? AND version=?", t.ID, t.Actor, t.Version)
+	t.Version++
+	fields := []string{"name", "scopes", "expires", "version"}
 	if mode != "update" {
 		fields = append(fields, "digest", "security_version")
 	}
-	r := q.SetFields(t, fields...)
-	if r.Err != nil {
-		return r.Err
-	}
-	if r.Affected != 1 {
-		return app.ErrMCP
-	}
-	return nil
+	return checkGrantChange(q.SetFields(t, fields...))
 }
 
-func (s MCPStore) Revoke(ctx context.Context, a, id string) error {
-	return s.DB.Exec(ctx, "DELETE FROM identity_mcp_tokens WHERE actor=? AND id=?", a, id)
+func (s MCPStore) Revoke(ctx context.Context, a, id string, version int64) error {
+	return checkGrantChange(s.DB.From(ctx, "identity_mcp_tokens").Where("id=? AND actor=? AND version=?", id, a, version).Remove())
 }
 
 func (s MCPStore) Log(ctx context.Context, l app.MCPLog, changes []app.MCPChange) error {

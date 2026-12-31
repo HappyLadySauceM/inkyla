@@ -1,5 +1,7 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { ContentTranslation } from "./language-settings";
+import { useHydrated } from "@/lib/use-hydrated";
+import { useEditorText } from "@/lib/i18n/controls";
 
 import { DeskText } from "@/components/desk-heading";
 import { FeatureHint } from "@/components/feature-hint";
@@ -47,13 +49,13 @@ import dynamic from "next/dynamic";
 
 const MarkdownEditor = dynamic(() => import("./markdown-editor"), {
   loading: function Loading() {
-    const ui = useInterfaceText();
-    return <p role="status">{ui("正在加载编辑器…")}</p>;
+    const ui = useEditorText();
+    return <p role="status">{ui("loadingEditor")}</p>;
   },
 });
 
 const PagePreview = memo(function PagePreview({ page }: { page: PageInput }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
   const { display, notice } = usePagePreview(page);
   const show =
     display?.format === "markdown" && display.source.includes("{{friends}}");
@@ -62,7 +64,7 @@ const PagePreview = memo(function PagePreview({ page }: { page: PageInput }) {
   if (!display) return <p className="p-4">{notice}</p>;
   return (
     <PageContent
-      previewTitle={ui("页面预览")}
+      previewTitle={ui("pagePreview")}
       page={display}
       preview
       hero={page.slug === heroSlug}
@@ -116,7 +118,7 @@ export function PageAdmin({
   id?: string;
   layout: (tab: LayoutTab) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const query = useSearchParams();
   const copy = id === "new" ? query.get("copy") : null;
@@ -132,18 +134,18 @@ export function PageAdmin({
     !!source,
   );
   if (newHero && !site.data)
-    return site.error ? message(site.error, ui) : ui("正在加载站点…");
+    return site.error ? message(site.error, ui) : ui("loadingSite");
   if (!id) return <Directory layout={layout} />;
   if (source && !data.data)
-    return data.error ? message(data.error, ui) : ui("正在加载页面…");
+    return data.error ? message(data.error, ui) : ui("loadingPages");
   if (preview && data.data)
     return (
       <section className="panel">
         <div className="row">
           <h1>
-            {ui("页面预览 · 修订")} {data.data.revision}
+            {ui("pagePreviewRevision")} {data.data.revision}
           </h1>
-          <a href={path + "/" + id}>{ui("返回编辑")}</a>
+          <a href={path + "/" + id}>{ui("backToEditor")}</a>
         </div>
         <PagePreview page={data.data} />
       </section>
@@ -167,7 +169,7 @@ export function PageAdmin({
 }
 
 function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const query = useData<ManagedPage[]>(path);
   const client = useQueryClient();
@@ -176,7 +178,8 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
     s.toLowerCase().includes(q.trim().toLowerCase());
   const system = builtins.filter(
     ([name, url]) =>
-      !["/rss.xml", "/sitemap.xml"].includes(url) && matches(ui(name) + url),
+      !["/rss.xml", "/sitemap.xml"].includes(url) &&
+      matches(ui.label(name) + url),
   );
   const hero = query.data?.find((p) => p.slug === heroSlug);
   const example = query.data?.find((p) => p.id === linksPageID);
@@ -188,12 +191,14 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
     <>
       <div className="row">
         <div>
-          <h1>{ui("页面管理")}</h1>
-          <small>{ui("管理站内页面、首页动效、导航、侧栏与页脚。")}</small>
+          <h1>{ui("pages3")}</h1>
+          <small>
+            {ui("managePagesHomepageAnimationsNavigationSidebarsAndFooter")}
+          </small>
         </div>
         <Link className="solid" href={path + "/new"}>
           <Plus size={16} />
-          <DeskText>{ui("新建页面")}</DeskText>
+          <DeskText>{ui("newPage")}</DeskText>
         </Link>
       </div>
       <div className="bar">
@@ -202,7 +207,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
           return (
             <Button key={t} variant="outline" onClick={() => layout(t)}>
               <Icon size={16} />
-              <DeskText>{ui(layoutTabs[t])}</DeskText>
+              <DeskText>{ui.label(layoutTabs[t])}</DeskText>
             </Button>
           );
         })}
@@ -213,18 +218,18 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
       </div>
       <div className="bar">
         <input
-          placeholder={ui("搜索页面标题或别名")}
+          placeholder={ui("searchPageTitlesOrSlugs")}
           value={q}
           onChange={(e) => set(e.target.value)}
         />
         <small>
-          {(pages?.length ?? 0) + system.length} {ui("个页面")}
+          {(pages?.length ?? 0) + system.length} {ui("pages")}
         </small>
       </div>
       {system.length > 0 && (
         <section className="mb-7 grid gap-3">
           <h2>
-            <DeskText>{ui("内置页面")}</DeskText>
+            <DeskText>{ui("builtInPage")}</DeskText>
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {system.map(([title, url]) => (
@@ -239,7 +244,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                   </span>
                   <div>
                     <strong>
-                      <DeskText>{ui(title)}</DeskText>
+                      <DeskText>{ui.label(title)}</DeskText>
                     </strong>
                     <small className="ml-2">
                       <DeskText>{url}</DeskText>
@@ -247,12 +252,12 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                     {url === "/links" && (
                       <small className="block text-primary">
                         <DeskText>
-                          {ui("页面示例 ·")}{" "}
+                          {ui("samplePage")}{" "}
                           {example
                             ? example.revision === example.published_revision
-                              ? ui("已发布")
-                              : ui("有草稿")
-                            : ui("默认版本")}
+                              ? ui("published3")
+                              : ui("draftAvailable")
+                            : ui("defaultVersion")}
                         </DeskText>
                       </small>
                     )}
@@ -268,7 +273,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                         path + "/" + (hero?.id ?? "new?template=" + heroSlug)
                       }
                     >
-                      <DeskText>{ui("编辑首页大屏")}</DeskText>
+                      <DeskText>{ui("editHomepageCover")}</DeskText>
                     </Link>
                   )}
                   {url === "/links" && (
@@ -277,18 +282,18 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                         onNavigate={() => loadPageForEdit(client, linksPageID)}
                         href={path + "/new?copy=" + linksPageID}
                       >
-                        <DeskText>{ui("复制")}</DeskText>
+                        <DeskText>{ui("copy2")}</DeskText>
                       </Link>
                       <Link
                         onNavigate={() => loadPageForEdit(client, linksPageID)}
                         href={path + "/" + linksPageID}
                       >
-                        <DeskText>{ui("编辑示例")}</DeskText>
+                        <DeskText>{ui("editExample")}</DeskText>
                       </Link>
                     </>
                   )}
                   <Link href={url}>
-                    <DeskText>{ui("访问")}</DeskText> ↗
+                    <DeskText>{ui("visit")}</DeskText> ↗
                   </Link>
                 </div>
               </div>
@@ -297,17 +302,18 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
         </section>
       )}
       <h2>
-        <DeskText>{ui("自定义页面")}</DeskText>
+        <DeskText>{ui("customPage")}</DeskText>{" "}
+        <ContentTranslation kind="page" />
       </h2>
       {query.error ? (
         message(query.error, ui)
       ) : !pages ? (
-        <LoadingRows label={ui("正在加载页面…")} />
+        <LoadingRows label={ui("loadingPages")} />
       ) : !pages.length ? (
         <div className="panel empty">
           {q
-            ? ui("暂无匹配的自定义页面")
-            : ui("暂无自定义页面，可新建页面或复制友链示例。")}
+            ? ui("noMatchingCustomPages")
+            : ui("createAPageOrCopyTheSampleLinks")}
         </div>
       ) : (
         <div className="panel divide-y">
@@ -326,7 +332,7 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                 </strong>
                 <small>
                   <DeskText>
-                    /pages/{p.slug} · {p.format.toUpperCase()} {ui("· 修订")}{" "}
+                    /pages/{p.slug} · {p.format.toUpperCase()} {ui("revision")}{" "}
                     {p.revision}
                   </DeskText>
                 </small>
@@ -343,16 +349,20 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
               >
                 <DeskText>
                   {!p.published_revision
-                    ? ui("草稿")
+                    ? ui("draft")
                     : p.published_revision === p.revision
-                      ? ui("已发布")
-                      : ui("有更新")}
+                      ? ui("published3")
+                      : ui("updated")}
                 </DeskText>
               </span>
               <div className="flex flex-wrap items-center gap-4 text-sm text-primary">
+                {Boolean(p.published_revision) &&
+                  ["markdown", "html"].includes(p.format) && (
+                    <ContentTranslation kind="page" id={p.id} compact />
+                  )}
                 {p.published_revision === p.revision && (
                   <Link href={"/pages/" + p.slug}>
-                    <DeskText>{ui("访问")}</DeskText>{" "}
+                    <DeskText>{ui("visit")}</DeskText>{" "}
                     <ArrowUpRight className="inline" size={14} />
                   </Link>
                 )}
@@ -362,14 +372,14 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                     href={path + "/new?copy=" + p.id}
                   >
                     <Copy size={14} className="inline" />{" "}
-                    <DeskText>{ui("复制")}</DeskText>
+                    <DeskText>{ui("copy2")}</DeskText>
                   </Link>
                 )}
                 <Link
                   onNavigate={() => loadPageForEdit(client, p.id)}
                   href={path + "/" + p.id}
                 >
-                  <DeskText>{ui("编辑")}</DeskText>
+                  <DeskText>{ui("edit2")}</DeskText>
                 </Link>
               </div>
             </div>
@@ -390,17 +400,18 @@ function Editor({
   initial?: ManagedPage;
   copy?: PageInput;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const router = useRouter(),
     guard = useGuard();
+  const ready = useHydrated();
   const [saved, save] = useState(initial);
   const builtin = saved?.id === linksPageID;
   const [v, set] = useState<PageInput>(() =>
     initial
       ? fields(initial)
       : copy
-        ? { ...fields(copy), title: copy.title + (" " + ui("副本")), slug: "" }
+        ? { ...fields(copy), title: copy.title + (" " + ui("copy")), slug: "" }
         : template,
   );
   const [mobile, phone] = useState(false),
@@ -458,7 +469,7 @@ function Editor({
     return () => guard.setDirty(false);
   }, [guard, dirty]);
   function change(p: Partial<PageInput>) {
-    set({ ...v, ...p });
+    set((current) => ({ ...current, ...p }));
   }
   function submit() {
     if (!form.current?.reportValidity() || busy || !dirty || locked) return;
@@ -485,19 +496,19 @@ function Editor({
       name !== "publish" &&
       !(await ask(
         {
-          reset: ui("将默认友链示例恢复为新草稿？发布后才会替换线上内容。"),
+          reset: ui("restoreTheDefaultLinksExampleAsADraft"),
           unpublish:
             saved.slug === heroSlug
-              ? ui("撤回后首页和分类页将恢复默认大屏。")
+              ? ui("withdrawingRestoresTheDefaultHomepageAndCategoryCovers")
               : builtin
-                ? ui("撤回后 /links 将展示默认示例。")
-                : ui("撤回后，导航和页脚中的关联入口将隐藏。"),
-          delete: ui("永久删除页面及所有修订？请先解除站点绑定。"),
+                ? ui("withdrawingRestoresTheDefaultExampleAtLinks")
+                : ui("withdrawingHidesLinksToThisPageInThe"),
+          delete: ui("permanentlyDeleteThePageAndAllRevisionsUnlink"),
           restore:
-            ui("将修订") +
+            ui("restoreRevision") +
             " " +
             revision +
-            (" " + ui("恢复为新草稿？线上页面保持不变。")),
+            (" " + ui("asADraftTheLivePageWillStay")),
         }[name],
       ))
     )
@@ -535,17 +546,21 @@ function Editor({
           <Link
             href={path}
             onNavigate={() => prefetchSection(client, "pages")}
-            aria-label={ui("返回页面管理")}
+            aria-label={ui("backToPages")}
           >
             <ArrowLeft size={20} />
           </Link>
-          <h1>{saved ? ui("编辑页面") : ui("新建页面")}</h1>
+          <h1>{saved ? ui("editPage") : ui("newPage")}</h1>
+          {saved?.published_revision &&
+          ["markdown", "html"].includes(saved.format) ? (
+            <ContentTranslation kind="page" id={saved.id} />
+          ) : null}
           <small>
             {dirty
-              ? ui("未保存")
+              ? ui("unsaved")
               : saved
-                ? ui("修订") + " " + saved.revision
-                : ui("草稿")}
+                ? ui("revision2") + " " + saved.revision
+                : ui("draft")}
           </small>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -555,13 +570,13 @@ function Editor({
               disabled={busy || dirty}
               onClick={() => action("reset")}
             >
-              <DeskText>{ui("恢复默认示例")}</DeskText>
+              <DeskText>{ui("restoreExample")}</DeskText>
             </Button>
           )}
           {!!saved?.revision && (
             <Button variant="outline" onClick={() => toggle(!history)}>
               <History />
-              <DeskText>{ui("历史版本")}</DeskText>
+              <DeskText>{ui("revisionHistory")}</DeskText>
             </Button>
           )}
           <Button
@@ -569,7 +584,7 @@ function Editor({
             disabled={busy || locked || !dirty || !v.source.trim()}
             onClick={submit}
           >
-            <DeskText>{ui("保存草稿")}</DeskText>
+            <DeskText>{ui("saveDraft")}</DeskText>
           </Button>
           <Button
             disabled={
@@ -584,8 +599,8 @@ function Editor({
           >
             <DeskText>
               {saved?.published_revision === saved?.revision && saved?.revision
-                ? ui("已发布")
-                : ui("发布页面")}
+                ? ui("published3")
+                : ui("publishPage")}
             </DeskText>
           </Button>
         </div>
@@ -606,14 +621,17 @@ function Editor({
                     rel="noopener"
                   >
                     <DeskText>
-                      {ui("修订")} {r.revision} · {r.title}
+                      {ui("revision2")} {r.revision} · {r.title}
                     </DeskText>{" "}
                     ↗
                   </a>
                   <small>
-                    {new Date(r.created_at).toLocaleString(ui.locale)}{" "}
+                    {ui.format.dateTime(new Date(r.created_at), {
+                      dateStyle: "medium",
+                      timeStyle: "medium",
+                    })}{" "}
                     {r.revision === saved?.published_revision
-                      ? ui("· 已发布")
+                      ? ui("published2")
                       : ""}
                   </small>
                   <Button
@@ -622,7 +640,7 @@ function Editor({
                     disabled={busy || dirty || r.revision === saved?.revision}
                     onClick={() => action("restore", r.revision)}
                   >
-                    {ui("恢复为草稿")}
+                    {ui("restoreAsDraft")}
                   </Button>
                 </div>
               ))}
@@ -636,9 +654,9 @@ function Editor({
           submit();
         }}
       >
-        <fieldset className="fields page-properties" disabled={busy}>
+        <fieldset className="fields page-properties" disabled={!ready || busy}>
           <label>
-            <DeskText>{ui("页面标题")}</DeskText>
+            <DeskText>{ui("pageTitle")}</DeskText>
             <input
               required
               maxLength={200}
@@ -647,11 +665,11 @@ function Editor({
             />
           </label>
           <label>
-            <DeskText>{ui("访问别名")}</DeskText>
+            <DeskText>{ui("urlSlug")}</DeskText>
             <input
               required
               pattern="[a-z0-9][a-z0-9\-]{0,99}"
-              placeholder={ui("例如 portfolio")}
+              placeholder={ui("forExamplePortfolio")}
               readOnly={
                 builtin ||
                 saved?.slug === heroSlug ||
@@ -662,7 +680,7 @@ function Editor({
             />
           </label>
           <label>
-            <DeskText>{ui("内容格式")}</DeskText>
+            <DeskText>{ui("contentFormat")}</DeskText>
             <select
               value={v.format}
               onChange={(e) => {
@@ -676,28 +694,28 @@ function Editor({
               <option value="markdown">Markdown</option>
               <option value="html">HTML</option>
               <option value="bundle" disabled={!canHost}>
-                {ui("H5 / WASM 项目（ZIP）")}
+                {ui("h5WasmProjectZip")}
                 {!canHost && " · Pro"}
               </option>
               {v.slug === heroSlug && (
                 <option value="hero-link" disabled={!canLink}>
-                  {ui("引用已发布页面")}
+                  {ui("useAPublishedPage")}
                   {!canLink && " · Pro"}
                 </option>
               )}
             </select>
           </label>
           <label>
-            <DeskText>{ui("页面布局")}</DeskText>
+            <DeskText>{ui("pageLayout")}</DeskText>
             <select
               value={v.layout}
               onChange={(e) =>
                 change({ layout: e.target.value as PageInput["layout"] })
               }
             >
-              <option value="site">{ui("站点布局")}</option>
+              <option value="site">{ui("siteLayout2")}</option>
               <option value="standalone" disabled={!canStandalone}>
-                {ui("独立布局")}
+                {ui("standaloneLayout")}
                 {!canStandalone && " · Pro"}
               </option>
             </select>
@@ -709,21 +727,19 @@ function Editor({
         </div>
         {locked && (
           <p role="status" className="mt-3 text-sm text-muted-foreground">
-            {ui(
-              "原有内容会保留，已发布的页面可继续访问或撤回。解锁后可保存并发布新版本。",
-            )}
+            {ui("existingPagesRemainAvailableAndCanBeWithdrawn")}
           </p>
         )}
         {v.slug === heroSlug && (
           <p className="mt-4 text-sm text-muted-foreground">
             {ui(
-              "发布后替换首页和分类页的首屏，撤回后恢复默认样式。导航和下滑箭头会覆盖画面，请将交互控件放在中间区域。页面布局仅影响独立访问。",
+              "publishingReplacesHomepageAndCategoryCoversWithdrawingRestores",
             )}
           </p>
         )}
         <details className="mt-4">
           <summary className="cursor-pointer text-sm text-muted-foreground">
-            {ui("搜索优化 ·")} {builtin ? "/links" : "/pages/" + v.slug}
+            {ui("searchOptimization")} {builtin ? "/links" : "/pages/" + v.slug}
           </summary>
           <div className="fields page-properties">
             <label>
@@ -732,10 +748,10 @@ function Editor({
                 disabled={busy}
                 onCheckedChange={(on) => change({ no_index: !on })}
               />
-              <DeskText>{ui("允许搜索引擎收录")}</DeskText>
+              <DeskText>{ui("allowSearchIndexing")}</DeskText>
             </label>
             <label>
-              <DeskText>{ui("SEO 标题")}</DeskText>
+              <DeskText>{ui("seoTitle")}</DeskText>
               <input
                 maxLength={200}
                 value={v.seo_title ?? ""}
@@ -744,7 +760,7 @@ function Editor({
               />
             </label>
             <label>
-              <DeskText>{ui("SEO 描述")}</DeskText>
+              <DeskText>{ui("seoDescription")}</DeskText>
               <input
                 maxLength={2000}
                 value={v.seo_description ?? ""}
@@ -763,18 +779,16 @@ function Editor({
             <>
               <div className="row">
                 <h2>
-                  <DeskText>{ui("页面源码")}</DeskText>
+                  <DeskText>{ui("pageSource")}</DeskText>
                 </h2>
                 <small>
-                  {bytes.toLocaleString(ui.locale)} {ui("/ 524,288 字节")}
+                  {ui.format.number(bytes)} {ui("value524288Bytes")}
                 </small>
               </div>
               <p className="my-3 text-sm text-muted-foreground">
                 {v.format === "html"
-                  ? ui(
-                      "支持内联样式、脚本和 WebAssembly。页面在沙箱中运行，可通过 asset:附件ID 引用公开媒体。",
-                    )
-                  : ui("单独一行写入 {{friends}} 可嵌入实时友链和申请表单。")}
+                  ? ui("theSandboxSupportsInlineStylesScriptsAndWebassembly")
+                  : ui("placeFriendsOnItsOwnLineToEmbed")}
               </p>
               <div
                 inert={busy}
@@ -795,13 +809,13 @@ function Editor({
         <section data-desk-item className="panel min-w-0">
           <div className="row">
             <h2>
-              <DeskText>{ui("实时预览")}</DeskText>
+              <DeskText>{ui("livePreview")}</DeskText>
             </h2>
             <div className="flex gap-1">
               {[false, true].map((m) => (
                 <Button
                   key={String(m)}
-                  aria-label={m ? ui("手机预览") : ui("桌面预览")}
+                  aria-label={m ? ui("mobilePreview") : ui("desktopPreview")}
                   aria-pressed={mobile === m}
                   variant={mobile === m ? "secondary" : "ghost"}
                   size="icon"
@@ -828,8 +842,8 @@ function Editor({
         <div className="row flex-wrap gap-2">
           <small>
             {builtin
-              ? ui("固定路径 /links，撤回后展示默认示例。")
-              : ui("已发布页面可在页面管理中绑定。删除前请撤回并解除绑定。")}
+              ? ui("theFixedPathLinksShowsTheDefaultExample")
+              : ui("linkPublishedPagesInPagesWithdrawAndUnlink")}
           </small>
           {saved.published_revision ? (
             <Button
@@ -837,7 +851,7 @@ function Editor({
               variant="outline"
               onClick={() => action("unpublish")}
             >
-              <DeskText>{ui("撤回页面")}</DeskText>
+              <DeskText>{ui("unpublishPage")}</DeskText>
             </Button>
           ) : builtin ? null : (
             <Button
@@ -845,7 +859,7 @@ function Editor({
               variant="destructive"
               onClick={() => action("delete")}
             >
-              <DeskText>{ui("删除页面")}</DeskText>
+              <DeskText>{ui("deletePage")}</DeskText>
             </Button>
           )}
         </div>

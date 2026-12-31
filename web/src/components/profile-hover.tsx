@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { useState, type ReactElement } from "react";
 import { HoverCard } from "radix-ui";
@@ -26,7 +26,7 @@ export function usePublicProfile(username?: string) {
 }
 
 export function Website({ url, label }: { url?: string; label?: string }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   if (!url || !/^https:\/\//i.test(url)) return null;
   let host;
@@ -41,7 +41,7 @@ export function Website({ url, label }: { url?: string; label?: string }) {
       href={url}
       target="_blank"
       rel="ugc nofollow noreferrer"
-      aria-label={ui("访问网站 ·") + " " + (label || host)}
+      aria-label={ui("visitWebsite") + " " + (label || host)}
     >
       <Globe size={13} />
       <span>{label || host}</span>
@@ -57,14 +57,14 @@ function Details({
   username?: string;
   profile?: PublicProfile;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const query = usePublicProfile(username);
   const p = profile ?? query.data;
   if (!p)
     return (
       <p className="text-sm text-muted-foreground">
-        {query.isError ? ui("资料暂不可用") : ui("正在加载公开资料…")}
+        {query.isError ? ui("profileUnavailable") : ui("loadingPublicProfile")}
       </p>
     );
   return (
@@ -151,14 +151,14 @@ export function ProfileHover({
 }
 
 export function CommentAvatar({ comment: v }: { comment: Comment }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   return v.username ? (
     <ProfileHover username={v.username}>
       <Link
         prefetch={false}
         className="comment-avatar"
-        aria-label={v.nickname + (" " + ui("的公开资料"))}
+        aria-label={v.nickname + (" " + ui("publicProfile"))}
         href={"/u/" + v.username}
       >
         <Avatar

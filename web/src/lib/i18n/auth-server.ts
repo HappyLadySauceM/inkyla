@@ -1,7 +1,8 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { authCookie, authMessages, type AuthKey } from "./auth";
+import { auth } from "./catalogs";
+import { authCookie, type AuthKey } from "./auth";
 import { locales, resolveLocale } from "./locale";
 
 export const authLocale = cache(async () =>
@@ -14,6 +15,6 @@ export const authLocale = cache(async () =>
 );
 
 export async function authMetadata(key: AuthKey) {
-  const title = authMessages[await authLocale()][key];
+  const title = (await auth.get(await authLocale()))(key);
   return { title, description: title, robots: { index: false, follow: false } };
 }

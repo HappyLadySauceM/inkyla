@@ -1,5 +1,5 @@
-import nav from "@/lib/i18n/navigation.json";
-import blog from "@/lib/i18n/blog.json";
+import { navigation as navCatalog } from "@/lib/i18n/catalogs";
+import { blog as blogCatalog } from "@/lib/i18n/catalogs";
 import {
   Star,
   Link2,
@@ -178,8 +178,8 @@ function Profile({
   locale?: Locale;
   counts: number[];
 }) {
-  const words = blog[locale ?? "zh-CN"],
-    n = nav[locale ?? "zh-CN"];
+  const words = blogCatalog.useText(locale ?? "zh-CN"),
+    n = navCatalog.useText(locale ?? "zh-CN");
   const data = w.custom ? w : site;
   const author = data.nickname || site.title;
   const color = w.color || "#548cff";
@@ -202,7 +202,7 @@ function Profile({
     (k, i) =>
       show(k) && (
         <Link key={k} prefetch={false} href={localPath(locale, "/" + k)}>
-          {[words.articles, n.category, n.tag][i]}
+          {[words("articles"), n("category"), n("tag")][i]}
           <b>{counts[i]}</b>
         </Link>
       ),
@@ -234,14 +234,14 @@ function Profile({
             </a>
           )}
           {website && (
-            <a href={website} aria-label={words.website}>
+            <a href={website} aria-label={words("website")}>
               <Globe />
             </a>
           )}
           {show("button") && (
             <a href={destination(w.url || localPath(locale, "/rss.xml"))}>
               <Rss size={15} />
-              {w.button || words.subscribe}
+              {w.button || words("subscribe")}
             </a>
           )}
         </div>
@@ -266,7 +266,7 @@ export function Rail({
   locale,
 }: { preview?: { page: string; mobile: boolean } } & Info) {
   const language = locale ?? "zh-CN",
-    labels = blog[language];
+    labels = blogCatalog.useText(language);
   const counts = new Map<string, number>();
   for (const a of all)
     for (const tag of a.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
@@ -371,7 +371,7 @@ export function Rail({
               <div>
                 <dt>
                   <FileText />
-                  {labels.total}
+                  {labels("total")}
                 </dt>
                 <dd>{all.length.toLocaleString(language)}</dd>
               </div>
@@ -380,7 +380,7 @@ export function Rail({
               <div>
                 <dt>
                   <Clock3 />
-                  {labels.days}
+                  {labels("days")}
                 </dt>
                 <dd title={since}>
                   {days.toLocaleString(language)}
@@ -392,7 +392,7 @@ export function Rail({
               <div>
                 <dt>
                   <Type />
-                  {labels.words}
+                  {labels("words")}
                 </dt>
                 <dd
                   title={
@@ -470,7 +470,9 @@ export function Rail({
         />
       ) : (
         <section
-          aria-label={w.type === "stats" ? w.title || labels.stats : undefined}
+          aria-label={
+            w.type === "stats" ? w.title || labels("stats") : undefined
+          }
         >
           <Heading w={w} />
           {body}

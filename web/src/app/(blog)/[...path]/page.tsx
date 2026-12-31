@@ -1,3 +1,4 @@
+import { defaultNavigation } from "@/lib/i18n/reading-server";
 import { TranslationVisit } from "@site/translation";
 import { resolveHero, standalonePage } from "@site/page-layout";
 import { heroSlug } from "@/lib/home-hero";
@@ -43,13 +44,13 @@ type Props = {
   params: Promise<{ path?: string[] }>;
   searchParams: Promise<{ q?: string; page?: string }>;
 };
-import blog from "@/lib/i18n/blog.json";
-import navigation from "@/lib/i18n/navigation.json";
-function publicLabels(locale?: Locale): Record<string, string> {
-  const n = navigation[locale ?? "zh-CN"];
+import { blog as blogCatalog } from "@/lib/i18n/catalogs";
+import { navigation as navigationCatalog } from "@/lib/i18n/catalogs";
+async function publicLabels(locale?: Locale): Promise<Record<string, string>> {
+  const n = (await navigationCatalog.get(locale ?? "zh-CN")).labels;
   return {
     ...n,
-    ...blog[locale ?? "zh-CN"],
+    ...(await blogCatalog.get(locale ?? "zh-CN")).labels,
     categories: n.category,
     tags: n.tag,
     archives: n.archive,
@@ -92,7 +93,7 @@ async function loadPage(part: string, slug: string | undefined) {
 }
 const pageSize = 8;
 
-function Pagination({
+async function Pagination({
   locale,
   page,
   total,
@@ -103,18 +104,18 @@ function Pagination({
   total: number;
   href: (n: number) => string;
 }) {
-  const t = blog[locale ?? "zh-CN"];
+  const t = await blogCatalog.get(locale ?? "zh-CN");
   if (total < 2) return null;
   const first = Math.max(1, Math.min(page - 2, total - 4));
   return (
-    <nav className="pagination" aria-label={t.pagination}>
+    <nav className="pagination" aria-label={t("pagination")}>
       {page > 1 && (
         <>
           <Link
             prefetch={false}
             className="previous"
             href={href(page - 1)}
-            aria-label={t.prev}
+            aria-label={t("prev")}
             rel="prev"
           >
             <ChevronLeft />
@@ -123,7 +124,7 @@ function Pagination({
             prefetch={false}
             className="jump"
             href={href(1)}
-            aria-label={t.first}
+            aria-label={t("first")}
           >
             <ChevronsLeft />
           </Link>
@@ -148,7 +149,7 @@ function Pagination({
             prefetch={false}
             className="jump"
             href={href(total)}
-            aria-label={t.last}
+            aria-label={t("last")}
           >
             <ChevronsRight />
           </Link>
@@ -156,7 +157,7 @@ function Pagination({
             prefetch={false}
             className="next"
             href={href(page + 1)}
-            aria-label={t.next}
+            aria-label={t("next")}
             rel="next"
           >
             <ChevronRight />
@@ -185,7 +186,7 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const locale = await readingLocale();
-  const labels = publicLabels(locale);
+  const labels = await publicLabels(locale);
   const parts = (await params).path ?? [],
     path = locale && locale === parts[0] ? parts.slice(1) : parts,
     [part, slug] = path;
@@ -282,7 +283,7 @@ export async function generateMetadata({
 }
 export default async function Blog({ params, searchParams }: Props) {
   const locale = await readingLocale();
-  const labels = publicLabels(locale);
+  const labels = await publicLabels(locale);
   const parts = (await params).path ?? [],
     path = locale && locale === parts[0] ? parts.slice(1) : parts,
     [part, slug] = path,
@@ -319,7 +320,11 @@ export default async function Blog({ params, searchParams }: Props) {
       cardsNeeded && requestedPage === 1 ? cardsFor(1) : null,
       loadPage(part, slug),
     ]);
-  const site = publishedSite(config, directory, locale);
+  const site = publishedSite(
+    config,
+    directory,
+    await defaultNavigation(locale),
+  );
 
   const shared = !part || ["categories", "tags", "archives"].includes(part);
   const friends =

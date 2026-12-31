@@ -47,7 +47,7 @@ function Item({ item, remove }: { item: Entry; remove: (id: number) => void }) {
       <span role={failed ? "alert" : "status"}>{item.text}</span>
       <button
         type="button"
-        aria-label={ui("关闭提示")}
+        aria-label={ui("dismissNotification")}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => remove(item.id)}
       >

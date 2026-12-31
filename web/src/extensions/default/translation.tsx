@@ -9,16 +9,19 @@ export type TranslationItem = {
   source_locale?: Locale;
 };
 export type TranslationOptions = {
+  context?: boolean;
+  primary?: Locale;
   items: TranslationItem[];
   selected?: TranslationItem;
   locale?: Locale;
   enabled: Locale[];
   dirty: boolean;
+  mark?: (dirty: boolean) => void;
 };
 export type Visit = { kind: string; id: string; locale: Locale };
-export const TranslationControls: ComponentType<TranslationOptions> = () => (
-  <FeatureHint feature="ai.translate" />
-);
+export const TranslationControls: ComponentType<TranslationOptions> = ({
+  context,
+}) => (context ? null : <FeatureHint feature="ai.translate" />);
 export const TranslationVisit: ComponentType<Visit> = () => null;
 
 export type SuggestionProps = Visit & {

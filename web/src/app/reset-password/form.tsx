@@ -48,16 +48,16 @@ export default function ResetPassword({ initial }: { initial: Locale }) {
         {menu}
       </div>
       <section className="space-y-5 rounded-2xl border bg-card p-6">
-        <h1 className="text-xl font-semibold">{t.reset}</h1>
+        <h1 className="text-xl font-semibold">{t("reset")}</h1>
         {done ? (
           <Link href="/login" className="text-primary">
-            {t.updated}
+            {t("updated")}
           </Link>
         ) : (
           <form className="space-y-4" onSubmit={submit}>
             {["password", "confirm"].map((name, i) => (
               <label key={name} className="block">
-                {i ? t.confirmNew : t.newPassword + " (8–128)"}
+                {i ? t("confirmNew") : t("newPassword") + " (8–128)"}
                 <input
                   className="mt-2 block w-full rounded-lg border bg-background p-3"
                   type="password"
@@ -69,9 +69,9 @@ export default function ResetPassword({ initial }: { initial: Locale }) {
                 />
               </label>
             ))}
-            {error && <p role="alert">{t[error]}</p>}
+            {error && <p role="alert">{t(error)}</p>}
             <Button className="whitespace-normal" disabled={busy}>
-              {t.save}
+              {t("save")}
             </Button>
           </form>
         )}

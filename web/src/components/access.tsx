@@ -1,9 +1,9 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { authError } from "./real/auth-language";
 import type { Locale } from "@/lib/i18n/locale";
-import type { AuthKey, AuthMessages } from "@/lib/i18n/auth";
+import type { AuthKey, AuthText } from "@/lib/i18n/auth";
 import { DeskText } from "@/components/desk-heading";
 import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
 import { useRef, useState, useEffect } from "react";
@@ -40,12 +40,12 @@ export function ProviderName({
   id: Provider;
   wechat?: string;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
   const [name, Icon, color] = providers[id];
   return (
     <span className="inline-flex items-center gap-2">
       <Icon size={18} color={color} />
-      {id === "wechat" && wechat ? wechat : ui(name)}
+      {id === "wechat" && wechat ? wechat : ui.label(name)}
     </span>
   );
 }
@@ -68,7 +68,7 @@ export function LoginWays({
   register,
 }: {
   locale: Locale;
-  t: AuthMessages;
+  t: AuthText;
   options?: Options;
   register: boolean;
 }) {
@@ -79,7 +79,7 @@ export function LoginWays({
     <div className="space-y-3 text-sm">
       {options?.recovery && !register && (
         <button className="mt-4 text-primary" onClick={() => open(!forgot)}>
-          {t.forgot}
+          {t("forgot")}
         </button>
       )}
       {forgot && (
@@ -105,7 +105,7 @@ export function LoginWays({
           }}
         >
           <label>
-            {t.verifiedEmail}
+            {t("verifiedEmail")}
             <input
               name="email"
               type="email"
@@ -114,14 +114,14 @@ export function LoginWays({
             />
           </label>
           <Button className="whitespace-normal" disabled={busy}>
-            {t.sendReset}
+            {t("sendReset")}
           </Button>
         </form>
       )}
       {!!options?.providers.length && (
         <>
           <p className="mt-5 border-t pt-4 text-center text-muted-foreground">
-            {t.other}
+            {t("other")}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {options.providers.map((id) => (
@@ -132,13 +132,13 @@ export function LoginWays({
                   authorize(id, "login").catch((e) => set(authError(e)))
                 }
               >
-                <ProviderName wechat={t.wechat} id={id} />
+                <ProviderName wechat={t("wechat")} id={id} />
               </Button>
             ))}
           </div>
         </>
       )}
-      {note && <p role="status">{t[note]}</p>}
+      {note && <p role="status">{t(note)}</p>}
     </div>
   );
 }
@@ -180,7 +180,7 @@ export function Records({
   active?: boolean;
   release?: (path: string, method: string) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [q, set] = useState(""),
     [kind, filter] = useState(""),
@@ -201,13 +201,15 @@ export function Records({
   return (
     <section className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
       <h2 className="font-semibold">
-        <DeskText>{active ? ui("当前限制") : ui("安全记录")}</DeskText>
+        <DeskText>
+          {active ? ui("currentRestrictions") : ui("securityLog")}
+        </DeskText>
       </h2>
       {admin && (
         <div className="flex flex-wrap gap-2">
           <input
-            aria-label={ui("搜索安全事件")}
-            placeholder={ui("用户名、用户 ID 或 IP")}
+            aria-label={ui("searchSecurityEvents")}
+            placeholder={ui("usernameUserIdOrIp")}
             value={q}
             onChange={(e) => {
               set(e.target.value);
@@ -216,7 +218,7 @@ export function Records({
             className="rounded-lg border bg-background p-2"
           />
           <select
-            aria-label={ui("事件类型")}
+            aria-label={ui("eventType")}
             value={kind}
             onChange={(e) => {
               filter(e.target.value);
@@ -224,10 +226,10 @@ export function Records({
             }}
             className="rounded-lg border bg-background p-2"
           >
-            <option value="">{ui("全部类型")}</option>
+            <option value="">{ui("allTypes")}</option>
             {Object.entries(kinds).map(([k, label]) => (
               <option key={k} value={k}>
-                {ui(label)}
+                {ui.label(label)}
               </option>
             ))}
           </select>
@@ -236,10 +238,10 @@ export function Records({
       {data.error ? (
         message(data.error, ui)
       ) : data.isPending ? (
-        ui("正在读取…")
+        ui("loading")
       ) : !data.data?.length ? (
         <p className="py-4 text-center text-muted-foreground">
-          {ui("暂无记录")}
+          {ui("noRecords")}
         </p>
       ) : (
         <ul className="divide-y border-y">
@@ -252,10 +254,14 @@ export function Records({
               <div className="min-w-0 flex-1 break-all grid gap-1 md:grid-cols-[minmax(9rem,1fr)_minmax(11rem,2fr)] md:items-center">
                 <div>
                   <b className={r.Level === "high" ? "text-destructive" : ""}>
-                    <DeskText>{ui(kinds[r.Kind]) ?? r.Kind}</DeskText>
+                    <DeskText>{ui.label(kinds[r.Kind]) ?? r.Kind}</DeskText>
                   </b>{" "}
                   <DeskText>
-                    · {new Date(r.Created * 1000).toLocaleString(ui.locale)}
+                    ·{" "}
+                    {ui.format.dateTime(new Date(r.Created * 1000), {
+                      dateStyle: "medium",
+                      timeStyle: "medium",
+                    })}
                   </DeskText>
                 </div>
                 <div>
@@ -267,14 +273,14 @@ export function Records({
                   {admin && (
                     <small>
                       <DeskText>
-                        {r.UserID && ui("用户") + " " + r.UserID}{" "}
-                        {r.Actor && ui("操作人") + " " + r.Actor} ·{" "}
+                        {r.UserID && ui("user") + " " + r.UserID}{" "}
+                        {r.Actor && ui("operator") + " " + r.Actor} ·{" "}
                         {
                           {
-                            normal: ui("正常"),
-                            low: ui("低风险"),
-                            medium: ui("中风险"),
-                            high: ui("高风险"),
+                            normal: ui("normal"),
+                            low: ui("lowRisk"),
+                            medium: ui("mediumRisk"),
+                            high: ui("highRisk"),
                           }[r.Level]
                         }
                       </DeskText>
@@ -282,8 +288,11 @@ export function Records({
                   )}
                   {!!r.UntilAt && (
                     <p>
-                      {ui("解除时间")}{" "}
-                      {new Date(r.UntilAt * 1000).toLocaleString(ui.locale)}
+                      {ui("unblockTime")}{" "}
+                      {ui.format.dateTime(new Date(r.UntilAt * 1000), {
+                        dateStyle: "medium",
+                        timeStyle: "medium",
+                      })}
                     </p>
                   )}
                 </div>
@@ -295,7 +304,7 @@ export function Records({
                     release?.("/admin/security/restrictions/" + r.ID, "DELETE")
                   }
                 >
-                  <DeskText>{ui("解除限制")}</DeskText>
+                  <DeskText>{ui("removeRestriction")}</DeskText>
                 </Button>
               )}
               {active && r.UserID.length === 36 && (
@@ -308,7 +317,7 @@ export function Records({
                     )
                   }
                 >
-                  <DeskText>{ui("解锁账号")}</DeskText>
+                  <DeskText>{ui("unlockAccount")}</DeskText>
                 </Button>
               )}
             </li>
@@ -322,7 +331,7 @@ export function Records({
             disabled={!offset}
             onClick={() => page(offset - size)}
           >
-            {ui("上一页")}
+            {ui("previousPage")}
           </Button>
           <span>{offset / size + 1}</span>
           <Button
@@ -330,7 +339,7 @@ export function Records({
             disabled={(data.data?.length ?? 0) <= size || offset >= 100000}
             onClick={() => page(offset + size)}
           >
-            {ui("下一页")}
+            {ui("nextPage")}
           </Button>
         </div>
       )}
@@ -348,7 +357,7 @@ export function Recheck({
   onClose: () => void;
   onVerified: () => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const [busy, wait] = useState(false);
   const [invalid, mark] = useState(false);
@@ -393,14 +402,14 @@ export function Recheck({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="text-primary" />
-            {ui("验证身份")}
+            {ui("verifyIdentity")}
           </DialogTitle>
           <DialogDescription>
             {password
               ? action
-                ? ui("请输入当前账号密码，验证后将") + action + "。"
-                : ui("请输入当前账号密码，验证后可继续操作。")
-              : ui("请使用已绑定的平台重新验证身份。")}
+                ? ui("enterYourPasswordToContinueWith") + action + "。"
+                : ui("enterYourCurrentPasswordToContinue")
+              : ui("verifyAgainWithYourLinkedProvider")}
           </DialogDescription>
         </DialogHeader>
         {password ? (
@@ -433,7 +442,7 @@ export function Recheck({
                 mark(wrong);
                 warning.current = request;
                 tip(
-                  wrong ? ui("密码不正确，请重新输入。") : message(error, ui),
+                  wrong ? ui("incorrectPasswordTryAgain") : message(error, ui),
                   "error",
                   request.signal,
                 );
@@ -446,7 +455,7 @@ export function Recheck({
             }}
           >
             <label className="block text-sm font-medium">
-              {ui("当前密码")}
+              {ui("currentPassword")}
               <input
                 className="mt-2 block w-full rounded-lg border bg-background px-3 py-2.5 aria-invalid:border-destructive"
                 type="password"
@@ -467,22 +476,24 @@ export function Recheck({
                   onClose();
                 }}
               >
-                {ui("取消")}
+                {ui("cancel")}
               </Button>
               <Button type="submit" disabled={busy}>
                 {busy
-                  ? ui("正在验证…")
+                  ? ui("validating")
                   : action
-                    ? ui("验证并") + action
-                    : ui("验证身份")}
+                    ? ui("verifyAnd") + action
+                    : ui("verifyIdentity")}
               </Button>
             </div>
           </form>
         ) : ids.isPending ? (
-          <p>{ui("正在读取绑定信息…")}</p>
+          <p>{ui("loadingLinkedAccounts")}</p>
         ) : !bound.length ? (
           <p>
-            {ids.error ? message(ids.error, ui) : ui("暂无可用的验证方式。")}
+            {ids.error
+              ? message(ids.error, ui)
+              : ui("noVerificationMethodAvailable")}
           </p>
         ) : (
           bound.map((k) => (

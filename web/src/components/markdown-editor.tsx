@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useEditorText } from "@/lib/i18n/controls";
 
 import { html } from "@codemirror/lang-html";
 import { useEffect, useRef, useImperativeHandle, type Ref } from "react";
@@ -38,7 +38,7 @@ export default function MarkdownEditor({
   language?: "markdown" | "html";
   editorRef: Ref<EditorHandle>;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const initial = useRef(value);
 
@@ -75,7 +75,7 @@ export default function MarkdownEditor({
         if (!editor) return;
         const selection = editor.state.selection.main;
         const text = after
-          ? editor.state.sliceDoc(selection.from, selection.to) || ui("内容")
+          ? editor.state.sliceDoc(selection.from, selection.to) || ui("content")
           : "";
         editor.dispatch({
           changes: {
@@ -188,9 +188,9 @@ export default function MarkdownEditor({
   useEffect(() => {
     view.current?.contentDOM.setAttribute(
       "aria-label",
-      language === "html" ? ui("HTML 源码") : ui("Markdown 正文"),
+      language === "html" ? ui("htmlSource") : ui("markdownBody"),
     );
-    view.current?.scrollDOM.setAttribute("aria-label", ui("正文滚动区域"));
+    view.current?.scrollDOM.setAttribute("aria-label", ui("editorScrollArea"));
   }, [language, ui]);
   useEffect(() => {
     const editor = view.current;

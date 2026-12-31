@@ -1,5 +1,6 @@
 "use client";
 
+import { useCommonText } from "@/lib/i18n/common";
 import type { ReactNode } from "react";
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
 
 export function Modal({
   title,
-  description = "请确认修改；仅服务端保存成功后生效。",
+  description,
   open,
   onClose,
   children,
@@ -24,6 +25,7 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const t = useCommonText();
   return (
     <Dialog
       open={open}
@@ -36,7 +38,9 @@ export function Modal({
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogDescription>
+            {description ?? t("confirmChange")}
+          </DialogDescription>
         </DialogHeader>
         {children}
       </DialogContent>

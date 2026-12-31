@@ -101,7 +101,7 @@ func TestSwaggerRoutes(t *testing.T) {
 	for name, want := range map[string][]string{
 		"v1.CommentRequest":         {"body", "nickname"},
 		"v1.ModerateCommentRequest": {"reply", "status"},
-		"v1.MCPTokenResponse":       {"Expires", "ID", "LastUsed", "Name", "Scopes"},
+		"v1.MCPTokenResponse":       {"Expires", "ID", "LastUsed", "Name", "Scopes", "Version"},
 	} {
 		got := slices.Sorted(maps.Keys(spec.Definitions[name].Properties))
 		if !slices.Equal(got, want) {

@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useMonitorText } from "@/lib/i18n/controls";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -117,7 +117,7 @@ const label = (key: string) =>
       : operation(key);
 
 export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const [today] = useState(() => iso(Date.now()));
   const endTime = Date.parse(today),
@@ -196,13 +196,13 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
   function chip(key: string, value: string) {
     switch (key) {
       case "status":
-        return ui(statusNames[value]);
+        return ui.label(statusNames[value]);
       case "token":
-        return (options.get(value) ?? ui("密钥")) + " · " + value.slice(-6);
+        return (options.get(value) ?? ui("key")) + " · " + value.slice(-6);
       case "operation":
-        return ui(label(value));
+        return ui.label(label(value));
       case "impact":
-        return ui(impacts[value]);
+        return ui.label(impacts[value]);
       default:
         return value;
     }
@@ -211,11 +211,11 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
   return (
     <div className="call-details" id="monitor-start">
       <DeskHeading
-        title={mcpOnly ? ui("MCP 调用记录") : ui("调用监控与审计")}
+        title={mcpOnly ? ui("mcpActivity") : ui("callMonitoringAndAudit")}
         description={
           mcpOnly
-            ? ui("UTC · 保留最近 365 天 · 按密钥、操作或目标排查调用")
-            : ui("AI 与 MCP · UTC · 保留最近 365 天 · 环比上一等长周期")
+            ? ui("utcLast365DaysFilterByKeyAction")
+            : ui("aiAndMcpUtcLast365DaysCompared")
         }
       >
         <Link
@@ -225,12 +225,12 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
           {mcpOnly ? (
             <>
               <ArrowLeft size={16} />
-              <DeskText>{ui("返回调用详情")}</DeskText>
+              <DeskText>{ui("backToCallDetails")}</DeskText>
             </>
           ) : (
             <>
               <Logs size={16} />
-              <DeskText>{ui("查看 MCP 调用记录")}</DeskText>
+              <DeskText>{ui("viewMcpActivity")}</DeskText>
             </>
           )}
         </Link>
@@ -253,7 +253,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
               {period === "custom" && (
                 <>
                   <input
-                    aria-label={ui("开始日期")}
+                    aria-label={ui("startDate")}
                     type="date"
                     min={oldest}
                     max={range.end}
@@ -264,7 +264,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                     }}
                   />
                   <input
-                    aria-label={ui("结束日期")}
+                    aria-label={ui("endDate")}
                     type="date"
                     min={range.start}
                     max={today}
@@ -277,7 +277,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                 </>
               )}
               <select
-                aria-label={ui("调用统计周期")}
+                aria-label={ui("statisticsPeriod")}
                 value={period}
                 onChange={(e) => {
                   setPeriod(e.target.value);
@@ -290,15 +290,15 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
               >
                 {[7, 30, 90, 365].map((n) => (
                   <option key={n} value={n}>
-                    {ui("近")} {n} {ui("天")}
+                    {ui("last")} {n} {ui("days")}
                   </option>
                 ))}
-                <option value="custom">{ui("自定义日期")}</option>
+                <option value="custom">{ui("customDates")}</option>
               </select>
             </>
           )}
           <button
-            aria-label={ui("刷新调用详情")}
+            aria-label={ui("refreshCallDetails")}
             disabled={result.isFetching}
             onClick={() => {
               go([""]);
@@ -328,20 +328,20 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
               setSearch(e.target.value);
               if (!e.target.value) pick({ q: "" });
             }}
-            aria-label={ui("搜索调用")}
+            aria-label={ui("searchCalls")}
             placeholder={
               mcpOnly
-                ? ui("搜索目标、密钥或工具名")
-                : ui("搜索目标、密钥、模型或工具名")
+                ? ui("searchByTargetKeyOrTool")
+                : ui("searchByTargetKeyModelOrTool")
             }
           />
-          <button aria-label={ui("提交搜索")}>
+          <button aria-label={ui("submitSearch")}>
             <Search size={16} />
           </button>
         </form>
         {!mcpOnly && (
           <select
-            aria-label={ui("调用来源")}
+            aria-label={ui("callSource")}
             value={filters.source || ""}
             onChange={(e) => {
               const source = e.target.value;
@@ -352,17 +352,17 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
               });
             }}
           >
-            <option value="">{ui("全部来源")}</option>
+            <option value="">{ui("allSources")}</option>
             <option>AI</option>
             <option>MCP</option>
           </select>
         )}
         <select
-          aria-label={ui("筛选密钥")}
+          aria-label={ui("filterByKey")}
           value={filters.token || ""}
           onChange={(e) => pick({ token: e.target.value })}
         >
-          <option value="">{ui("全部密钥")}</option>
+          <option value="">{ui("allKeys")}</option>
           {[...options].map(([id, name]) => (
             <option key={id} value={id}>
               {name} · {id.slice(-6)}
@@ -370,7 +370,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
           ))}
         </select>
         <select
-          aria-label={ui("筛选 MCP 类型")}
+          aria-label={ui("filterMcpType")}
           value={filters.group || filters.impact || ""}
           onChange={(e) => {
             const v = e.target.value;
@@ -378,36 +378,36 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
             pick({ impact: impact ? v : "", group: impact ? "" : v });
           }}
         >
-          <option value="">{ui("全部类型")}</option>
-          <optgroup label={ui("MCP 调用类型")}>
+          <option value="">{ui("allTypes2")}</option>
+          <optgroup label={ui("mcpCallType")}>
             {[
-              ui("查询"),
-              ui("创建"),
-              ui("修改"),
-              ui("发布"),
-              ui("撤回"),
-              ui("删除"),
-              ui("上传"),
-              ui("摘要"),
-              ui("其他"),
+              ui("query"),
+              ui("create"),
+              ui("edit"),
+              ui("publish"),
+              ui("withdraw"),
+              ui("delete"),
+              ui("upload"),
+              ui("summary"),
+              ui("other"),
             ].map((g) => (
               <option key={g}>{g}</option>
             ))}
           </optgroup>
-          <optgroup label={ui("MCP 内容变更")}>
+          <optgroup label={ui("mcpContentChanges")}>
             {Object.entries(impacts).map(([k, v]) => (
               <option key={k} value={k}>
-                {ui(v)}
+                {ui.label(v)}
               </option>
             ))}
           </optgroup>
         </select>
         <select
-          aria-label={ui("筛选操作")}
+          aria-label={ui("filterActions")}
           value={filters.operation || ""}
           onChange={(e) => pick({ operation: e.target.value })}
         >
-          <option value="">{ui("全部操作")}</option>
+          <option value="">{ui("allActions")}</option>
           {[
             ...new Set([
               ...(mcpOnly ? [] : Object.keys(kindNames)),
@@ -417,22 +417,22 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
             ]),
           ].map((k) => (
             <option key={k} value={k}>
-              {ui(label(k))}
+              {ui.label(label(k))}
             </option>
           ))}
         </select>
         <select
-          aria-label={ui("调用结果")}
+          aria-label={ui("callResult")}
           value={filters.status || ""}
           onChange={(e) => pick({ status: e.target.value })}
         >
-          <option value="">{ui("全部结果")}</option>
-          <option value="ok">{ui("成功")}</option>
-          <option value="failed">{ui("失败")}</option>
+          <option value="">{ui("allResults")}</option>
+          <option value="ok">{ui("success")}</option>
+          <option value="failed">{ui("failure")}</option>
         </select>
         {mcpOnly && (
           <a href="#call-records">
-            {ui("查看记录 ·")} {count.toLocaleString(ui.locale)} ↓
+            {ui("viewRecords")} {ui.format.number(count)} ↓
           </a>
         )}
         <div className="monitor-chips">
@@ -446,26 +446,28 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                     apply({ ...filters, [k]: "" });
                   }}
                 >
-                  {ui(filterNames[k])} · {chip(k, v)} ×
+                  {ui.label(filterNames[k])} · {chip(k, v)} ×
                 </button>
               ))}
-              <button onClick={reset}>{ui("清除筛选")}</button>
+              <button onClick={reset}>{ui("clearFilters")}</button>
             </>
           ) : (
-            <small>{ui("当前显示全部记录，可组合多个条件筛选")}</small>
+            <small>
+              {ui("showingAllRecordsCombineFiltersToNarrowResults")}
+            </small>
           )}
         </div>
       </div>
       {result.error ? (
         <p role="alert">{message(result.error, ui)}</p>
       ) : !data ? (
-        <p className="empty">{ui("正在加载调用统计…")}</p>
+        <p className="empty">{ui("loadingCallStatistics")}</p>
       ) : (
         <div aria-busy={result.isPlaceholderData}>
           {data.Legacy > 0 && (
             <small>
-              {ui("含")} {data.Legacy}{" "}
-              {ui("次仅保留每日汇总的历史 AI 调用，时段分布不含这些记录。")}
+              {ui("includes")} {data.Legacy}{" "}
+              {ui("olderAiCallsStoredAsDailyTotalsAnd")}
             </small>
           )}
           {!mcpOnly ? (
@@ -493,26 +495,24 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                 <div className="row">
                   <h2>
                     <DeskText>
-                      {ui("调用记录 ·")} {count.toLocaleString(ui.locale)}
+                      {ui("callRecords")} {ui.format.number(count)}
                     </DeskText>
                   </h2>
-                  <a href="#monitor-start">{ui("返回图表 ↑")}</a>
+                  <a href="#monitor-start">{ui("backToCharts")}</a>
                 </div>
-                <small>
-                  {ui("按时间倒序 · 点击密钥筛选，点击 MCP 记录查看变更详情")}
-                </small>
+                <small>{ui("newestFirstClickAKeyToFilterOr")}</small>
                 {data.Rows.length ? (
                   <div className="activity-list" key={url}>
-                    <table aria-label={ui("MCP 调用记录")}>
+                    <table aria-label={ui("mcpActivity")}>
                       <thead>
                         <tr>
                           {[
-                            ui("时间 (UTC)"),
-                            ui("密钥"),
-                            ui("操作 / 工具"),
-                            ui("目标名称 / ID"),
-                            ui("耗时"),
-                            ui("结果"),
+                            ui("timeUtc"),
+                            ui("key"),
+                            ui("actionTool"),
+                            ui("targetNameId"),
+                            ui("duration"),
+                            ui("result"),
                           ].map((t) => (
                             <th key={t}>{t}</th>
                           ))}
@@ -549,13 +549,13 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                               <button
                                 className="show-call"
                                 aria-label={
-                                  ui("查看详情 ·") +
+                                  ui("viewDetails") +
                                   " " +
-                                  ui(operation(r.Operation))
+                                  ui.label(operation(r.Operation))
                                 }
                               >
                                 <DeskText>
-                                  {ui(operation(r.Operation))}
+                                  {ui.label(operation(r.Operation))}
                                 </DeskText>{" "}
                                 ↗
                               </button>
@@ -581,7 +581,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                             <td>
                               <span className={r.Success ? "ok" : "failed"}>
                                 <DeskText>
-                                  {r.Success ? ui("成功") : ui("失败")}
+                                  {r.Success ? ui("success") : ui("failure")}
                                 </DeskText>
                               </span>
                               {!r.Success && (
@@ -596,7 +596,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                     </table>
                   </div>
                 ) : (
-                  <p className="empty">{ui("暂无符合条件的调用记录")}</p>
+                  <p className="empty">{ui("noMatchingCalls")}</p>
                 )}
                 {(pages.length > 1 || data.Next) && (
                   <footer>
@@ -604,14 +604,14 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
                       disabled={pages.length === 1 || result.isFetching}
                       onClick={() => go(pages.slice(0, -1))}
                     >
-                      <DeskText>{ui("上一页")}</DeskText>
+                      <DeskText>{ui("previousPage")}</DeskText>
                     </button>
-                    {ui("第")} {pages.length} {ui("页")}
+                    {ui("page")} {pages.length} {ui("pages2")}
                     <button
                       disabled={!data.Next || result.isFetching}
                       onClick={() => go([...pages, data.Next])}
                     >
-                      <DeskText>{ui("下一页")}</DeskText>
+                      <DeskText>{ui("nextPage")}</DeskText>
                     </button>
                   </footer>
                 )}
@@ -625,7 +625,7 @@ export function CallDetails({ mcpOnly }: { mcpOnly: boolean }) {
   );
 }
 function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
-  const ui = useInterfaceText();
+  const ui = useMonitorText();
 
   const [full, setFull] = useState(false);
   const changes = useData<Change[] | null>(
@@ -679,10 +679,10 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
           </div>
           <div>
             <DialogTitle>
-              {ui(operation(entry.Operation))}
+              {ui.label(operation(entry.Operation))}
               <span className={entry.Success ? "" : "error"}>
                 <Status size={13} />
-                {entry.Success ? ui("成功") : ui("失败")}
+                {entry.Success ? ui("success") : ui("failure")}
               </span>
             </DialogTitle>
             <DialogDescription>
@@ -700,7 +700,7 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
             <div>
               <dt>
                 <Crosshair size={14} />
-                {ui("操作目标")}
+                {ui("target")}
               </dt>
               <dd>
                 {entry.TargetName || entry.Target || "—"}
@@ -710,7 +710,7 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
             <div>
               <dt>
                 <KeyRound size={14} />
-                {ui("使用密钥")}
+                {ui("keyUsed")}
               </dt>
               <dd>
                 {entry.Name}
@@ -720,20 +720,20 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
           </dl>
           {!entry.Success && (
             <p className="call-error">
-              {ui("失败原因 ·")}{" "}
-              {entry.Failure || ui("该历史记录未保存失败原因")}
+              {ui("failureReason")}{" "}
+              {entry.Failure || ui("noFailureReasonWasSaved")}
             </p>
           )}
           {changes.error ? (
             <p role="alert">{message(changes.error, ui)}</p>
           ) : changes.isPending ? (
-            <p>{ui("正在读取详情…")}</p>
+            <p>{ui("loadingDetails")}</p>
           ) : changes.data?.length ? (
             <>
               <h3>
                 {entry.Operation.startsWith("batch_")
-                  ? ui("逐项结果")
-                  : ui("变更详情")}{" "}
+                  ? ui("individualResults")
+                  : ui("changeDetails")}{" "}
                 <span>{changes.data.length}</span>
               </h3>
               {texts.map((c) => (
@@ -753,12 +753,12 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
                       <div>
                         {c.Before && (
                           <>
-                            <del aria-label={ui("修改前")}>{c.Before}</del>
+                            <del aria-label={ui("before")}>{c.Before}</del>
                             <ArrowRight size={14} />
                           </>
                         )}
-                        <ins aria-label={ui("修改后")}>
-                          {c.After || ui("已清空")}
+                        <ins aria-label={ui("after")}>
+                          {c.After || ui("cleared")}
                         </ins>
                       </div>
                     </div>
@@ -770,10 +770,10 @@ function CallDialog({ entry, close }: { entry: Entry; close: () => void }) {
             entry.Success && (
               <p>
                 {readOnly
-                  ? ui("此操作未修改站点内容。")
+                  ? ui("noSiteContentChanged")
                   : changes.data === null
-                    ? ui("该历史记录未保存变更详情。")
-                    : ui("未记录到字段变化。")}
+                    ? ui("noDetailsWereSavedForThisRecord")
+                    : ui("noFieldChangesRecorded")}
               </p>
             )
           )}

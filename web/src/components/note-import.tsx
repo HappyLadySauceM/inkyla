@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useEditorText } from "@/lib/i18n/controls";
 
 import { tip } from "@/components/ui/tips";
 import { useState } from "react";
@@ -37,7 +37,7 @@ export function NoteImport({
   close: () => void;
   apply: (n: Note) => Promise<void>;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const [data, set] = useState<Awaited<ReturnType<typeof readBundle>>>(),
     [busy, wait] = useState(false),
@@ -125,14 +125,12 @@ export function NoteImport({
   }
   return (
     <Modal
-      title={ui("导入 Obsidian 笔记")}
+      title={ui("importObsidianNote")}
       open
       onClose={() => {
         if (!busy) close();
       }}
-      description={ui(
-        "选择单篇 .md 或含一篇笔记和附件的 ZIP。导入到新草稿，附件默认私有。",
-      )}
+      description={ui("chooseOneMarkdownFileOrAZipContaining")}
     >
       <input
         type="file"
@@ -152,25 +150,26 @@ export function NoteImport({
       {data && (
         <>
           <h3 className="font-bold">
-            {data.note.title} · {data.note.body.length} {ui("字")}
+            {data.note.title} ·{" "}
+            {ui("characterCount", { count: data.note.body.length })}
           </h3>
           <p className="max-h-32 overflow-auto text-sm whitespace-pre-wrap">
             {data.note.body.slice(0, 500)}
           </p>
           {posts.some(
             (a) => a.title === data.note.title || a.slug === data.note.slug,
-          ) && <p>{ui("发现同名文章或相同链接，将单独创建草稿。")}</p>}
+          ) && <p>{ui("aMatchingTitleOrUrlExistsASeparate")}</p>}
           {fields.map(([kind, name]) => (
             <label key={kind + name} className="row">
-              {kind === "tags" ? ui("标签") : ui("分类")} · {name}
+              {kind === "tags" ? ui("tags") : ui("categories")} · {name}
               <select
                 value={resolve(kind, name)}
                 onChange={(e) =>
                   map({ ...mapping, [kind + name]: e.target.value })
                 }
               >
-                <option value="+">{ui("新建")}</option>
-                <option value="">{ui("忽略")}</option>
+                <option value="+">{ui("create3")}</option>
+                <option value="">{ui("ignore")}</option>
                 {terms
                   .filter((t) => t.kind === kind)
                   .map((t) => (
@@ -200,7 +199,7 @@ export function NoteImport({
           {data.note.cover &&
             !siteAsset(data.note.cover) &&
             !data.local.has(data.note.cover) && (
-              <p>{ui("未找到本地封面，请在导入后重新选择。")}</p>
+              <p>{ui("localCoverNotFoundChooseAnotherAfterImporting")}</p>
             )}
           {data.refs
             .filter(
@@ -211,7 +210,7 @@ export function NoteImport({
             )
             .map((r) => (
               <p key={r.from}>
-                {ui("未解析，将保留原文 ·")} {r.url}
+                {ui("unresolvedOriginalTextPreserved")} {r.url}
               </p>
             ))}
           <button
@@ -219,11 +218,11 @@ export function NoteImport({
             disabled={busy}
             onClick={() => run(confirm)}
           >
-            {ui("导入为新草稿")}
+            {ui("importAsDraft")}
           </button>
         </>
       )}
-      {busy && <p>{ui("处理中…")}</p>}
+      {busy && <p>{ui("processing")}</p>}
     </Modal>
   );
 }
@@ -231,18 +230,18 @@ export function NoteImport({
 import { useQueryClient } from "@tanstack/react-query";
 import { readVault, importVault, exportVault, allArticles } from "@/lib/vault";
 export function VaultButton() {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const [open, set] = useState(false);
   return (
     <>
-      <button onClick={() => set(true)}>{ui("Obsidian 笔记库")}</button>
+      <button onClick={() => set(true)}>{ui("obsidianVault")}</button>
       {open && <VaultDialog close={() => set(false)} />}
     </>
   );
 }
 export function VaultDialog({ close }: { close: () => void }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const [plan, set] = useState<Awaited<ReturnType<typeof readVault>>>(),
     [status, progress] = useState(""),
@@ -250,11 +249,14 @@ export function VaultDialog({ close }: { close: () => void }) {
   const client = useQueryClient();
   async function run(fn: () => Promise<void>) {
     wait(true);
-    progress(ui("正在读取…"));
+    progress(ui("loading3"));
     try {
       await fn();
     } catch (e) {
-      tip(message(e, ui) + ui("。已完成的操作会保留，请检查后再试。"), "error");
+      tip(
+        message(e, ui) + ui("completedChangesAreKeptCheckBeforeRetrying"),
+        "error",
+      );
       set(undefined);
     } finally {
       progress("");
@@ -264,23 +266,19 @@ export function VaultDialog({ close }: { close: () => void }) {
   return (
     <Modal
       open
-      title={ui("Obsidian 笔记库")}
-      description={ui(
-        "上传笔记库 ZIP，保留目录、关联笔记与附件。每篇新建为草稿，附件默认私有。不会覆盖同名文章。",
-      )}
+      title={ui("obsidianVault")}
+      description={ui("importAZipWithFoldersLinkedNotesAnd")}
       onClose={() => {
         if (!busy) close();
       }}
     >
       <p className="text-xs text-muted-foreground">
-        {ui(
-          "最多 4096 个条目，合计 100 MiB，单个附件 20 MiB。跳过隐藏目录、插件配置和不支持的格式。",
-        )}
+        {ui("upTo4096Entries100MibTotalAnd")}
       </p>
       <input
         type="file"
         accept=".zip"
-        aria-label={ui("选择笔记库 ZIP")}
+        aria-label={ui("selectVaultZip")}
         disabled={busy}
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -296,8 +294,8 @@ export function VaultDialog({ close }: { close: () => void }) {
       {plan && (
         <>
           <b>
-            {plan.notes.size} {ui("篇笔记 ·")}{" "}
-            {plan.files.size - plan.notes.size} {ui("个附件")}
+            {plan.notes.size} {ui("notes2")} {plan.files.size - plan.notes.size}{" "}
+            {ui("attachments")}
           </b>
           <div className="max-h-48 overflow-auto text-sm break-all">
             {Array.from(plan.notes.keys(), (p) => (
@@ -306,7 +304,8 @@ export function VaultDialog({ close }: { close: () => void }) {
             {plan.missing.length > 0 && (
               <details>
                 <summary>
-                  {ui("未解析的引用将保留原文 ·")} {plan.missing.length}
+                  {ui("unresolvedReferencesStayUnchanged")}{" "}
+                  {plan.missing.length}
                 </summary>
                 {plan.missing.map((m) => (
                   <p key={m}>{m}</p>
@@ -325,43 +324,41 @@ export function VaultDialog({ close }: { close: () => void }) {
                     await api<Term[]>("/blog/terms"),
                     createTerm,
                     progress,
-                    ui,
+                    ui.label,
                   );
                   set(undefined);
-                  tip(ui("已导入") + " " + count + (" " + ui("篇草稿")));
+                  tip(ui("imported") + " " + count + (" " + ui("drafts")));
                 } finally {
                   await client.invalidateQueries();
                 }
               })
             }
           >
-            {ui("批量导入草稿")}
+            {ui("importDrafts")}
           </button>
         </>
       )}
       {status && <p role="status">{status}</p>}
       <div className="border-t pt-4 grid gap-2">
-        <small>
-          {ui("导出包含全站文章的最新草稿、私有属性和关联附件，请妥善保管。")}
-        </small>
+        <small>{ui("theExportIncludesTheLatestDraftsPrivateProperties")}</small>
         <button
           className="solid"
           disabled={busy}
           onClick={() =>
             run(async () => {
               const posts = await allArticles();
-              if (!posts.length) throw Error(ui("暂无文章"));
+              if (!posts.length) throw Error(ui("noPosts"));
               await exportVault(
                 posts,
                 await api<Term[]>("/blog/terms"),
                 progress,
-                ui,
+                ui.label,
               );
-              tip(ui("已打包") + " " + posts.length + (" " + ui("篇笔记")));
+              tip(ui("packaged") + " " + posts.length + (" " + ui("notes")));
             })
           }
         >
-          {ui("导出整个笔记库")}
+          {ui("exportEntireVault")}
         </button>
       </div>
     </Modal>

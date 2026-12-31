@@ -18,11 +18,9 @@ export function ChatSettings({ value, update }: ChatSettingsProps) {
       <FeatureHint feature="ai.chat" />
       {value.Chat && (
         <>
-          <p role="status">
-            {ui("公开站内问答已暂停。本站保留原设置，恢复授权后将自动启用。")}
-          </p>
+          <p role="status">{ui("publicQAIsPausedYourSettingsAre")}</p>
           <button type="button" onClick={() => update({ Chat: false })}>
-            <DeskText>{ui("关闭已保存的问答开关")}</DeskText>
+            <DeskText>{ui("disableSavedQASetting")}</DeskText>
           </button>
         </>
       )}

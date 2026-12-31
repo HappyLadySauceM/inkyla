@@ -1,5 +1,5 @@
 "use client";
-import blog from "@/lib/i18n/blog.json";
+import { blog as blogCatalog } from "@/lib/i18n/catalogs";
 import { usePathname } from "next/navigation";
 import { localPath, splitLanguage } from "@/lib/i18n/reading";
 import { useState, type CSSProperties } from "react";
@@ -35,7 +35,7 @@ export function SiteFooter({
   pages?: PageSummary[];
 }) {
   const { locale } = splitLanguage(usePathname());
-  const t = blog[locale ?? "zh-CN"];
+  const t = blogCatalog.useText(locale ?? "zh-CN");
   const groups = new Map<string, Site["footer_links"]>();
   for (const link of site.footer_links ?? []) {
     const name = (link.group ?? "").trim();
@@ -107,7 +107,7 @@ export function SiteFooter({
           <small className="line-clamp-3">
             {page?.seo_description ||
               page?.title ||
-              (url === "/search" ? t.lookup : url)}
+              (url === "/search" ? t("lookup") : url)}
           </small>
         )}
       </div>
@@ -215,12 +215,12 @@ export function SiteFooter({
         <a
           className="inline-flex items-center gap-1.5 rounded-full border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           href={preview ? undefined : "https://inkyla.page/"}
-          title={t.visit}
+          title={t("visit")}
           target="_blank"
           rel="noopener noreferrer"
         >
           <Globe aria-hidden size={14} />
-          {t.powered}
+          {t("powered")}
         </a>
       </div>
     </div>
@@ -236,7 +236,7 @@ function Rotation({
 }) {
   const { locale } = splitLanguage(usePathname());
   const [start, set] = useState(0);
-  const t = blog[locale ?? "zh-CN"];
+  const t = blogCatalog.useText(locale ?? "zh-CN");
   const count = friends.length;
   return (
     <div className="friend-rotation">
@@ -247,7 +247,7 @@ function Rotation({
         {count > 3 && (
           <button
             type="button"
-            aria-label={t.rotate}
+            aria-label={t("rotate")}
             onClick={() => set((start + 3) % count)}
           >
             <RefreshCw size={16} />
@@ -270,7 +270,7 @@ function Rotation({
         })}
       </div>
       <Link prefetch={false} href={localPath(locale, "/links")}>
-        {count ? t.more : t.request}
+        {count ? t("more") : t("request")}
       </Link>
     </div>
   );

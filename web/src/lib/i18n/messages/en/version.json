@@ -1,0 +1,22 @@
+{
+  "version": "Version and license",
+  "system": "System updates",
+  "license": "License and benefits",
+  "site": "Site license",
+  "notes": "Release notes",
+  "verified": "Signature verified",
+  "prior": "Last verified version",
+  "published": "Published",
+  "fallback": "Translation unavailable. Showing the verified original.",
+  "changes": "All changes",
+  "checking": "Checking…",
+  "check": "Check for updates",
+  "install": "Update now",
+  "recent": "Recent updates",
+  "current": "Current version",
+  "stable": "Latest stable version",
+  "channel": "Stable channel",
+  "last": "Last checked",
+  "build": "Deployment and build",
+  "daily": "Automatic daily checks. Wait one minute between manual checks."
+}

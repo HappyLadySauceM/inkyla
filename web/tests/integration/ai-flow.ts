@@ -15,6 +15,12 @@ export async function agentFlow(p: Page) {
   await expect(service.locator(":scope > span")).toHaveCSS("height", "24px");
   await service.click();
   await expect(service).toBeChecked();
+  await p.getByRole("button", { name: "放弃修改" }).click();
+  await expect(service).not.toBeChecked();
+  await service.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(service).toBeEnabled();
+  await expect(service).toBeChecked();
   await p.getByRole("button", { name: "新建令牌" }).click();
   await p.getByLabel("令牌名称").fill("Codex");
   const mediaScope = p.getByLabel("媒体可见性与替换");
@@ -357,18 +363,41 @@ export async function agentFlow(p: Page) {
     },
   });
   await p.goto("/admin/ai");
-  await p
-    .getByLabel("OpenAI 兼容接口")
-    .fill("http://127.0.0.1:" + (Number(new URL(p.url()).port) - 3) + "/v1");
-  await p.getByLabel("API Key").fill("fixture-key");
-  await p.getByLabel("摘要模型").fill("summary");
+  const editor = p.getByRole("dialog");
+  for (const name of process.env.INKYLA_E2E_PRO === "1"
+    ? ["summary", "chat"]
+    : ["summary"]) {
+    await p.getByRole("button", { name: "添加模型" }).click();
+    await editor.getByLabel("模型名称").fill(name);
+    await editor
+      .getByLabel("OpenAI 兼容接口")
+      .fill("http://127.0.0.1:" + (Number(new URL(p.url()).port) - 3) + "/v1");
+    await editor.getByLabel("API Key").fill("fixture-key");
+    await editor.getByLabel("模型 ID", { exact: true }).fill(name);
+    await editor
+      .getByLabel("思考模式")
+      .selectOption(name === "summary" ? "on" : "none");
+    if (name === "summary")
+      await editor.getByLabel("思考等级").selectOption("high");
+    await editor.getByLabel("最大输入 Token").fill("8192");
+    await editor
+      .getByLabel("最大输出 Token")
+      .fill(name === "summary" ? "2048" : "1536");
+    await editor.getByRole("button", { name: "保存模型" }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(
+      p.getByRole("button", { name: "编辑模型 · " + name }),
+    ).toBeVisible();
+  }
+  await p.getByRole("button", { name: "编辑模型 · summary" }).click();
+  await expect(editor.getByLabel("API Key")).toHaveValue("");
+  await expect(editor.getByLabel("思考等级")).toHaveValue("high");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("思考模式")).toHaveCount(0);
+  await p.getByLabel("摘要模型").selectOption({ label: "summary" });
   await chatFlow.configure(p);
   await p.getByRole("switch", { name: "开启文章摘要" }).click();
   const summary = p.locator("#models section").filter({ hasText: "摘要模型" });
-  await summary.getByLabel("思考模式").selectOption("on");
-  await summary.getByLabel("思考等级").selectOption("high");
-  await summary.getByLabel("最大输入 Token").fill("8192");
-  await summary.getByLabel("最大输出 Token").fill("2048");
   await summary.getByText("测试摘要", { exact: true }).click();
   await expect(summary.getByText(/连接成功/)).toBeVisible();
   await p.getByText("保存 AI 设置").click();
@@ -625,15 +654,110 @@ export async function agentFlow(p: Page) {
   await p.getByRole("button", { name: "清除筛选" }).click();
   await expect(calls).not.toContainText("站内问答");
   await tool("reset_page", { id: example.id, version: modifiedPage.version });
+  const baseline = await tool("site");
+  const advanced = {
+    ...baseline,
+    home_motion: { library: "character-assembly", duration: 720 },
+  };
+  if (process.env.INKYLA_E2E_PRO === "1") {
+    await tool("save_site", advanced);
+    const updatedSite = await tool("site");
+    expect(updatedSite.home_motion.duration).toBe(720);
+    await tool("save_site", {
+      ...baseline,
+      Version: updatedSite.Version,
+      home_motion: baseline.home_motion ?? { library: "" },
+    });
+  } else {
+    for (const [name, args] of [
+      ["save_site", advanced],
+      [
+        "create_page",
+        {
+          title: "独立布局",
+          slug: "restricted-page",
+          format: "html",
+          layout: "standalone",
+          source: "<p>test</p>",
+        },
+      ],
+      [
+        "create_page",
+        {
+          title: "首页引用",
+          slug: "home-hero",
+          format: "hero-link",
+          layout: "site",
+          source: draft.id,
+        },
+      ],
+    ] as const) {
+      const response = await p.request.post("/api/v1/mcp", {
+        headers,
+        data: {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: { name, arguments: args },
+        },
+      });
+      const result = (await response.json()).result;
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("Pro");
+    }
+    expect(await tool("site")).toEqual(baseline);
+  }
   await p.goto("/admin/mcp");
+  const stale = await p.context().newPage();
+  await stale.goto("/admin/mcp");
+  for (const tab of [p, stale])
+    await tab.locator(".agent-item button").first().click();
+  await stale.getByLabel("令牌名称").fill("older-window");
+  await p.locator(".mcp-scopes input").nth(2).uncheck();
+  const grantSave = async (tab: Page) => {
+    const response = tab.waitForResponse(
+      (r) =>
+        r.url().includes("/admin/mcp/tokens/") &&
+        r.request().method() === "PUT",
+    );
+    await tab.getByRole("button", { name: "保存授权" }).click();
+    return (await response).status();
+  };
+  expect(await grantSave(p)).toBe(200);
+  expect(await grantSave(stale)).toBe(409);
+  await expect(stale.getByLabel("令牌名称")).toHaveValue("older-window");
+  await stale.close();
+  const grants = (
+    await (await p.request.get("/api/v1/admin/mcp/tokens")).json()
+  ).data.tokens;
+  expect(grants[0].Name).toBe("Codex");
+  expect(grants[0].Scopes.split(",")).not.toContain("publish");
   await p.getByRole("button", { name: "撤销", exact: true }).click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p.getByText(/暂无令牌/)).toBeVisible();
   expect((await p.request.post("/api/v1/mcp", { headers })).status()).toBe(401);
   await service.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(service).toBeEnabled();
   await expect(service).not.toBeChecked();
   await p.getByRole("link", { name: "AI 设置" }).click();
-  await p.getByLabel("清除密钥并关闭 AI 功能").check();
+  await p.getByRole("switch", { name: "开启文章摘要" }).click();
+  await p.getByLabel("摘要模型").selectOption("");
+  if (process.env.INKYLA_E2E_PRO === "1") {
+    await p.getByRole("switch", { name: "开启公开问答" }).click();
+    await p.getByLabel("对话模型").selectOption("");
+  }
   await p.getByText("保存 AI 设置").click();
   await expect(p.getByText("已保存")).toBeVisible();
+  for (const name of process.env.INKYLA_E2E_PRO === "1"
+    ? ["chat", "summary"]
+    : ["summary"]) {
+    const remove = p.getByRole("button", { name: "删除模型 · " + name });
+    await remove.click();
+    await p
+      .getByRole("dialog", { name: "请确认操作" })
+      .getByRole("button", { name: "确认", exact: true })
+      .click();
+    await expect(remove).toHaveCount(0);
+  }
 }

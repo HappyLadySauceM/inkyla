@@ -1,4 +1,4 @@
-import { useInterfaceText } from "@/lib/i18n/reader-controls";
+import { useReaderText } from "@/lib/i18n/reader-controls";
 import { DeskText } from "./desk-heading";
 import { ArrowUpRight, FileText, Globe } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ export function ReferenceCard({
   title: string;
   children?: ReactNode;
 }) {
-  const ui = useInterfaceText();
+  const ui = useReaderText();
 
   const Icon = articleId ? FileText : Globe;
   const content = (
@@ -21,7 +21,7 @@ export function ReferenceCard({
       <Icon size={19} />
       <span>
         <strong>
-          <DeskText>{title || ui("无标题")}</DeskText>
+          <DeskText>{title || ui("untitled")}</DeskText>
         </strong>
         {children && (
           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">

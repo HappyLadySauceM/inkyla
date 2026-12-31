@@ -1,3 +1,4 @@
+import { defaultNavigation } from "@/lib/i18n/reading-server";
 import { resolveHero } from "@site/page-layout";
 import { deploymentMotion } from "@site/motion-deployment";
 import { cookies } from "next/headers";
@@ -34,7 +35,11 @@ export default async function HomeLayout({
     cookies(),
     deploymentMotion(process.env.KNOWLEDGE_CORE_HOME_MOTION),
   ]);
-  const site = publishedSite(config, directory, locale);
+  const site = publishedSite(
+    config,
+    directory,
+    await defaultNavigation(locale),
+  );
   async function publishedHero(slug: string) {
     try {
       return await publicPage(slug, locale);

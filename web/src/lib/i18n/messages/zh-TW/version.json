@@ -1,0 +1,22 @@
+{
+  "version": "版本與授權",
+  "system": "系統更新",
+  "license": "授權與權益",
+  "site": "站點授權",
+  "notes": "版本說明",
+  "verified": "已驗證簽章",
+  "prior": "上次驗證通過的版本",
+  "published": "發佈於",
+  "fallback": "尚無此語言的說明，顯示已驗證的原文。",
+  "changes": "完整變更",
+  "checking": "檢查中…",
+  "check": "檢查更新",
+  "install": "一鍵更新",
+  "recent": "近期更新記錄",
+  "current": "目前版本",
+  "stable": "最新穩定版",
+  "channel": "穩定通道",
+  "last": "上次檢查",
+  "build": "部署與建置資訊",
+  "daily": "每日自動檢查，手動檢查間隔一分鐘"
+}

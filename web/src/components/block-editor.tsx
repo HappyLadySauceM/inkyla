@@ -1,5 +1,5 @@
 "use client";
-import { useInterfaceText } from "@/lib/i18n/controls";
+import { useEditorText } from "@/lib/i18n/controls";
 
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -95,7 +95,7 @@ function CodeLanguage({
   language: string;
   change: (id: string) => void;
 }) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const [open, toggle] = useState(false);
   const [term, search] = useState("");
@@ -117,7 +117,7 @@ function CodeLanguage({
         search("");
       }}
     >
-      <Popover.Trigger aria-label={ui("代码语言")}>
+      <Popover.Trigger aria-label={ui("codeLanguage")}>
         {selected?.name || language}
         <ChevronDown />
       </Popover.Trigger>
@@ -127,7 +127,7 @@ function CodeLanguage({
           sideOffset={6}
           align="start"
           collisionPadding={10}
-          aria-label={ui("选择代码语言")}
+          aria-label={ui("chooseCodeLanguage")}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -145,8 +145,8 @@ function CodeLanguage({
           <label>
             <Search size={15} />
             <input
-              aria-label={ui("搜索语言")}
-              placeholder={ui("搜索语言或别名")}
+              aria-label={ui("searchLanguages")}
+              placeholder={ui("searchLanguagesOrAliases")}
               value={term}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
@@ -179,7 +179,7 @@ function CodeLanguage({
                 {selected === l && <Check size={15} />}
               </button>
             ))}
-            {!matches.length && <p role="status">{ui("未找到匹配的语言")}</p>}
+            {!matches.length && <p role="status">{ui("noMatchingLanguage")}</p>}
           </div>
         </Popover.Content>
       </Popover.Portal>
@@ -530,7 +530,7 @@ function mediaBlock(asset: Asset, type: UploadKind) {
   return { type, props: { name: asset.name, url: "asset:" + asset.id } };
 }
 function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const editor = useBlockNoteEditor();
   const panel = useExtension(FilePanelExtension);
@@ -587,19 +587,19 @@ function BlockUpload({ onUpload }: Pick<Props, "onUpload">) {
           type="url"
           required
           pattern="https?://.+"
-          aria-label={ui("嵌入链接")}
+          aria-label={ui("embedLink")}
           placeholder="https://"
           className="min-w-0 flex-1 rounded-lg border px-3 text-sm"
         />
         <Button variant="outline" type="submit">
-          {ui("嵌入链接")}
+          {ui("embedLink")}
         </Button>
       </form>
     </UploadWindow>
   );
 }
 export default function BlockEditor(props: Props) {
-  const ui = useInterfaceText();
+  const ui = useEditorText();
 
   const { resolvedTheme } = useTheme();
   const [doc] = useState(() => {
@@ -673,13 +673,7 @@ export default function BlockEditor(props: Props) {
     [doc, editor],
   );
   if (!doc || !editor)
-    return (
-      <p role="alert">
-        {ui(
-          "这篇文章无法转换为块，请切换到 Markdown 源码继续编辑。原文已保留。",
-        )}
-      </p>
-    );
+    return <p role="alert">{ui("unableToConvertThisPostToBlocksThe")}</p>;
   return (
     <div
       className="block-paper"
@@ -743,7 +737,12 @@ export default function BlockEditor(props: Props) {
           return;
         e.preventDefault();
         e.stopPropagation();
-        insertReference(editor, match[2] || ui("附件"), match[3], !!match[1]);
+        insertReference(
+          editor,
+          match[2] || ui("attachment"),
+          match[3],
+          !!match[1],
+        );
       }}
       onKeyDownCapture={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {

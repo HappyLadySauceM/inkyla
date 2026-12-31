@@ -33,8 +33,15 @@ func TestAgentAccessAndLimits(t *testing.T) {
 			if _, e = access.Verify(ctx, token); e == nil {
 				t.Fatal("disabled service accepted token")
 			}
-			if e = access.Store.Switch(ctx, true); e != nil {
+			_, version, err := access.Store.State(ctx)
+			if err != nil || version < 1 {
+				t.Fatal(version, err)
+			}
+			if e = access.Store.Switch(ctx, true, version); e != nil {
 				t.Fatal(e)
+			}
+			if err := access.Store.Switch(ctx, false, version); !errors.Is(err, id.ErrConflict) {
+				t.Fatal("stale switch", err)
 			}
 			grant, e := access.Verify(ctx, token)
 			if e != nil || grant.Allows("delete") {
@@ -46,10 +53,16 @@ func TestAgentAccessAndLimits(t *testing.T) {
 			if _, err := access.Verify(ctx, token); err != nil {
 				t.Fatal("username change invalidated token", err)
 			}
+			g.Version = grant.Version
 			g.Expires = id.MCPNoExpiry
 			g.Scopes = []string{"read", "media"}
 			if _, e = access.Issue(ctx, actor, grant.ID, g); e != nil {
 				t.Fatal(e)
+			}
+			stale := g
+			stale.Scopes = []string{"read", "publish"}
+			if _, err := access.Issue(ctx, actor, grant.ID, stale); !errors.Is(err, id.ErrConflict) {
+				t.Fatal("stale permissions", err)
 			}
 			grant, e = access.Verify(ctx, token)
 			if e != nil || !grant.Allows("media") || grant.Expires != id.MCPNoExpiry {
@@ -62,6 +75,10 @@ func TestAgentAccessAndLimits(t *testing.T) {
 				t.Fatal("password change invalidated permanent token", err)
 			}
 			g.Rotate = true
+			if _, err := access.Issue(ctx, actor, grant.ID, g); !errors.Is(err, id.ErrConflict) {
+				t.Fatal("stale rotation", err)
+			}
+			g.Version = grant.Version
 			next, e := access.Issue(ctx, actor, grant.ID, g)
 			if e != nil {
 				t.Fatal(e)
@@ -72,7 +89,10 @@ func TestAgentAccessAndLimits(t *testing.T) {
 			if rotated, err := access.Verify(ctx, next); err != nil || rotated.Expires != id.MCPNoExpiry {
 				t.Fatal("rotation lost permanent grant", err)
 			}
-			if e = access.Store.Revoke(ctx, actor, grant.ID); e != nil {
+			if err := access.Store.Revoke(ctx, actor, grant.ID, grant.Version); !errors.Is(err, id.ErrConflict) {
+				t.Fatal("stale revocation", err)
+			}
+			if e = access.Store.Revoke(ctx, actor, grant.ID, grant.Version+1); e != nil {
 				t.Fatal(e)
 			}
 			if _, e = access.Verify(ctx, next); e == nil {
@@ -138,6 +158,57 @@ func TestCallMetricsStorage(t *testing.T) {
 			}
 			if len(logs) != 1 || logs[0].DurationMS == nil || *logs[0].DurationMS != 0 || logs[0].Added == nil || logs[0].Removed == nil || *logs[0].Added != input || *logs[0].Removed != output || logs[0].Impact != "edit" {
 				t.Fatalf("audit measures lost: %+v", logs)
+			}
+		})
+	}
+}
+
+func TestConcurrentMCPGrantEdits(t *testing.T) {
+	for _, db := range []string{"sqlite", "postgres"} {
+		t.Run(db, func(t *testing.T) {
+			f := organizationFixture(t, db)
+			_, actor := organizationOwner(t, f)
+			ctx := f.ctx
+			access := id.MCPAccess{Auth: f.identity, Store: idinfra.MCPStore{DB: f.db}}
+			if err := access.Store.Switch(ctx, true, 1); err != nil {
+				t.Fatal(err)
+			}
+			token, err := access.Issue(ctx, actor, "", id.Grant{Name: "original", Scopes: []string{"read"}, Expires: id.MCPNoExpiry})
+			if err != nil {
+				t.Fatal(err)
+			}
+			grant, err := access.Verify(ctx, token)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := access.Store.Log(ctx, id.MCPLog{ID: "read", TokenID: grant.ID, Created: time.Now().Unix(), Success: true}, nil); err != nil {
+				t.Fatal(err)
+			}
+			start := make(chan struct{})
+			results := make(chan error, 2)
+			for _, name := range []string{"first", "second"} {
+				go func() {
+					<-start
+					_, e := access.Issue(ctx, actor, grant.ID, id.Grant{Version: grant.Version, Name: name, Scopes: []string{"read"}, Expires: id.MCPNoExpiry})
+					results <- e
+				}()
+			}
+			close(start)
+			var saved, conflict int
+			for range 2 {
+				e := <-results
+				switch {
+				case e == nil:
+					saved++
+				case errors.Is(e, id.ErrConflict):
+					conflict++
+				default:
+					t.Fatal(e)
+				}
+			}
+			current, err := access.Verify(ctx, token)
+			if err != nil || saved != 1 || conflict != 1 || current.Version != grant.Version+1 || current.Name == grant.Name || current.LastUsed == 0 {
+				t.Fatal("grant update or usage lost", saved, conflict, err)
 			}
 		})
 	}

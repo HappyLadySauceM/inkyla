@@ -2780,6 +2780,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "令牌当前版本",
+                        "name": "version",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -8047,6 +8054,32 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.AIModel": {
+            "type": "object",
+            "properties": {
+                "Effort": {
+                    "type": "string"
+                },
+                "ID": {
+                    "type": "string"
+                },
+                "Input": {
+                    "type": "integer"
+                },
+                "Model": {
+                    "type": "string"
+                },
+                "Name": {
+                    "type": "string"
+                },
+                "Output": {
+                    "type": "integer"
+                },
+                "URL": {
+                    "type": "string"
+                }
+            }
+        },
         "v1.AISettingsRequest": {
             "type": "object",
             "properties": {
@@ -8077,11 +8110,17 @@ const docTemplate = `{
                 "Minute": {
                     "type": "integer"
                 },
+                "ModelChange": {
+                    "$ref": "#/definitions/v1.AIModel"
+                },
                 "Output": {
                     "type": "integer"
                 },
                 "Prompt": {
                     "type": "string"
+                },
+                "Remove": {
+                    "type": "boolean"
                 },
                 "Summary": {
                     "type": "boolean"
@@ -8135,6 +8174,12 @@ const docTemplate = `{
                 },
                 "Minute": {
                     "type": "integer"
+                },
+                "Models": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.AIModel"
+                    }
                 },
                 "Output": {
                     "type": "integer"
@@ -8201,11 +8246,17 @@ const docTemplate = `{
                 "Minute": {
                     "type": "integer"
                 },
+                "ModelChange": {
+                    "$ref": "#/definitions/v1.AIModel"
+                },
                 "Output": {
                     "type": "integer"
                 },
                 "Prompt": {
                     "type": "string"
+                },
+                "Remove": {
+                    "type": "boolean"
                 },
                 "Summary": {
                     "type": "boolean"
@@ -9577,6 +9628,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9629,6 +9683,9 @@ const docTemplate = `{
             "properties": {
                 "Enabled": {
                     "type": "boolean"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9649,6 +9706,9 @@ const docTemplate = `{
                 },
                 "Scopes": {
                     "type": "string"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9669,6 +9729,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/v1.MCPTokenResponse"
                     }
+                },
+                "version": {
+                    "type": "integer"
                 }
             }
         },

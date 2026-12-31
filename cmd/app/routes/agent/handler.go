@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,7 +38,7 @@ func fail(c *gin.Context, e error) {
 		common.Fail(c, common.NewBadRequest("请检查参数、模型地址和密钥配置", nil))
 	case errors.Is(e, ai.ChatDisabled):
 		common.Fail(c, common.NewForbidden("当前站点无法启用或修改公开问答", nil))
-	case errors.Is(e, ai.Conflict):
+	case errors.Is(e, ai.Conflict), errors.Is(e, identity.ErrConflict):
 		common.Fail(c, common.NewConflict("设置已更新，请重新打开", nil))
 	case errors.Is(e, ai.Limited):
 		common.Fail(c, common.NewTooManyRequests("调用已达上限，请稍后重试", nil))
@@ -77,7 +78,7 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	admin.GET("/calls", s.callReport)
 	admin.GET("/ai/settings", func(c *gin.Context) {
 		v, e := s.AI.Config(c.Request.Context())
-		common.Result(c, fail, v1.AISettingsResponse{AISettings: v1.AISettings(v.Settings), HasKey: v.HasKey, Ready: v.Ready}, e)
+		common.Result(c, fail, v1.AISettingsResponse{AISettings: v1.AISettings(v.Settings), HasKey: v.HasKey, Ready: v.Ready, Models: common.MapSlice(v.Models, func(m ai.Model) v1.AIModel { return v1.AIModel(m) })}, e)
 	})
 	admin.GET("/ai/usage", func(c *gin.Context) {
 		rows, e := s.AI.Usage(c.Request.Context())
@@ -86,6 +87,10 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	admin.PUT("/ai/settings", func(c *gin.Context) {
 		var in v1.AISettingsRequest
 		if common.DecodeJSON(c, &in) {
+			if in.ModelChange != nil {
+				common.Result(c, fail, nil, s.AI.SaveModel(c.Request.Context(), in.Version, ai.Model(*in.ModelChange), in.Key, in.Remove))
+				return
+			}
 			common.Result(c, fail, nil, s.AI.Save(c.Request.Context(), modelInput(in)))
 		}
 	})
@@ -115,18 +120,18 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	st := s.MCP.Store
 	admin.GET("/mcp/tokens", func(c *gin.Context) {
 		ctx := c.Request.Context()
-		v, e := st.Enabled(ctx)
+		v, version, e := st.State(ctx)
 		if e != nil {
 			fail(c, e)
 			return
 		}
 		rows, e := st.Tokens(ctx, actor(c))
-		common.Result(c, fail, v1.MCPTokensResponse{Enabled: v, Tokens: common.MapSlice(rows, tokenResponse), Scopes: identity.MCPScopeNames}, e)
+		common.Result(c, fail, v1.MCPTokensResponse{Version: version, Enabled: v, Tokens: common.MapSlice(rows, tokenResponse), Scopes: identity.MCPScopeNames}, e)
 	})
 	admin.PUT("/mcp", func(c *gin.Context) {
 		var in v1.MCPSwitchRequest
 		if common.DecodeJSON(c, &in) {
-			common.Result(c, fail, nil, st.Switch(c.Request.Context(), in.Enabled))
+			common.Result(c, fail, nil, st.Switch(c.Request.Context(), in.Enabled, in.Version))
 		}
 	})
 	grant := func(c *gin.Context) {
@@ -139,7 +144,12 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	admin.POST("/mcp/tokens", grant)
 	admin.PUT("/mcp/tokens/:id", grant)
 	admin.DELETE("/mcp/tokens/:id", func(c *gin.Context) {
-		common.Result(c, fail, nil, st.Revoke(c.Request.Context(), actor(c), c.Param("id")))
+		version, err := strconv.ParseInt(c.Query("version"), 10, 64)
+		if err != nil || version < 1 {
+			fail(c, identity.ErrMCP)
+			return
+		}
+		common.Result(c, fail, nil, st.Revoke(c.Request.Context(), actor(c), c.Param("id"), version))
 	})
 	admin.GET("/mcp/logs", func(c *gin.Context) {
 		rows, e := st.Logs(c.Request.Context(), time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -364).Unix(), "", 0, 100)
@@ -181,7 +191,7 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 			return
 		}
 		v, e := s.AI.Config(c.Request.Context())
-		common.Success(c, v1.ChatConfigResponse{Enabled: e == nil && v.Ready && v.Chat && v.HasKey})
+		common.Success(c, v1.ChatConfigResponse{Enabled: e == nil && v.Ready && v.Chat && (v.HasKey || len(v.Models) > 0)})
 	})
 	engine.POST("/api/v1/blog/ai/chat", middleware.NoStore(), middleware.SameOriginCSRF(origin), limiter.RateLimit("chat-source", 120, time.Minute, nil), func(c *gin.Context) {
 		if answer == nil || !s.AI.Allows("ai.chat") {
@@ -232,7 +242,7 @@ func modelInput(v v1.AISettingsRequest) ai.Input {
 	return ai.Input{Settings: ai.Settings(v.AISettings), Key: v.Key, Clear: v.Clear}
 }
 func tokenResponse(t identity.MCPToken) v1.MCPTokenResponse {
-	return v1.MCPTokenResponse{ID: t.ID, Name: t.Name, Scopes: t.Scopes, Expires: t.Expires, LastUsed: t.LastUsed}
+	return v1.MCPTokenResponse{Version: t.Version, ID: t.ID, Name: t.Name, Scopes: t.Scopes, Expires: t.Expires, LastUsed: t.LastUsed}
 }
 func logResponse(v identity.MCPLog) v1.MCPLog { return v1.MCPLog(v) }
 
@@ -342,6 +352,7 @@ func putAdminMcpTokensContract() {}
 // @Security SessionCookie
 // @Param X-CSRF-Token header string true "CSRF token"
 // @Param id path string true "资源标识"
+// @Param version query int true "令牌当前版本"
 // @Success 200 {object} common.BaseResponse
 // @Router /api/v1/admin/mcp/tokens/{id} [delete]
 func deleteAdminMcpTokensContract() {}

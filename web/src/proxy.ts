@@ -1,3 +1,5 @@
+import { authCookie } from "@/lib/i18n/auth";
+import { locales } from "@/lib/i18n/locale";
 import { preferences } from "@/lib/i18n/preferences";
 import { NextRequest, NextResponse } from "next/server";
 import { backendOrigin } from "@/lib/api/upstream";
@@ -66,6 +68,28 @@ export async function proxy(request: NextRequest) {
   )
     return NextResponse.next();
 
+  async function sessionError(status: 403 | 503) {
+    const locale = resolveLocale({
+      enabled: locales,
+      fallback: "zh-CN",
+      visitor: request.cookies.get(authCookie)?.value,
+      acceptLanguage: request.headers.get("accept-language"),
+    });
+    const { default: messages } = await import(
+      `./lib/i18n/messages/${locale}/auth.json`
+    );
+    return new NextResponse(
+      status === 403 ? messages.accessDenied : messages.sessionUnavailable,
+      {
+        status,
+        headers: {
+          ...headers,
+          "Content-Language": locale,
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      },
+    );
+  }
   const redirect = (location: string) =>
     NextResponse.redirect(new URL(location, request.url), { headers });
   const target = destination(
@@ -85,11 +109,7 @@ export async function proxy(request: NextRequest) {
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 401) return anonymous();
-    if (response.status === 403)
-      return new NextResponse("当前账号无权访问，请联系站主。", {
-        status: 403,
-        headers,
-      });
+    if (response.status === 403) return sessionError(403);
     if (response.ok) {
       const { data } = await response.json();
       if (data?.id && typeof data.must_change_password === "boolean") {
@@ -107,10 +127,7 @@ export async function proxy(request: NextRequest) {
     // Do not treat an unavailable identity service as an expired session.
     // 身份服务不可用时保留当前会话。
   }
-  return new NextResponse("暂时无法验证登录状态，请稍后刷新重试。", {
-    status: 503,
-    headers,
-  });
+  return sessionError(503);
 }
 
 async function routeBlog(request: NextRequest) {

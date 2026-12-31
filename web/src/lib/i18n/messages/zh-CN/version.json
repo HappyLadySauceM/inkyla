@@ -1,0 +1,22 @@
+{
+  "version": "版本与授权",
+  "system": "系统更新",
+  "license": "许可证与权益",
+  "site": "站点许可证",
+  "notes": "版本说明",
+  "verified": "签名已验证",
+  "prior": "上次验证通过的版本",
+  "published": "发布于",
+  "fallback": "缺少此语言的说明，显示已验证的原文。",
+  "changes": "完整变更",
+  "checking": "检查中…",
+  "check": "检查更新",
+  "install": "一键更新",
+  "recent": "最近升级记录",
+  "current": "当前版本",
+  "stable": "最新稳定版",
+  "channel": "稳定通道",
+  "last": "上次检查",
+  "build": "部署与构建信息",
+  "daily": "每天自动检查，手动检查间隔 1 分钟"
+}

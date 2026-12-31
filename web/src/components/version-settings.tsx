@@ -1,7 +1,7 @@
 "use client";
 
 import { useAdminLocale } from "@/lib/i18n/admin";
-import messages from "@/lib/i18n/version.json";
+import { version as messagesCatalog } from "@/lib/i18n/catalogs";
 import { useState, type ReactNode } from "react";
 import { KeyRound, RefreshCw } from "lucide-react";
 import { DeskText } from "./desk-heading";
@@ -16,22 +16,22 @@ export function VersionSettings({
   initialLicense?: boolean;
   children?: ReactNode;
 }) {
-  const t = messages[useAdminLocale()];
+  const t = messagesCatalog.useText(useAdminLocale());
   const [license, show] = useState(initialLicense);
   return (
     <>
-      <nav className="version-tabs" aria-label={t.version}>
+      <nav className="version-tabs" aria-label={t("version")}>
         <button
           type="button"
           aria-pressed={!license}
           onClick={() => show(false)}
         >
           <RefreshCw size={15} aria-hidden />
-          <DeskText>{t.system}</DeskText>
+          <DeskText>{t("system")}</DeskText>
         </button>
         <button type="button" aria-pressed={license} onClick={() => show(true)}>
           <KeyRound size={15} aria-hidden />
-          <DeskText>{t.license}</DeskText>
+          <DeskText>{t("license")}</DeskText>
         </button>
       </nav>
       {!license ? (
@@ -43,7 +43,7 @@ export function VersionSettings({
               <section className="panel">
                 <h2>
                   <KeyRound size={18} />
-                  <DeskText>{t.site}</DeskText>
+                  <DeskText>{t("site")}</DeskText>
                 </h2>
                 <ProUpgrade onTrack={() => show(false)} />
                 <FeatureList />

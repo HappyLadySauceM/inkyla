@@ -1,9 +1,8 @@
 import { locales, localeNames, type Locale } from "./locale";
-import messages from "./version.json";
 
 // The server verifies the entire manifest before exposing notes. Never fetch a separate translation.
 // 服务端验签完整清单后才会提供说明。这里不另行下载译文。
-export function releaseNotes(notes: string, locale: Locale) {
+export function releaseNotes(notes: string, locale: Locale, changes: string) {
   const suffix = notes.match(/\n\n\[完整变更 · [^\n]+$/)?.[0] ?? "";
   const [original, ...parts] = notes
     .slice(0, notes.length - suffix.length)
@@ -24,6 +23,6 @@ export function releaseNotes(notes: string, locale: Locale) {
       : original;
   return {
     fallback,
-    text: chosen.trim() + suffix.replace("完整变更", messages[locale].changes),
+    text: chosen.trim() + suffix.replace("完整变更", changes),
   };
 }

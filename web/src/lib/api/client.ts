@@ -112,11 +112,16 @@ export async function api<T>(
 }
 export function message(
   error: unknown,
-  text: (key: string, ...args: unknown[]) => string = (key, ...args) => {
-    let i = 0;
-    return key.replace(/\{\}/g, () => String(args[i++]));
+  ui?: {
+    (
+      key:
+        "request" | "versionConflictCheckReferencesVersionsAndAvailableQuota",
+      values: Record<string, string>,
+    ): string;
+    label: (value: string) => string;
   },
 ): string {
+  const text = ui?.label ?? ((value: string) => value);
   if (error instanceof APIError && error.message === "invalid article request")
     return text("请检查必填项、链接格式、媒体权限和内容长度。");
   if (
@@ -163,10 +168,19 @@ export function message(
   if (error instanceof APIError) {
     const detail =
       error.status === 409
-        ? text("版本冲突：{}。请核对版本、引用及可用额度。", error.message)
+        ? ui
+          ? ui("versionConflictCheckReferencesVersionsAndAvailableQuota", {
+              detail: text(error.message),
+            })
+          : `版本冲突：${error.message}。请核对版本、引用及可用额度。`
         : text(error.message);
     return (
-      detail + (error.requestID ? text("（请求 {}）", error.requestID) : "")
+      detail +
+      (error.requestID
+        ? ui
+          ? ui("request", { id: error.requestID })
+          : `（请求 ${error.requestID}）`
+        : "")
     );
   }
   if (error instanceof Error) {
