@@ -6128,7 +6128,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "SSE 每条 data 的 JSON 内容，依次为文本片段、最终来源或中断错误",
+                        "description": "SSE 每条 data 的 JSON 内容，工具状态、文本片段、最终来源或中断错误",
                         "schema": {
                             "$ref": "#/definitions/v1.ChatEvent"
                         }
@@ -8902,6 +8902,9 @@ const docTemplate = `{
                 },
                 "text": {
                     "type": "string"
+                },
+                "tool": {
+                    "$ref": "#/definitions/v1.ChatTool"
                 }
             }
         },
@@ -8943,6 +8946,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "Title": {
+                    "type": "string"
+                },
+                "URL": {
+                    "type": "string"
+                }
+            }
+        },
+        "v1.ChatTool": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "state": {
                     "type": "string"
                 }
             }

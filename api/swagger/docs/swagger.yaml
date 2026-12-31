@@ -602,6 +602,8 @@ definitions:
         type: array
       text:
         type: string
+      tool:
+        $ref: '#/definitions/v1.ChatTool'
     type: object
   v1.ChatMessage:
     properties:
@@ -628,6 +630,19 @@ definitions:
       Slug:
         type: string
       Title:
+        type: string
+      URL:
+        type: string
+    type: object
+  v1.ChatTool:
+    properties:
+      count:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+      state:
         type: string
     type: object
   v1.CommentRequest:
@@ -5878,7 +5893,7 @@ paths:
       - text/event-stream
       responses:
         "200":
-          description: SSE 每条 data 的 JSON 内容，依次为文本片段、最终来源或中断错误
+          description: SSE 每条 data 的 JSON 内容，工具状态、文本片段、最终来源或中断错误
           schema:
             $ref: '#/definitions/v1.ChatEvent'
         "503":

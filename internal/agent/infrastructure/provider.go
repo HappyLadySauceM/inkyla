@@ -53,8 +53,12 @@ func (p *Provider) Validate(endpoint string) error {
 
 type completion struct {
 	Choices []struct {
-		Message, Delta app.Message
-		FinishReason   string `json:"finish_reason"`
+		Message, Delta struct {
+			Content   string          `json:"content"`
+			Calls     json.RawMessage `json:"tool_calls"`
+			Reasoning string          `json:"reasoning_content"`
+		}
+		FinishReason string `json:"finish_reason"`
 	}
 	Usage app.TokenUsage
 	Error json.RawMessage
@@ -63,8 +67,11 @@ type completion struct {
 // Optional streaming transport is linked with the visitor answer module.
 // 流式传输适配器由访客问答模块静态装配。
 var streaming struct {
-	request func(map[string]any, func() (*http.Response, error)) (*http.Response, error)
-	decode  func(*io.LimitedReader, func(completion) error) error
+	prepare  func(context.Context, map[string]any)
+	consume  func(context.Context, completion) (bool, error)
+	rejected func(context.Context, *http.Response)
+	request  func(map[string]any, func() (*http.Response, error)) (*http.Response, error)
+	decode   func(*io.LimitedReader, func(completion) error) error
 }
 
 func requestFailure(err error) error {
@@ -122,6 +129,9 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	if effort != "" {
 		payload["reasoning_effort"] = effort
 	}
+	if stream && streaming.prepare != nil {
+		streaming.prepare(ctx, payload)
+	}
 	endpoint := strings.TrimRight(c.URL, "/")
 	if !strings.HasSuffix(endpoint, "/chat/completions") {
 		endpoint += "/chat/completions"
@@ -155,11 +165,15 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		if stream && streaming.rejected != nil {
+			streaming.rejected(ctx, resp)
+		}
 		return usage, app.ProviderHTTPError(resp.StatusCode)
 	}
 	body := &io.LimitedReader{R: resp.Body, N: 4 << 20}
 	isStream := stream && !strings.Contains(resp.Header.Get("Content-Type"), "application/json")
 	var size int
+	var hasCalls bool
 	read := func(v completion) error {
 		if len(v.Error) > 0 && string(v.Error) != "null" {
 			return app.ErrProviderJSONError
@@ -186,6 +200,13 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 			case "content_filter":
 				return app.ErrProviderResponse
 			}
+		}
+		if stream && streaming.consume != nil {
+			found, err := streaming.consume(ctx, v)
+			if err != nil {
+				return err
+			}
+			hasCalls = hasCalls || found
 		}
 		text := v.Choices[0].Delta.Content
 		if text == "" {
@@ -224,7 +245,7 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 			return usage, err
 		}
 	}
-	if size == 0 {
+	if size == 0 && !hasCalls {
 		return usage, app.ErrProviderEmpty
 	}
 	return usage, nil

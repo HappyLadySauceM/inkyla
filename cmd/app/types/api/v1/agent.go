@@ -88,7 +88,14 @@ type ChatRequest struct {
 	History  []ChatMessage `json:"History"`
 }
 
+type ChatTool struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	Count int    `json:"count"`
+}
 type ChatSource struct {
+	URL   string `json:"URL,omitempty"`
 	Title string `json:"Title"`
 	Slug  string `json:"Slug"`
 }
@@ -98,6 +105,7 @@ type ChatConfigResponse struct {
 }
 
 type ChatEvent struct {
+	Tool    *ChatTool     `json:"tool,omitempty"`
 	Text    *string       `json:"text,omitempty"`
 	Error   string        `json:"error,omitempty"`
 	Sources *[]ChatSource `json:"sources,omitempty"`

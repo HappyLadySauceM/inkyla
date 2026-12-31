@@ -304,7 +304,7 @@ func getBlogAiConfigContract() {}
 // @Accept json
 // @Param body body v1.ChatRequest true "请求参数"
 // @Produce text/event-stream
-// @Success 200 {object} v1.ChatEvent "SSE 每条 data 的 JSON 内容，依次为文本片段、最终来源或中断错误"
+// @Success 200 {object} v1.ChatEvent "SSE 每条 data 的 JSON 内容，工具状态、文本片段、最终来源或中断错误"
 // @Failure 503 {object} common.BaseResponse
 // @Router /api/v1/blog/ai/chat [post]
 func postBlogAiChatContract() {}
