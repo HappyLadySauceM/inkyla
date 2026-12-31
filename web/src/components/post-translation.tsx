@@ -66,6 +66,7 @@ export function PostTranslation({
         return;
       }
       if (
+        batch &&
         !window.confirm(
           t("review") +
             "\n" +

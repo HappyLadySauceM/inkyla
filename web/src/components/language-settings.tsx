@@ -2,7 +2,14 @@
 
 import { translation as messagesCatalog } from "@/lib/i18n/catalogs";
 import { useAdminLocale } from "@/lib/i18n/admin";
-import { Globe, Languages as LanguageIcon } from "lucide-react";
+import { useAdminText } from "@/lib/i18n/controls";
+import {
+  FileText,
+  Inbox,
+  Minus,
+  Globe,
+  Languages as LanguageIcon,
+} from "lucide-react";
 import { TranslationSheet, TranslationRow } from "./translation-sheet";
 import { useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -282,6 +289,7 @@ export function ContentTranslation(props: Filter) {
       )}
       {open && (
         <TranslationSheet
+          reader={!!props.article}
           title={title}
           description={
             props.article?.title ?? (!props.kind ? t("guide") : undefined)
@@ -339,6 +347,7 @@ function Translations({
     article || fixed ? items[0] : items.find((v) => v.kind + v.id === id);
   const targets = enabled.filter((c) => c !== source?.source_locale);
   const locale = selected && targets.includes(selected) ? selected : targets[0];
+  const [watch, refresh] = useState(0);
   const versions = useQueries({
     queries: article
       ? targets.map((code) => {
@@ -347,7 +356,8 @@ function Translations({
             queryKey: [path],
             queryFn: ({ signal }: { signal: AbortSignal }) =>
               api<Translation>(path, { signal }),
-            staleTime: 15000,
+            staleTime: 0,
+            refetchInterval: () => (watch > Date.now() ? 3000 : false),
           };
         })
       : [],
@@ -362,105 +372,197 @@ function Translations({
       {pages.error || labels.error ? (
         <p role="alert">{t("listError")}</p>
       ) : null}
-      <fieldset
-        className={
-          article ? "translation-locales" : "flex min-w-0 flex-wrap gap-3"
-        }
-        disabled={dirty}
-      >
-        {!article && !fixed && (
-          <label className="min-w-0">
-            {t("source")}{" "}
-            <select
-              className="max-w-full"
-              value={id}
-              onChange={(e) => setID(e.target.value)}
-            >
-              <option value="">{t("select")}</option>
-              {items.map((v) => (
-                <option key={v.kind + v.id} value={v.kind + v.id}>
-                  {t(v.kind)}
-                  {v.kind === "site"
-                    ? " · " + displayField(v.id, t)
-                    : ""} · {v.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {article &&
-          targets.map((c, i) => {
-            const { data: v, error } = versions[i];
-            const status = error
-              ? t("readError")
-              : !v
-                ? t("read")
-                : !v.revision
-                  ? t("waiting")
-                  : v.source_revision !== article.published_revision
-                    ? t("originalVersion", { n: v.source_revision })
-                    : v.published_revision
-                      ? t("live", { n: v.published_revision })
-                      : t("unpublished");
-            return (
-              <button
-                type="button"
-                aria-pressed={locale === c}
-                key={c}
-                onClick={() => setLocale(c)}
+      <div className={article ? "translation-toolbar" : undefined}>
+        <fieldset
+          className={
+            article ? "translation-tabs" : "flex min-w-0 flex-wrap gap-3"
+          }
+          disabled={dirty}
+        >
+          {!article && !fixed && (
+            <label className="min-w-0">
+              {t("source")}{" "}
+              <select
+                className="max-w-full"
+                value={id}
+                onChange={(e) => setID(e.target.value)}
               >
-                <span>{localeNames[c]}</span>
-                <span className="text-xs text-muted-foreground">{status}</span>
-              </button>
-            );
-          })}
-        {!article && source && (
-          <label>
-            {t("target")}{" "}
-            <select
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as Locale)}
-            >
-              {targets.map((c) => (
-                <option key={c} value={c}>
-                  {localeNames[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </fieldset>
-      {article ? (
-        <div className="flex flex-wrap gap-3">
-          <PostTranslation posts={[article]} detail disabled={dirty} />
-          {missing.length > 0 && missing.length < targets.length && (
+                <option value="">{t("select")}</option>
+                {items.map((v) => (
+                  <option key={v.kind + v.id} value={v.kind + v.id}>
+                    {t(v.kind)}
+                    {v.kind === "site"
+                      ? " · " + displayField(v.id, t)
+                      : ""} · {v.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {article &&
+            targets.map((c, i) => {
+              const { data: v, error } = versions[i];
+              const status = error
+                ? t("readError")
+                : !v
+                  ? t("read")
+                  : !v.revision
+                    ? t("waiting")
+                    : v.source_revision !== article.published_revision
+                      ? t("originalVersion", { n: v.source_revision })
+                      : v.published_revision
+                        ? t("live", { n: v.published_revision })
+                        : t("unpublished");
+              return (
+                <button
+                  type="button"
+                  aria-pressed={locale === c}
+                  key={c}
+                  onClick={() => setLocale(c)}
+                >
+                  <span>{localeNames[c]}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {status}
+                  </span>
+                </button>
+              );
+            })}
+          {!article && source && (
+            <label>
+              {t("target")}{" "}
+              <select
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as Locale)}
+              >
+                {targets.map((c) => (
+                  <option key={c} value={c}>
+                    {localeNames[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </fieldset>
+        {article ? (
+          <div className="flex flex-wrap gap-3">
             <PostTranslation
               posts={[article]}
               detail
-              disabled={dirty}
-              only={missing}
+              disabled={dirty || versions.some((v) => v.isPending || v.isError)}
+              done={() => refresh(Date.now() + 120000)}
+              only={
+                missing.length && missing.length < targets.length
+                  ? missing
+                  : undefined
+              }
             />
-          )}
-        </div>
+          </div>
+        ) : (
+          <TranslationControls
+            context
+            items={items}
+            selected={source}
+            locale={locale}
+            enabled={enabled}
+            dirty={dirty}
+          />
+        )}
+      </div>
+      {article && locale ? (
+        <ArticleReader
+          article={article}
+          locale={locale}
+          value={versions[targets.indexOf(locale)]?.data}
+          failed={!!versions[targets.indexOf(locale)]?.error}
+        />
       ) : (
-        <TranslationControls
-          context
-          items={items}
-          selected={source}
-          locale={locale}
-          enabled={enabled}
-          dirty={dirty}
-        />
-      )}
-      {source && locale && (
-        <TranslationEditor
-          key={source.kind + source.id + locale}
-          source={source}
-          locale={locale}
-          mark={mark}
-        />
+        source &&
+        locale && (
+          <TranslationEditor
+            key={source.kind + source.id + locale}
+            source={source}
+            locale={locale}
+            mark={mark}
+          />
+        )
       )}
     </section>
+  );
+}
+
+function ArticleReader({
+  article,
+  locale,
+  value: v,
+  failed,
+}: {
+  article: Article;
+  locale: Locale;
+  value?: Translation;
+  failed: boolean;
+}) {
+  const ui = useAdminText();
+  const t = messagesCatalog.useText(ui.locale);
+  const info = [
+    [t("source"), article.source_locale && localeNames[article.source_locale]],
+    [t("categories"), article.category],
+    [t("tags"), article.tags?.join(" · ")],
+    [t("summary"), v?.summary],
+    [t("seo_title"), v?.seo_title],
+    [t("seo_description"), v?.seo_description],
+  ];
+  return (
+    <div className="translation-spread">
+      <div className="translation-paper" aria-live="polite">
+        {failed ? (
+          <p role="alert">{t("readError")}</p>
+        ) : !v ? (
+          <LoadingRows label={t("read")} />
+        ) : !v.revision ? (
+          <div className="translation-blank">
+            <Inbox aria-hidden size={46} strokeWidth={1.25} />
+            <span>{t("waiting")}</span>
+          </div>
+        ) : (
+          <article lang={locale}>
+            <h2>{v.title}</h2>
+            <Markdown source={v.body} publicOnly />
+          </article>
+        )}
+      </div>
+      <aside>
+        <h3 className="flex items-center gap-2 font-semibold">
+          <FileText size={16} />
+          {ui("postProperties")}
+        </h3>
+        <dl>
+          {info.map(([key, value]) => (
+            <div key={key}>
+              <dt>{key}</dt>
+              <dd>
+                {value || (
+                  <Minus
+                    size={16}
+                    aria-label={ui("empty")}
+                    className="text-muted-foreground"
+                  />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {!!v?.published_revision && (
+          <SafeLink
+            href={localPath(
+              locale,
+              "/posts/" + encodeURIComponent(article.slug),
+            )}
+          >
+            {t("view")} ↗
+          </SafeLink>
+        )}
+      </aside>
+    </div>
   );
 }
 

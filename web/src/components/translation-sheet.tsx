@@ -8,6 +8,7 @@ import { type ReactNode } from "react";
 export function TranslationSheet({
   title,
   description,
+  reader,
   children,
   footer,
   close,
@@ -16,6 +17,7 @@ export function TranslationSheet({
 }: {
   title: string;
   description?: string;
+  reader?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   close: () => void;
@@ -32,7 +34,9 @@ export function TranslationSheet({
       }}
     >
       <SheetContent
-        className="translation-sheet"
+        className={
+          reader ? "translation-sheet translation-reader" : "translation-sheet"
+        }
         onSubmit={(e) => e.stopPropagation()}
       >
         <header className="border-b p-5 pr-14">

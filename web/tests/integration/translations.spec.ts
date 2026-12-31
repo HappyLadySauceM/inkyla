@@ -46,7 +46,11 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     "/admin/posts/" + a.id,
   );
   await row.getByRole("button", { name: "文章 · 翻译" }).click();
-  await expect(page.getByLabel("译文标题")).toBeVisible();
+  await expect(page.locator(".translation-blank svg")).toBeVisible();
+  await expect(page.getByRole("dialog").locator("textarea")).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "文章属性" }),
+  ).toBeVisible();
   await expect(page.getByText("对照原文")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -81,6 +85,13 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   );
   await page.getByRole("button", { name: "发布译文", exact: true }).click();
   await expect(page.getByText("第 1 版已发布")).toBeVisible();
+  await page.goto("/admin/posts");
+  await row.getByRole("button", { name: "文章 · 翻译" }).click();
+  await expect(page.locator(".translation-paper article")).toContainText(
+    "English text",
+  );
+  await expect(page.getByRole("dialog").locator("textarea")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await write("languages", { ...updated, primary: "en" });
   const legacy = await api.get("/posts/polyglot?from=rss", { maxRedirects: 0 });
   expect(legacy.status()).toBe(308);
