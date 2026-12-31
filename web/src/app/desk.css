@@ -3895,7 +3895,6 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
   width: min(100%,var(--sheet-max));
   gap: 0;
 }
-.adaptive-sheet.translation-wide { --sheet-max: 1040px; }
 .translation-sheet :is(select,textarea,input:not([type=checkbox],[type=radio])) {
   min-width: 0;
   max-width: 100%;

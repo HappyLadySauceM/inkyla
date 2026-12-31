@@ -13,7 +13,6 @@ export function TranslationSheet({
   close,
   dirty,
   busy,
-  wide = false,
 }: {
   title: string;
   description?: string;
@@ -22,7 +21,6 @@ export function TranslationSheet({
   close: () => void;
   dirty?: boolean;
   busy?: boolean;
-  wide?: boolean;
 }) {
   const t = messagesCatalog.useText(useAdminLocale());
   return (
@@ -34,7 +32,7 @@ export function TranslationSheet({
       }}
     >
       <SheetContent
-        className={"translation-sheet " + (wide ? "translation-wide" : "")}
+        className="translation-sheet"
         onSubmit={(e) => e.stopPropagation()}
       >
         <header className="border-b p-5 pr-14">
