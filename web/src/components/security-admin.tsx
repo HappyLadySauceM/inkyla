@@ -194,7 +194,10 @@ export function AccessSettings({
     });
   return (
     <div className="min-w-0">
-      <div className={mail ? "access-panels mail-panels" : "access-panels"}>
+      <fieldset
+        disabled={busy || !v.Ready}
+        className={mail ? "access-panels mail-panels" : "access-panels"}
+      >
         {!v.Ready && (
           <p className="rounded-lg bg-muted p-3 text-sm">
             {ui("credentialEncryptionUnavailableCheckKeyFilePermissionsAnd")}
@@ -425,11 +428,11 @@ export function AccessSettings({
             })}
           </>
         )}
-        {feedback}
         <Button disabled={busy || !draft || !v.Ready} onClick={save}>
           <DeskText>{ui("saveConfiguration")}</DeskText>
         </Button>
-      </div>
+      </fieldset>
+      {feedback}
     </div>
   );
 }
@@ -618,6 +621,7 @@ export function SecurityAdmin() {
                         required
                         min={1}
                         max={1440}
+                        disabled={busy}
                         defaultValue={p.Pair}
                       />
                     </label>
@@ -630,6 +634,7 @@ export function SecurityAdmin() {
                         required
                         min={7}
                         max={180}
+                        disabled={busy}
                         defaultValue={p.Days}
                       />
                     </label>

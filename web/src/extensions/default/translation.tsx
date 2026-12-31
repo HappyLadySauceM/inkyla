@@ -16,6 +16,7 @@ export type TranslationOptions = {
   locale?: Locale;
   enabled: Locale[];
   dirty: boolean;
+  mark?: (dirty: boolean) => void;
 };
 export type Visit = { kind: string; id: string; locale: Locale };
 export const TranslationControls: ComponentType<TranslationOptions> = ({

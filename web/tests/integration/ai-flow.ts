@@ -15,6 +15,12 @@ export async function agentFlow(p: Page) {
   await expect(service.locator(":scope > span")).toHaveCSS("height", "24px");
   await service.click();
   await expect(service).toBeChecked();
+  await p.getByRole("button", { name: "放弃修改" }).click();
+  await expect(service).not.toBeChecked();
+  await service.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(service).toBeEnabled();
+  await expect(service).toBeChecked();
   await p.getByRole("button", { name: "新建令牌" }).click();
   await p.getByLabel("令牌名称").fill("Codex");
   const mediaScope = p.getByLabel("媒体可见性与替换");
@@ -648,12 +654,91 @@ export async function agentFlow(p: Page) {
   await p.getByRole("button", { name: "清除筛选" }).click();
   await expect(calls).not.toContainText("站内问答");
   await tool("reset_page", { id: example.id, version: modifiedPage.version });
+  const baseline = await tool("site");
+  const advanced = {
+    ...baseline,
+    home_motion: { library: "character-assembly", duration: 720 },
+  };
+  if (process.env.INKYLA_E2E_PRO === "1") {
+    await tool("save_site", advanced);
+    const updatedSite = await tool("site");
+    expect(updatedSite.home_motion.duration).toBe(720);
+    await tool("save_site", {
+      ...baseline,
+      Version: updatedSite.Version,
+      home_motion: baseline.home_motion ?? { library: "" },
+    });
+  } else {
+    for (const [name, args] of [
+      ["save_site", advanced],
+      [
+        "create_page",
+        {
+          title: "独立布局",
+          slug: "restricted-page",
+          format: "html",
+          layout: "standalone",
+          source: "<p>test</p>",
+        },
+      ],
+      [
+        "create_page",
+        {
+          title: "首页引用",
+          slug: "home-hero",
+          format: "hero-link",
+          layout: "site",
+          source: draft.id,
+        },
+      ],
+    ] as const) {
+      const response = await p.request.post("/api/v1/mcp", {
+        headers,
+        data: {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: { name, arguments: args },
+        },
+      });
+      const result = (await response.json()).result;
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("Pro");
+    }
+    expect(await tool("site")).toEqual(baseline);
+  }
   await p.goto("/admin/mcp");
+  const stale = await p.context().newPage();
+  await stale.goto("/admin/mcp");
+  for (const tab of [p, stale])
+    await tab.locator(".agent-item button").first().click();
+  await stale.getByLabel("令牌名称").fill("older-window");
+  await p.locator(".mcp-scopes input").nth(2).uncheck();
+  const grantSave = async (tab: Page) => {
+    const response = tab.waitForResponse(
+      (r) =>
+        r.url().includes("/admin/mcp/tokens/") &&
+        r.request().method() === "PUT",
+    );
+    await tab.getByRole("button", { name: "保存授权" }).click();
+    return (await response).status();
+  };
+  expect(await grantSave(p)).toBe(200);
+  expect(await grantSave(stale)).toBe(409);
+  await expect(stale.getByLabel("令牌名称")).toHaveValue("older-window");
+  await stale.close();
+  const grants = (
+    await (await p.request.get("/api/v1/admin/mcp/tokens")).json()
+  ).data.tokens;
+  expect(grants[0].Name).toBe("Codex");
+  expect(grants[0].Scopes.split(",")).not.toContain("publish");
   await p.getByRole("button", { name: "撤销", exact: true }).click();
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p.getByText(/暂无令牌/)).toBeVisible();
   expect((await p.request.post("/api/v1/mcp", { headers })).status()).toBe(401);
   await service.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(service).toBeEnabled();
   await expect(service).not.toBeChecked();
   await p.getByRole("link", { name: "AI 设置" }).click();
   await p.getByRole("switch", { name: "开启文章摘要" }).click();
@@ -667,9 +752,12 @@ export async function agentFlow(p: Page) {
   for (const name of process.env.INKYLA_E2E_PRO === "1"
     ? ["chat", "summary"]
     : ["summary"]) {
-    p.once("dialog", (d) => d.accept());
     const remove = p.getByRole("button", { name: "删除模型 · " + name });
     await remove.click();
+    await p
+      .getByRole("dialog", { name: "请确认操作" })
+      .getByRole("button", { name: "确认", exact: true })
+      .click();
     await expect(remove).toHaveCount(0);
   }
 }

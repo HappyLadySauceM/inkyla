@@ -1,4 +1,5 @@
 "use client";
+import { ask } from "./desk-data";
 
 import { useContext, useState } from "react";
 import { Globe, LoaderCircle, LockKeyhole } from "lucide-react";
@@ -67,7 +68,7 @@ export function PostTranslation({
       }
       if (
         batch &&
-        !window.confirm(
+        !(await ask(
           t("review") +
             "\n" +
             [...new Set(targets.map((x) => localeNames[x.locale]))].join(
@@ -75,7 +76,7 @@ export function PostTranslation({
             ) +
             " × " +
             targets.length,
-        )
+        ))
       )
         return;
       tip(await translatePosts(targets, batch, ui.locale));

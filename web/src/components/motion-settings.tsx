@@ -17,7 +17,7 @@ import { previewKey, type MotionConfig } from "@/motion/settings";
 import { motionChoices, assemblyLabel } from "@site/motion-registry";
 import { Button } from "./ui/button";
 
-import { useDeskMotion, useDeskPreferences } from "./desk-motion";
+import { useDeskMotion, type useDeskPreferences } from "./desk-motion";
 import {
   Sheet,
   SheetContent,
@@ -27,11 +27,11 @@ import {
 } from "./ui/sheet";
 import { SettingSwitch } from "./ui/setting-switch";
 
-function DeskPreview() {
+function DeskPreview({ options }: { options: MotionConfig }) {
   const ui = useSettingsText();
 
   const [run, replay] = useState(0);
-  const motion = useDeskMotion();
+  const motion = useDeskMotion(options);
   return (
     <section className="motion-preview">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -78,10 +78,14 @@ function DeskPreview() {
   );
 }
 
-export function DeskMotionSetting() {
+export function DeskMotionSetting({
+  preferences,
+}: {
+  preferences: ReturnType<typeof useDeskPreferences>;
+}) {
   const ui = useSettingsText();
 
-  const { checked, options, setEnabled, setOptions } = useDeskPreferences();
+  const { checked, options, setEnabled, setOptions } = preferences;
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open && checked} onOpenChange={setOpen}>
@@ -113,7 +117,7 @@ export function DeskMotionSetting() {
             {ui("previewChangesImmediatelyPreferencesAreSavedInThis")}
           </SheetDescription>
         </header>
-        <DeskPreview />
+        <DeskPreview options={options} />
         <div className="sheet-scroll">
           <div className="fields">
             <MotionSettings scope="desk" value={options} change={setOptions} />

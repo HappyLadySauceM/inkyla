@@ -1,4 +1,5 @@
 "use client";
+import { ask } from "./desk-data";
 
 import { translation as messagesCatalog } from "@/lib/i18n/catalogs";
 import { useAdminLocale } from "@/lib/i18n/admin";
@@ -28,8 +29,8 @@ export function TranslationSheet({
   return (
     <Sheet
       open
-      onOpenChange={(open) => {
-        if (!open && !busy && (!dirty || window.confirm(t("discardChanges"))))
+      onOpenChange={async (open) => {
+        if (!open && !busy && (!dirty || (await ask(t("discardChanges")))))
           close();
       }}
     >

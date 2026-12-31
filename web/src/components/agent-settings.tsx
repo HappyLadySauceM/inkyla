@@ -1,5 +1,5 @@
 "use client";
-import { useSettingsText } from "@/lib/i18n/controls";
+import { useAdminText, useSettingsText } from "@/lib/i18n/controls";
 
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
@@ -165,6 +165,14 @@ function Models({ config, mark }: Mark & { config: Config }) {
           id="models"
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              locked ||
+              !draft ||
+              v.Version !== config.Version ||
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute("form") !==
+                "models"
+            )
+              return;
             void run(async () => {
               await api("/admin/ai/settings", { method: "PUT", body: input() });
               set(undefined);
@@ -273,13 +281,19 @@ function Models({ config, mark }: Mark & { config: Config }) {
 const noExpiry = 253402300799;
 const defaultExpiry = () => Math.floor(Date.now() / 1000) + 30 * 86400;
 type Grant = {
+  Version: number;
   Name: string;
   ID: string;
   Scopes: string;
   Expires: number;
   LastUsed: number;
 };
-type Info = { enabled: boolean; tokens: Grant[]; scopes: string[] };
+type Info = {
+  version: number;
+  enabled: boolean;
+  tokens: Grant[];
+  scopes: string[];
+};
 const labels: Record<string, string> = {
   read: "读取数据",
   write: "草稿与分类标签",
@@ -304,6 +318,11 @@ const when = (n: number, ui: ReturnType<typeof useSettingsText>) =>
 function Access({ mark }: Mark) {
   const ui = useSettingsText();
 
+  const admin = useAdminText();
+  const [service, setService] = useState<{
+    enabled: boolean;
+    version: number;
+  }>();
   const info = useData<Info>("/admin/mcp/tokens");
   const { run, busy } = useAction();
   const [form, edit] = useState<Grant>(),
@@ -317,6 +336,15 @@ function Access({ mark }: Mark) {
         {info.error ? message(info.error, ui) : ui("loading2")}
       </p>
     );
+  const enabled = service?.enabled ?? data.enabled;
+  function stage(next?: boolean) {
+    setService(
+      next === undefined
+        ? undefined
+        : { enabled: next, version: service?.version ?? info.data!.version },
+    );
+    mark(!!form || next !== undefined);
+  }
   const { url, config } = mcpConnection(window.location.origin);
   function copy(text: string) {
     void navigator.clipboard
@@ -327,7 +355,7 @@ function Access({ mark }: Mark) {
   function change(g?: Grant) {
     if (!g) previousExpiry.current = undefined;
     edit(g);
-    mark(!!g);
+    mark(!!g || service !== undefined);
     show("");
   }
   function save(g: Grant, rotate = false) {
@@ -341,6 +369,7 @@ function Access({ mark }: Mark) {
             Scopes: g.Scopes.split(",").filter(Boolean),
             Expires: g.Expires,
             Rotate: rotate,
+            Version: g.Version,
           },
         },
       );
@@ -357,17 +386,40 @@ function Access({ mark }: Mark) {
             <DeskText>{ui("remoteMcpServer")}</DeskText>
             <label className="ml-auto">
               <SettingSwitch
-                checked={data.enabled}
+                checked={enabled}
                 aria-label={ui("remoteMcpServer")}
-                onCheckedChange={(Enabled) => {
-                  void run(() =>
-                    api("/admin/mcp", { method: "PUT", body: { Enabled } }),
-                  );
-                }}
+                onCheckedChange={(next) =>
+                  stage(next === data.enabled ? undefined : next)
+                }
               />
-              <DeskText>{data.enabled ? ui("enabled") : ui("closed")}</DeskText>
+              <DeskText>{enabled ? ui("enabled") : ui("closed")}</DeskText>
             </label>
           </h2>
+          {service !== undefined && (
+            <div className="agent-row justify-end">
+              <button type="button" onClick={() => stage()}>
+                {admin("discardChanges")}
+              </button>
+              <button
+                className="solid"
+                type="button"
+                onClick={() =>
+                  void run(async () => {
+                    await api("/admin/mcp", {
+                      method: "PUT",
+                      body: {
+                        Enabled: service.enabled,
+                        Version: service.version,
+                      },
+                    });
+                    stage();
+                  })
+                }
+              >
+                {admin("saveSettings")}
+              </button>
+            </div>
+          )}
           <div className="agent-row">
             <code title={url}>{url}</code>
             <button
@@ -525,6 +577,7 @@ function Access({ mark }: Mark) {
                     ID: "",
                     Scopes: "read",
                     Expires: defaultExpiry(),
+                    Version: 0,
                     LastUsed: 0,
                   })
                 }
@@ -582,9 +635,15 @@ function Access({ mark }: Mark) {
                     onClick={async () => {
                       if (await ask(ui("revokeThisAccessToken")))
                         void run(() =>
-                          api("/admin/mcp/tokens/" + g.ID, {
-                            method: "DELETE",
-                          }),
+                          api(
+                            "/admin/mcp/tokens/" +
+                              g.ID +
+                              "?version=" +
+                              g.Version,
+                            {
+                              method: "DELETE",
+                            },
+                          ),
                         );
                     }}
                   >

@@ -1,4 +1,5 @@
 "use client";
+import { ask } from "./desk-data";
 import { DeskText } from "./desk-heading";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -192,10 +193,8 @@ export function ModelLibrary({
                     config.ChatModel === m.ID
                   }
                   aria-label={ui("deleteModel") + " · " + m.Name}
-                  onClick={() => {
-                    if (
-                      window.confirm(ui("deleteModel") + " · " + m.Name + "?")
-                    )
+                  onClick={async () => {
+                    if (await ask(ui("deleteModel") + " · " + m.Name + "?"))
                       void persist(m, "", true);
                   }}
                 >
@@ -267,6 +266,7 @@ function ModelEditor({
     >
       <form
         id="model-editor"
+        inert={busy}
         className="grid gap-4 text-sm [&_label]:grid [&_label]:gap-2"
         onSubmit={(e) => {
           e.preventDefault();

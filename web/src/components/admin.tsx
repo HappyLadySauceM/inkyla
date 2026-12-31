@@ -111,7 +111,7 @@ function menu(
 }
 import { CallDetails } from "./call-details";
 import { DeskHeading, DeskTitle, DeskText } from "./desk-heading";
-import { useDeskMotion } from "./desk-motion";
+import { useDeskMotion, useDeskPreferences } from "./desk-motion";
 import { Overview } from "./overview";
 import { Articles, Terms, Comments } from "./management";
 import { useQueryClient } from "@tanstack/react-query";
@@ -668,10 +668,13 @@ function Settings({
       : 0,
   );
   const [draft, update] = useState<{ base: Site; value: Site } | null>(null);
+  const preferences = useDeskPreferences();
+  const changed = !!draft || preferences.dirty;
   const [accessDirty, setAccessDirty] = useState(false);
   const layoutArea = useRef<HTMLDivElement>(null);
   const v = draft?.value ?? site;
   const { busy, run } = useAction();
+  useEffect(() => mark(changed || accessDirty), [changed, accessDirty, mark]);
   function change(values: Partial<Site>) {
     const base = draft?.base ?? site;
     const value = { ...v, ...values };
@@ -679,7 +682,7 @@ function Settings({
       (key) => value[key] !== base[key],
     );
     update(dirty ? { base, value } : null);
-    mark(dirty);
+    mark(dirty || preferences.dirty);
   }
   const groups = [
     [
@@ -755,7 +758,7 @@ function Settings({
                       .forEach((panel) => panel.scrollTo(0, 0));
                   }
                   setAccessDirty(false);
-                  mark(!!draft);
+                  mark(changed);
                   set(i);
                 }}
               >
@@ -769,7 +772,7 @@ function Settings({
         <LanguageSettings
           mark={(v) => {
             setAccessDirty(v);
-            mark(!!draft || v);
+            mark(changed || v);
           }}
         />
       )}
@@ -779,7 +782,7 @@ function Settings({
           mail={tab === 9}
           mark={(v) => {
             setAccessDirty(v);
-            mark(!!draft || v);
+            mark(changed || v);
           }}
         />
       )}
@@ -840,6 +843,14 @@ function Settings({
           }}
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              !changed ||
+              busy ||
+              v.version !== site.version ||
+              (e.nativeEvent as SubmitEvent).submitter?.id !==
+                "save-site-settings"
+            )
+              return;
             run(async () => {
               if (layout && (v.home_animations ?? true)) {
                 try {
@@ -849,8 +860,14 @@ function Settings({
                   throw error;
                 }
               }
-              await api("/admin/site", { method: "PUT", body: sitePayload(v) });
-              update(null);
+              if (draft) {
+                await api("/admin/site", {
+                  method: "PUT",
+                  body: sitePayload(v),
+                });
+                update(null);
+              }
+              preferences.commit();
               mark(false);
             });
           }}
@@ -989,7 +1006,7 @@ function Settings({
                           <option value="dark">{ui("dark")}</option>
                         </select>
                       </label>
-                      <DeskMotionSetting />
+                      <DeskMotionSetting preferences={preferences} />
                       <ImageField
                         set={(logo_asset_id) => change({ logo_asset_id })}
                         name="logo_asset_id"
@@ -1133,10 +1150,11 @@ function Settings({
         ) : (
           <Button
             variant="outline"
-            disabled={busy || !draft}
+            disabled={busy || !changed}
             onClick={async () => {
               if (await ask(ui("discardUnsavedSiteSettings"))) {
                 update(null);
+                preferences.reset();
                 mark(false);
               }
             }}
@@ -1147,7 +1165,9 @@ function Settings({
         <button
           className="solid"
           form="site-settings"
-          disabled={busy || v.version !== site.version}
+          id="save-site-settings"
+          type="submit"
+          disabled={busy || !changed || v.version !== site.version}
         >
           <DeskText>{busy ? ui("saving") : ui("saveSettings")}</DeskText>
         </button>

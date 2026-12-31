@@ -619,7 +619,7 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
   await color.fill("#bb6622");
   await p.getByRole("button", { name: "重置为默认色" }).click();
   await expect(color).toHaveValue("#425aef");
-  await p.getByText("保存设置").click();
+  await p.getByRole("button", { name: "保存设置", exact: true }).click();
   await expect(p.getByText("已保存")).toBeVisible();
   await p.goto("/");
   await expect(p.locator(".wordmark")).toHaveText("编辑部");
@@ -655,7 +655,7 @@ test("分类、标签、设置与响应式导航", async ({ page: p }) => {
     const other = await p.context().newPage();
     await other.goto("/admin/settings");
     await other.getByLabel("站点名称").fill("另一个窗口的标题");
-    await other.getByText("保存设置").click();
+    await other.getByRole("button", { name: "保存设置", exact: true }).click();
     await expect(other.getByText("已保存")).toBeVisible();
     await other.close();
     await p.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
@@ -1260,7 +1260,7 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await expect(p.getByText("备案与页脚")).toHaveCount(0);
   await p.getByText("站主资料", { exact: true }).click();
   await p.getByLabel("昵称", { exact: true }).fill("林间");
-  await p.getByText("保存设置").click();
+  await p.getByRole("button", { name: "保存设置", exact: true }).click();
   await expect(p.getByText("已保存")).toBeVisible();
   await p.keyboard.press("Escape");
   await p.goto("/admin/pages");
@@ -1335,7 +1335,7 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await p.locator(".social-editor select").last().selectOption("email");
   await p.getByLabel("邮箱地址").fill("hello@example.org");
   await p.locator(".social-editor").getByLabel("上移").last().click();
-  await p.getByText("保存设置").click();
+  await p.getByRole("button", { name: "保存设置", exact: true }).click();
   await expect(p.locator(".desk-tips").getByText("已保存")).toBeVisible();
   await p.goto("/");
   await expect(p.locator(".slogan h1")).toHaveText("春日手记");
@@ -2556,6 +2556,10 @@ test("四款内置动效可独立切换，未授权时不能取用 SDK", async (
       id,
     );
   }
+  await desk.selectOption(available.find((id) => id !== defaultMotion)!);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "保存设置" }).click();
+  await expect(page.getByRole("button", { name: "放弃修改" })).toBeDisabled();
   const manage = async () => {
     await page.goto("/admin/pages");
     await page.getByRole("button", { name: "首页动效", exact: true }).click();
@@ -2806,7 +2810,8 @@ test("后台独立选择动效和参数，预览与导入不修改首页配置",
   await expect(reset).toBeDisabled();
   await speed.selectOption("400");
   await stagger.selectOption("0");
-  await expect(desk).toHaveAttribute("data-desk-library", "minimal");
+  await expect(preview).toHaveAttribute("data-desk-library", "minimal");
+  await expect(desk).toHaveAttribute("data-desk-library", "character-assembly");
   await replay.click();
   await expect
     .poll(() =>
@@ -2828,7 +2833,9 @@ test("后台独立选择动效和参数，预览与导入不修改首页配置",
   await expect(
     page.getByRole("button", { name: "动效设置", exact: true }),
   ).toBeFocused();
-  await expect(page.getByRole("button", { name: "放弃修改" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "放弃修改" })).toBeEnabled();
+  await page.getByRole("button", { name: "保存设置" }).click();
+  await expect(desk).toHaveAttribute("data-desk-library", "minimal");
   await page.goto("/");
   await expect(page.locator(".home-stage")).toHaveAttribute(
     "data-motion",
@@ -2858,6 +2865,8 @@ test("后台独立选择动效和参数，预览与导入不修改首页配置",
   await page.keyboard.press("Escape");
   const toggle = page.getByRole("switch", { name: "后台入场动效" });
   await toggle.click();
+  await expect(desk).toHaveAttribute("data-desk-motion", "on");
+  await page.getByRole("button", { name: "保存设置" }).click();
   await expect(desk).toHaveAttribute("data-desk-motion", "off");
   await page.goto("/admin/pages");
   await page.getByRole("button", { name: "首页动效", exact: true }).click();
@@ -3030,7 +3039,16 @@ test("后台统计按位置逐项入场，滚回不重播，外观开关跨页�
   await expect(motion).toBeChecked();
   await motion.click();
   await expect(motion).not.toBeChecked();
-  await expect(p.getByRole("button", { name: "放弃修改" })).toBeDisabled();
+  await expect(p.locator(".desk")).toHaveAttribute("data-desk-motion", "on");
+  await p.getByRole("button", { name: "放弃修改" }).click();
+  await p
+    .getByRole("dialog", { name: "请确认操作" })
+    .getByRole("button", { name: "确认", exact: true })
+    .click();
+  await expect(motion).toBeChecked();
+  await motion.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(p.locator(".desk")).toHaveAttribute("data-desk-motion", "off");
   await p.locator(".sidebar").getByRole("link", { name: "控制台" }).click();
   await expect(stats).toHaveCount(4);
   await expect(p.locator(".desk")).toHaveAttribute("data-desk-motion", "off");
@@ -3040,6 +3058,8 @@ test("后台统计按位置逐项入场，滚回不重播，外观开关跨页�
   await appearance.click();
   await expect(motion).not.toBeChecked();
   await motion.click();
+  await p.getByRole("button", { name: "保存设置" }).click();
+  await expect(p.locator(".desk")).toHaveAttribute("data-desk-motion", "on");
   await p.goto("/admin");
   await expect(played).toHaveCount(4);
   await expect(canvases).toHaveCount(0);

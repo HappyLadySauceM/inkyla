@@ -83,6 +83,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
   const { busy, run } = useAction(false);
   const saved = useData<Languages>(settingsPath);
   const [draft, setDraft] = useState<Languages>();
+  const [policyDirty, setPolicyDirty] = useState(false);
   const [editing, setEditing] = useState(false);
   const settings = draft ?? saved.data;
   if (saved.error) return <p role="alert">{t("error")}</p>;
@@ -119,7 +120,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
             description={t("intro")}
             close={() => {
               setDraft(undefined);
-              mark(false);
+              mark(policyDirty);
               setEditing(false);
             }}
             dirty={!!draft}
@@ -128,7 +129,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
               <div className="flex gap-3">
                 <Button
                   type="button"
-                  disabled={!draft}
+                  disabled={!draft || busy}
                   onClick={() =>
                     run(async () => {
                       const updated = await api<Languages>(settingsPath, {
@@ -137,7 +138,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                       });
                       client.setQueryData([settingsPath], updated);
                       setDraft(undefined);
-                      mark(false);
+                      mark(policyDirty);
                       setEditing(false);
                     })
                   }
@@ -150,7 +151,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
                     variant="outline"
                     onClick={() => {
                       setDraft(undefined);
-                      mark(false);
+                      mark(policyDirty);
                       setEditing(false);
                     }}
                   >
@@ -217,8 +218,15 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
           </TranslationSheet>
         )}
       </section>
-      {enabled.length > 1 ? (
-        <PolicyPanel enabled={enabled} primary={primary} />
+      {saved.data && (saved.data.enabled.length > 1 || policyDirty) ? (
+        <PolicyPanel
+          mark={(dirty) => {
+            setPolicyDirty(dirty);
+            mark(dirty || !!draft);
+          }}
+          enabled={saved.data.enabled}
+          primary={saved.data.primary}
+        />
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{t("noLanguages")}</p>
@@ -230,15 +238,17 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
 }
 
 function PolicyPanel({
+  mark,
   enabled,
   primary,
-}: Pick<Languages, "enabled" | "primary">) {
+}: Pick<Languages, "enabled" | "primary"> & { mark: Mark }) {
   const pages = useData<PageData[]>("/blog/pages");
   const labels = useData<Label[]>("/admin/translation-labels");
   return (
     <TranslationControls
       enabled={enabled}
       primary={primary}
+      mark={mark}
       dirty={false}
       items={[
         ...(pages.data ?? []).map((v) => ({ ...v, kind: "page" as const })),
