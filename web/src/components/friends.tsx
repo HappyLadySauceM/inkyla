@@ -13,7 +13,8 @@ import { Modal } from "./ui/modal";
 import { Button } from "./ui/button";
 import { file } from "@/lib/media/url";
 import { SafeLink } from "./providers";
-import { useListPage, ask, useAction, useData, LoadingRows } from "./desk-data";
+import { useData } from "@/lib/api/desk";
+import { useListPage, ask, useAction, LoadingRows } from "./desk-data";
 
 function FriendFields({
   item,

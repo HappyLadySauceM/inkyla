@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { SafeLink as Link } from "./providers";
 import type { Article, Comment } from "@/lib/api/types";
-import { useData, useStats, useTerms, LoadingRows } from "./desk-data";
+import { useData, useStats, useTerms } from "@/lib/api/desk";
+import { LoadingRows } from "./desk-data";
 import { message } from "@/lib/api/client";
 export function NewPost() {
   const ui = useMonitorText();

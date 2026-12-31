@@ -10,16 +10,8 @@ import { SafeLink as Link } from "@/components/providers";
 import { api, message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
 import { NewPost, StateBadge } from "@/components/overview";
-import {
-  ask,
-  Pager,
-  BatchBar,
-  LoadingRows,
-  articleListPath,
-  useData,
-  useAction,
-  useTerms,
-} from "@/components/desk-data";
+import { articleListPath, useData, useTerms } from "@/lib/api/desk";
+import { ask, Pager, BatchBar, LoadingRows, useAction } from "@/components/desk-data";
 import dynamic from "next/dynamic";
 import { PostTranslation } from "@/components/post-translation";
 import { List, CloudUpload, CloudDownload, Trash2 } from "lucide-react";

@@ -8,7 +8,7 @@ import { DeskText } from "@/components/desk-heading";
 import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
 import { useRef, useState, useEffect } from "react";
 import { api, APIError, message } from "@/lib/api/client";
-import { useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
 import { ShieldCheck } from "lucide-react";
 import { tip } from "./ui/tips";
 import {

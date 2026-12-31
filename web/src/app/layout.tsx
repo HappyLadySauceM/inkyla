@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
 import { Providers } from "@/components/providers";
 import "./globals.css";
-import "./journal.css";
-import "./desk.css";
-import "./notebook.css";
+import "@/styles/blog/journal.css";
+import "@/styles/blog/reading.css";
+import "@/styles/blog/home.css";
+import "@/styles/admin/shell.css";
+import "@/styles/admin/overview.css";
+import "@/styles/admin/settings.css";
+import "@/styles/admin/panels.css";
+import "@/styles/admin/controls.css";
+import "@/styles/editor/notebook.css";
+import "@/styles/forms.css";
+import "@/styles/editor/source.css";
 
 export const metadata: Metadata = {
   title: {

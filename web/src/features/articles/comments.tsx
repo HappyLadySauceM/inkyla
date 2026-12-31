@@ -7,14 +7,8 @@ import { api, message } from "@/lib/api/client";
 import { CommentAvatar, Website } from "@/components/profile-hover";
 import type { Comment } from "@/lib/api/types";
 import { ReferenceCard } from "@/components/reference-card";
-import {
-  ask,
-  Pager,
-  BatchBar,
-  LoadingRows,
-  useData,
-  useAction,
-} from "@/components/desk-data";
+import { useData } from "@/lib/api/desk";
+import { ask, Pager, BatchBar, LoadingRows, useAction } from "@/components/desk-data";
 
 import { ConfigSheet } from "./config-sheet";
 export function Comments() {

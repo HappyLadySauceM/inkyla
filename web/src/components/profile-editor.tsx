@@ -7,7 +7,7 @@ import { SafeLink as Link } from "./providers";
 import { ArrowDown, ArrowUp, Trash2, Plus } from "lucide-react";
 import { api, message } from "@/lib/api/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
 import {
   Avatar,
   ProfileCard,

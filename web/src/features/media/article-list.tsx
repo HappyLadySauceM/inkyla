@@ -1,14 +1,15 @@
 "use client";
 import { useMediaText } from "@/lib/i18n/controls";
 
-import { useData, LoadingRows } from "@/components/desk-data";
+import { useData } from "@/lib/api/desk";
+import { LoadingRows } from "@/components/desk-data";
 import { useState } from "react";
 import { message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, FileText } from "lucide-react";
 export type MediaArticle = Pick<Article, "id" | "title" | "slug"> & {
-  media_count: number;
+  media_count: NonNullable<Article["media_count"]>;
 };
 
 export function ArticleList({ open }: { open: (post: MediaArticle) => void }) {

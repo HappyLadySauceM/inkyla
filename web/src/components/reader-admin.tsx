@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { api, message } from "@/lib/api/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useData, readerListPath, LoadingRows } from "./desk-data";
+import { useData, readerListPath } from "@/lib/api/desk";
+import { LoadingRows } from "./desk-data";
 import { Modal } from "./ui/modal";
 import { Button } from "./ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";

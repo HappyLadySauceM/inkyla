@@ -8,7 +8,8 @@ import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { SettingSwitch } from "@/components/ui/setting-switch";
 import { ArticleSearch } from "@/components/discovery-settings";
-import { ask, useTerms } from "@/components/desk-data";
+import { useTerms } from "@/lib/api/desk";
+import { ask } from "@/components/desk-data";
 import {
   Sheet,
   SheetTrigger,

@@ -1,0 +1,378 @@
+.desk-welcome.desk-heading {
+  min-height: 84px;
+  padding: 14px 22px;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.desk-heading h1 {
+  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+}
+.desk-heading h1 svg {
+  color: var(--primary);
+}
+.desk-heading small {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.desk-heading .landscape {
+  width: min(46%, 490px);
+}
+.desk-heading .solid {
+  font-size: 14px;
+  color: var(--primary-foreground);
+}
+.config-page {
+  max-width: 1320px;
+  margin: auto;
+  container-type: inline-size;
+}
+.config-page > * + * {
+  margin-top: 16px;
+}
+.config-page > nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  background: var(--card);
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  gap: 4px;
+}
+.config-page > nav :is(button, a) {
+  padding-inline: 6px;
+  min-width: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.config-page > nav :is(button, a):hover {
+  background: var(--muted);
+}
+.config-page > nav :is([aria-pressed="true"], [aria-current="page"]) {
+  background: var(--accent);
+  color: var(--primary);
+  font-weight: 600;
+}
+.security-page .restriction-form :is(input, select) {
+  min-height: 40px;
+}
+.security-page .restriction-actions {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.security-page .restriction-actions button {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-radius: 9px;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .security-page .restriction-actions button { width: 100%; }
+}
+.security-page > nav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.config-page :is(section, form).panel,
+.access-panels section,
+.security-page > section {
+  box-shadow: 0 3px 12px #20384905;
+}
+.config-page .agent-fields,
+.access-panels,
+.protection-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.config-page .agent-fields .panel {
+  margin: 0;
+}
+.config-page .agent-fields > :empty {
+  display: none;
+}
+.config-page .agent-item {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.config-page .site-preview,
+.access-panels section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.access-panels > :not(section) {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.access-panels > button {
+  justify-self: end;
+}
+.access-panels input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.access-panels section > label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  background: var(--muted);
+  border-radius: 9px;
+  font-size: 14px;
+}
+.security-totals > div {
+  color: var(--primary);
+  background: var(--accent);
+}
+.security-totals > div:nth-child(2) {
+  color: var(--destructive);
+  background: color-mix(in srgb, currentColor 7%, var(--card));
+}
+.security-totals > div:last-child {
+  color: var(--amber);
+  background: color-mix(in srgb, currentColor 8%, var(--card));
+}
+.protection-grid > div {
+  padding-block: 0;
+}
+@container (min-width:860px) {
+  .config-page .settings-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .site-settings .site-columns:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: center;
+  }
+  .site-columns > :is(small, a, div) {
+    grid-column: 1/-1;
+  }
+  .site-columns > label:has([role="switch"]) {
+    background: var(--muted);
+    padding: 12px;
+    border-radius: 10px;
+  }
+  .config-page .site-preview {
+    position: sticky;
+    top: 80px;
+  }
+  .access-panels,
+  #models .agent-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mail-panels {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  }
+  #models .agent-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+  .config-page .mcp-fields {
+    grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr);
+  }
+  .config-page .mcp-fields > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+  .protection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+.monitor-actions,
+.time-window,
+.time-window label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.monitor-actions button {
+  color: var(--primary);
+}
+.monitor-actions button:hover {
+  background: var(--accent);
+}
+.time-window label {
+  color: var(--muted-foreground);
+}
+.time-window input {
+  color: var(--foreground);
+  max-width: 100%;
+}
+.call-details .call-volume {
+  margin-bottom: 12px;
+}
+.volume-columns {
+  display: flex;
+  gap: 2px;
+  height: 72px;
+  margin: 10px 0 5px;
+  border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 23px,
+    var(--border) 23px 24px
+  );
+}
+.volume-columns > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.volume-columns > div:hover {
+  background: var(--accent);
+}
+.call-volume i {
+  background: var(--primary);
+}
+.call-volume .monitor-legend span:last-child i,
+.volume-columns i:last-child {
+  background: var(--destructive);
+}
+.volume-columns i[data-active] {
+  min-height: 2px;
+}
+@container (max-width:980px) {
+  .monitor-filters {
+    margin: 12px 0;
+  }
+  .monitor-actions {
+    width: 100%;
+  }
+  .monitor-actions > button {
+    margin-left: auto;
+  }
+  .monitor-actions:has(.time-window) .time-window {
+    order: 1;
+    width: 100%;
+  }
+  .monitor-actions:has(.time-window) .time-window button {
+    flex-grow: 1;
+  }
+  .monitor-actions:has(.time-window) label {
+    flex-grow: 1;
+  }
+  .time-window input {
+    flex-grow: 1;
+    min-width: 0;
+  }
+}
+@container (max-width:540px) {
+  .desk-welcome.desk-heading {
+    padding: 14px;
+  }
+  .desk-heading .landscape {
+    opacity: 0.25;
+  }
+  .monitor-summary {
+    gap: 6px;
+  }
+  .monitor-summary .panel {
+    padding: 9px;
+  }
+  .monitor-summary > div > svg {
+    display: none;
+  }
+  .call-volume .monitor-ticks {
+    font-size: 10px;
+  }
+  .config-page > nav :is(button, a) {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+
+.journal.sidebar-preview {
+  max-width: 100%;
+  min-height: 0;
+  margin: auto;
+  padding: 0;
+}
+.sidebar-preview .rail { display: flex; }
+.sidebar-preview > div:empty::before { content: attr(data-empty); }
+.preferences.site-settings > .settings-layout {
+  container-type: size;
+  scrollbar-gutter: stable;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.preferences .settings-layout > .fields {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.preferences .settings-layout > .site-preview {
+  position: sticky;
+  top: 0;
+  max-height: 100cqh;
+  overflow: auto;
+  margin: 0;
+  z-index: 1;
+}
+.preferences .sidebar-panel {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.preferences .sidebar-panel .sidebar-preview {
+  overflow-y: auto;
+  max-height: 100%;
+}
+.preferences .site-preview .menu-group {
+  display: contents;
+}
+.preferences .site-preview .menu-pop {
+  order: 1;
+  flex-basis: 100%;
+  position: static;
+  translate: none;
+  width: 100%;
+  max-width: none;
+  box-shadow: none;
+}
+@media (max-width: 760px) {
+  .preferences.site-settings > .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .preferences.site-settings > .settings-layout:not(:has(.motion-guide)) {
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+  .preferences .settings-layout:not(:has(.motion-guide)) > .fields {
+    align-self: stretch;
+    min-height: 0;
+    align-content: start;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .preferences .settings-layout > .site-preview {
+    order: -1;
+    max-height: 32cqh;
+    gap: 8px;
+    padding: 12px;
+  }
+  .preferences .settings-layout > .sidebar-panel {
+    height: 32cqh;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .preferences .sidebar-panel .sidebar-preview { grid-column: 1 / -1; }
+  .preferences .settings-layout > .motion-guide {
+    position: static;
+    order: 1;
+    max-height: none;
+  }
+}

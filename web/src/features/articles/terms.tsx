@@ -10,15 +10,8 @@ import type { Article, Term } from "@/lib/api/types";
 import { ReferenceCard } from "@/components/reference-card";
 import { Badge } from "@/components/ui/badge";
 import { StateBadge } from "@/components/overview";
-import {
-  ask,
-  LoadingRows,
-  useData,
-  useAction,
-  useTerms,
-  useStats,
-  useListPage,
-} from "@/components/desk-data";
+import { useData, useTerms, useStats } from "@/lib/api/desk";
+import { ask, LoadingRows, useAction, useListPage } from "@/components/desk-data";
 import { colorFor } from "@/lib/headings";
 import { Hash, Folder, ArrowUpRight } from "lucide-react";
 

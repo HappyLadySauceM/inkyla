@@ -34,15 +34,8 @@ import type { Site, Friend } from "@/lib/api/types";
 import { api, message } from "@/lib/api/client";
 import type { ManagedPage, PageInput, PageSummary } from "@/lib/api/types";
 import { SafeLink as Link, useGuard } from "./providers";
-import {
-  prefetchSection,
-  loadPageForEdit,
-  useData,
-  useAction,
-  ask,
-  LoadingRows,
-  useListPage,
-} from "./desk-data";
+import { prefetchSection, loadPageForEdit, useData } from "@/lib/api/desk";
+import { useAction, ask, LoadingRows, useListPage } from "./desk-data";
 import { Button } from "./ui/button";
 import { PageContent } from "./page-content";
 import dynamic from "next/dynamic";

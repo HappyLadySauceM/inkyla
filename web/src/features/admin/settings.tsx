@@ -45,7 +45,8 @@ import { LanguageSettings } from "@/components/language-settings";
 import { DeskText } from "@/components/desk-heading";
 import { useDeskPreferences } from "@/components/desk-motion";
 
-import { ask, useAction, useData } from "@/components/desk-data";
+import { useData } from "@/lib/api/desk";
+import { ask, useAction } from "@/components/desk-data";
 import { RotateCcw, X } from "lucide-react";
 import { MediaImage } from "@/components/media-image";
 import { file } from "@/lib/media/url";

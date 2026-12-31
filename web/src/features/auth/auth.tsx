@@ -4,7 +4,7 @@ import { useAuthLanguage, authError } from "./auth-language";
 import type { AuthKey } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/locale";
 import { LoginWays, type Options } from "@/components/access";
-import { useData } from "@/components/desk-data";
+import { useData } from "@/lib/api/desk";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   afterLogin,

@@ -31,7 +31,8 @@ import type { Article } from "@/lib/api/types";
 import { SafeLink as Link, useGuard } from "@/components/providers";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageAdmin } from "@/components/page-admin";
-import { admin } from "@site/admin";
+import type { AdminExtensionV1 } from "@/extensions/contracts";
+import { admin as extension } from "@site/admin";
 import { OpenLicense } from "@/components/feature-hint";
 import { isLocale, locales, localeNames, type Locale } from "@/lib/i18n/locale";
 import { useAuthText, usePageLanguage } from "@/lib/i18n/initial";
@@ -46,7 +47,7 @@ import { DeskTitle } from "@/components/desk-heading";
 import { useDeskMotion } from "@/components/desk-motion";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useData, prefetchSection } from "@/components/desk-data";
+import { useData, prefetchSection } from "@/lib/api/desk";
 import {
   Sheet,
   SheetContent,
@@ -58,6 +59,7 @@ import { Search, PanelLeft, Layers } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PreferencesDrawer, type Preferences } from "./preferences";
 import type { ReactNode } from "react";
+const admin: AdminExtensionV1 = extension;
 function menu(
   locale: Locale,
   labels: typeof import("@/lib/i18n/messages/zh-CN/navigation.json"),

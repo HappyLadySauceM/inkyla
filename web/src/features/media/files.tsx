@@ -5,12 +5,8 @@ import { useDeskMotion } from "@/components/desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { UploadWindow } from "./upload-window";
-import {
-  BatchBar,
-  invalidateMedia,
-  ask,
-  LoadingRows,
-} from "@/components/desk-data";
+import { invalidateMedia } from "@/lib/api/desk";
+import { BatchBar, ask, LoadingRows } from "@/components/desk-data";
 import {
   imageBytes,
   MediaImage,

@@ -6,7 +6,8 @@ import { tip } from "@/components/ui/tips";
 import dynamic from "next/dynamic";
 import type { BlockHandle } from "./block-editor";
 import { useRouter } from "next/navigation";
-import { ask, useTerms } from "@/components/desk-data";
+import { useTerms } from "@/lib/api/desk";
+import { ask } from "@/components/desk-data";
 import {
   Sheet,
   SheetContent,
@@ -18,6 +19,7 @@ import { MediaImage } from "@/components/media-image";
 import { UploadWindow } from "@/features/media/upload-window";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PublishRequest } from "@/lib/api/article.generated";
 import { api, message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
 import type { EditorHandle } from "./markdown-editor";
@@ -197,7 +199,7 @@ function Editor({ initial }: { initial?: Article }) {
           }
           await api(root + "/" + a.id + "/publish", {
             method: "POST",
-            body: { expected_revision: a.revision },
+            body: { expected_revision: a.revision } satisfies PublishRequest,
           });
           setPost({ ...a, autosave: false, published_revision: a.revision });
         }
