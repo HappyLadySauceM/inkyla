@@ -18,7 +18,8 @@ export function buildEdition(root = ".", commit) {
 }
 
 export function delivery(seed, migrations, free) {
-  const { version, commit, edition } = seed;
+  const { version, commit, edition, arch = "amd64" } = seed;
+  assert.ok(["amd64", "arm64"].includes(arch));
   assert.match(version, /^v3\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
   assert.ok(["free", "pro"].includes(edition));
   if (free !== undefined) {
@@ -28,15 +29,17 @@ export function delivery(seed, migrations, free) {
     assert.equal(free.from_edition, "free");
     assert.equal(free.version, version);
     assert.equal(free.commit, commit);
+    assert.equal(free.platform, "linux/" + arch);
     assert.deepEqual(free.migrations, migrations);
   }
   return {
     edition,
+    platform: "linux/" + arch,
     from_edition: free === undefined ? edition : "free",
     min_launcher: 3,
     min_version: "v3.0.0",
     rollback_compatible: free !== undefined,
-    archive: (edition === "free" ? "knowledge-core-" : "inkyla-pro-") + version + "-linux-amd64.tar.gz",
+    archive: (edition === "free" ? "knowledge-core-" : "inkyla-pro-") + version + "-linux-" + arch + ".tar.gz",
   };
 }
 

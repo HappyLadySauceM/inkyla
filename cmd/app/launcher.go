@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -186,9 +187,23 @@ func waitReady(ctx context.Context, child *childProcess, peerDone <-chan struct{
 	}
 }
 
+// Share the proxy copy buffers across requests without retaining response bodies.
+// 跨请求复用反向代理的拷贝缓冲区，不缓存响应内容。
+type proxyBuffers struct{ buffers sync.Pool }
+
+func (p *proxyBuffers) Get() []byte {
+	if b, ok := p.buffers.Get().([]byte); ok {
+		return b
+	}
+	return make([]byte, 32<<10)
+}
+
+func (p *proxyBuffers) Put(b []byte) { p.buffers.Put(b) }
+
 func gateway(api, web string) http.Handler {
+	buffers := &proxyBuffers{}
 	backend, _ := url.Parse(api)
-	direct := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+	direct := &httputil.ReverseProxy{BufferPool: buffers, Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(backend)
 		r.Out.Host = r.In.Host
 		r.Out.Header.Del("X-Real-IP")
@@ -198,7 +213,7 @@ func gateway(api, web string) http.Handler {
 		r.SetXForwarded()
 	}}
 	target, _ := url.Parse(web)
-	proxy := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+	proxy := &httputil.ReverseProxy{BufferPool: buffers, Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(target)
 		r.Out.Host = r.In.Host
 	}}

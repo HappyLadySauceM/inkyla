@@ -53,41 +53,53 @@ func updateTestKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
+func TestManifestName(t *testing.T) {
+	want := map[string]string{"amd64": "manifest", "arm64": "manifest-arm64"}
+	if name, ok := want[runtime.GOARCH]; ok && manifestName() != name {
+		t.Fatal(manifestName())
+	}
+}
+
 func TestStableUpdateCheck(t *testing.T) {
 	key := updateTestKey(t)
+	otherPlatform := "linux/arm64"
+	if runtime.GOARCH == "arm64" {
+		otherPlatform = "linux/amd64"
+	}
+	platform := "linux/" + runtime.GOARCH
 	newer := "available"
-	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+	if runtime.GOOS != "linux" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
 		newer = "external"
 	}
 	for _, tc := range []struct{ name, version, platform, runtime, want string }{
-		{"new", "v3.10.0", "linux/amd64", "node24-musl", newer},
-		{"same", "v3.9.0", "linux/amd64", "node24-musl", "current"},
-		{"older", "v3.8.0", "linux/amd64", "node24-musl", "current"},
-		{"legacy", "v2.7.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"candidate", "v3.10.0-rc.1", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"platform", "v3.10.0", "linux/arm64", "node24-musl", "invalid_manifest"},
-		{"runtime", "v3.10.0", "linux/amd64", "node26-musl", "external"},
-		{"wrong branch", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"wrong tag", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"tamper", "v3.10.0", "linux/amd64", "node24-musl", "invalid_signature"},
-		{"redirect", "v3.10.0", "linux/amd64", "node24-musl", "unavailable"},
-		{"missing", "v3.10.0", "linux/amd64", "node24-musl", "no_release"},
-		{"draft", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"prerelease", "v3.10.0", "linux/amd64", "node24-musl", "invalid_manifest"},
-		{"missing manifest", "v3.10.0", "linux/amd64", "node24-musl", "no_manifest"},
-		{"rate limited", "v3.10.0", "linux/amd64", "node24-musl", "unavailable"},
+		{"new", "v3.10.0", platform, "node24-musl", newer},
+		{"same", "v3.9.0", platform, "node24-musl", "current"},
+		{"older", "v3.8.0", platform, "node24-musl", "current"},
+		{"legacy", "v2.7.0", platform, "node24-musl", "invalid_manifest"},
+		{"candidate", "v3.10.0-rc.1", platform, "node24-musl", "invalid_manifest"},
+		{"platform", "v3.10.0", otherPlatform, "node24-musl", "invalid_manifest"},
+		{"runtime", "v3.10.0", platform, "node26-musl", "external"},
+		{"wrong branch", "v3.10.0", platform, "node24-musl", "invalid_manifest"},
+		{"wrong tag", "v3.10.0", platform, "node24-musl", "invalid_manifest"},
+		{"tamper", "v3.10.0", platform, "node24-musl", "invalid_signature"},
+		{"redirect", "v3.10.0", platform, "node24-musl", "unavailable"},
+		{"missing", "v3.10.0", platform, "node24-musl", "no_release"},
+		{"draft", "v3.10.0", platform, "node24-musl", "invalid_manifest"},
+		{"prerelease", "v3.10.0", platform, "node24-musl", "invalid_manifest"},
+		{"missing manifest", "v3.10.0", platform, "node24-musl", "no_manifest"},
+		{"rate limited", "v3.10.0", platform, "node24-musl", "unavailable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := editionRelease()
 			r.Version, r.Edition = tc.version, "free"
 			r.Platform, r.Runtime = tc.platform, tc.runtime
-			r.Archive = "knowledge-core-" + tc.version + "-linux-amd64.tar.gz"
+			r.Archive = "knowledge-core-" + tc.version + "-linux-" + runtime.GOARCH + ".tar.gz"
 			if tc.name == "wrong branch" {
 				r.SourceBranch = "release"
 			}
 			if tc.name == "wrong tag" {
 				r.Version = "v3.11.0"
-				r.Archive = "knowledge-core-v3.11.0-linux-amd64.tar.gz"
+				r.Archive = "knowledge-core-v3.11.0-linux-" + runtime.GOARCH + ".tar.gz"
 			}
 			raw, err := json.Marshal(r)
 			if err != nil {
@@ -122,13 +134,13 @@ func TestStableUpdateCheck(t *testing.T) {
 						return
 					}
 					_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": tc.version, "draft": tc.name == "draft", "prerelease": tc.name == "prerelease"})
-				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.json":
+				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/" + manifestName() + ".json":
 					if tc.name == "missing manifest" {
 						http.NotFound(w, req)
 						return
 					}
 					_, _ = w.Write(raw)
-				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/manifest.sig":
+				case "/HappyLadySauceM/inkyla/releases/download/" + tc.version + "/" + manifestName() + ".sig":
 					_, _ = w.Write([]byte(base64.StdEncoding.EncodeToString(sig)))
 				default:
 					http.NotFound(w, req)
@@ -240,8 +252,8 @@ func (p *authorizedPackage) sign(t *testing.T, key *ecdsa.PrivateKey, release Re
 }
 
 func editionRelease() Release {
-	r := Release{Version: "v3.0.0", FromEdition: "free", Edition: "pro", Archive: "inkyla-pro-v3.0.0-linux-amd64.tar.gz", Size: 3, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("pro"))),
-		RollbackCompatible: true, SourceBranch: "main", Commit: strings.Repeat("a", 40), PublishedAt: time.Now(), Platform: "linux/amd64", Runtime: "node24-musl", MinVersion: "v3.0.0", MinLauncher: 3}
+	r := Release{Version: "v3.0.0", FromEdition: "free", Edition: "pro", Archive: "inkyla-pro-v3.0.0-linux-" + runtime.GOARCH + ".tar.gz", Size: 3, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("pro"))),
+		RollbackCompatible: true, SourceBranch: "main", Commit: strings.Repeat("a", 40), PublishedAt: time.Now(), Platform: "linux/" + runtime.GOARCH, Runtime: "node24-musl", MinVersion: "v3.0.0", MinLauncher: 3}
 	r.Migrations.SQLite = []Migration{{Name: "001.sql", SHA256: strings.Repeat("1", 64)}}
 	r.Migrations.Postgres = []Migration{{Name: "core/001.sql", SHA256: strings.Repeat("2", 64)}}
 	return r
@@ -260,7 +272,7 @@ func TestSignedEditionManifest(t *testing.T) {
 		{"wrong source", func(r *Release) { r.FromEdition = "pro" }, "invalid_manifest"},
 		{"wrong destination", func(r *Release) { r.Edition = "free" }, "invalid_manifest"},
 		{"missing destination", func(r *Release) { r.Edition = "" }, "invalid_manifest"},
-		{"wrong archive", func(r *Release) { r.Archive = "knowledge-core-v3.0.0-linux-amd64.tar.gz" }, "invalid_manifest"},
+		{"wrong archive", func(r *Release) { r.Archive = "knowledge-core-v3.0.0-linux-" + runtime.GOARCH + ".tar.gz" }, "invalid_manifest"},
 		{"missing SQL", func(r *Release) { r.Migrations.SQLite = nil }, "invalid_manifest"},
 		{"missing Postgres", func(r *Release) { r.Migrations.Postgres = nil }, "invalid_manifest"},
 		{"bad migration hash", func(r *Release) { r.Migrations.Postgres[0].SHA256 = "x" }, "invalid_manifest"},
@@ -271,7 +283,10 @@ func TestSignedEditionManifest(t *testing.T) {
 		{"newer launcher", func(r *Release) { r.MinLauncher = 4 }, "external"},
 		{"legacy launcher", func(r *Release) { r.MinLauncher = 2 }, "external"},
 		{"minimum not met", func(r *Release) { r.MinVersion = "v3.1.0" }, "external"},
-		{"different version", func(r *Release) { r.Version = "v3.1.0"; r.Archive = "inkyla-pro-v3.1.0-linux-amd64.tar.gz" }, "external"},
+		{"different version", func(r *Release) {
+			r.Version = "v3.1.0"
+			r.Archive = "inkyla-pro-v3.1.0-linux-" + runtime.GOARCH + ".tar.gz"
+		}, "external"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := editionRelease()
@@ -312,7 +327,7 @@ func TestSignedEditionManifest(t *testing.T) {
 		t.Fatal("modified manifest was trusted", state)
 	}
 	r.Edition = "free"
-	r.Archive = "knowledge-core-v3.0.0-linux-amd64.tar.gz"
+	r.Archive = "knowledge-core-v3.0.0-linux-" + runtime.GOARCH + ".tar.gz"
 	source.sign(t, key, r)
 	c.status.Current = Info{Version: "v2.7.0"}
 	if _, state := c.fetch(t.Context()); state != "external" {
@@ -350,7 +365,7 @@ func TestAuthorizedEditionSwitch(t *testing.T) {
 	c := NewChecker()
 	c.status.Current = current
 	got := c.Check(t.Context())
-	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+	if runtime.GOOS != "linux" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
 		if got.State != "external" || got.Matches(target) {
 			t.Fatal("unsupported platform", got)
 		}
@@ -410,15 +425,15 @@ func TestV3PublicUpdateChannel(t *testing.T) {
 	r := editionRelease()
 	r.Edition = "free"
 	r.Version = "v3.1.0"
-	r.Archive = "knowledge-core-v3.1.0-linux-amd64.tar.gz"
+	r.Archive = "knowledge-core-v3.1.0-linux-" + runtime.GOARCH + ".tar.gz"
 	target := pkg.sign(t, key, r)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		switch req.URL.Path {
 		case "/repos/HappyLadySauceM/inkyla/releases/latest":
 			fmt.Fprint(w, `{"tag_name":"v3.1.0"}`)
-		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/manifest.json":
+		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/" + manifestName() + ".json":
 			w.Write(pkg.raw)
-		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/manifest.sig":
+		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/" + manifestName() + ".sig":
 			w.Write(pkg.signature)
 		case "/HappyLadySauceM/inkyla/releases/download/v3.1.0/" + r.Archive:
 			fmt.Fprint(w, "pro")
@@ -437,7 +452,7 @@ func TestV3PublicUpdateChannel(t *testing.T) {
 	}
 	defer f.Close()
 	_, err = c.download(t.Context(), target, f, nil)
-	if runtime.GOOS == "linux" && runtime.GOARCH == "amd64" {
+	if runtime.GOOS == "linux" && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") {
 		if err != nil {
 			t.Fatal(err)
 		}

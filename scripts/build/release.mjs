@@ -108,7 +108,6 @@ const manifest = {
   commit,
   notes,
   published_at: new Date().toISOString(),
-  platform: "linux/amd64",
   runtime: "node24-musl",
   ...channel,
   size,
@@ -117,4 +116,4 @@ const manifest = {
 };
 const raw = JSON.stringify(manifest, null, 2) + "\n";
 assert.ok(Buffer.byteLength(raw) <= 65536);
-await writeFile("dist/manifest.json", raw);
+await writeFile(build.arch === "arm64" ? "dist/manifest-arm64.json" : "dist/manifest.json", raw);

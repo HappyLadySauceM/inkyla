@@ -23,7 +23,7 @@ test("mixed inputs and stale core pins cannot be labelled Free or Pro", (t) => {
 test("a swap must match both databases and the same stable Free build", () => {
   const migrations = { sqlite: ["one"], postgres: ["two"] };
   const build = { version: "v3.0.0", commit: "a", edition: "pro" };
-  const free = { ...build, edition: "free", from_edition: "free", migrations };
+  const free = { ...build, platform: "linux/amd64", edition: "free", from_edition: "free", migrations };
   assert.equal(delivery(free, migrations).archive, "knowledge-core-v3.0.0-linux-amd64.tar.gz");
   assert.equal(delivery(build, migrations).from_edition, "pro");
   const swap = delivery(build, migrations, free);
@@ -36,4 +36,15 @@ test("a swap must match both databases and the same stable Free build", () => {
   }
   assert.throws(() => delivery(free, migrations, free));
   assert.throws(() => delivery({ ...build, version: "v2.7.0" }, migrations));
+});
+
+test("arm64 archives and swaps are isolated from amd64", () => {
+  const seed = {version: "v3.2.0", edition: "free", arch: "arm64", commit: "abc"};
+  const free = delivery(seed, {});
+  assert.equal(free.archive, "knowledge-core-v3.2.0-linux-arm64.tar.gz");
+  const pro = {...seed, edition: "pro"};
+  const manifest = {...seed, ...free, migrations: {}};
+  assert.equal(delivery(pro, {}, manifest).archive, "inkyla-pro-v3.2.0-linux-arm64.tar.gz");
+  assert.throws(() => delivery({...pro, arch: "amd64"}, {}, manifest));
+  assert.throws(() => delivery({...seed, arch: "arm"}, {}));
 });

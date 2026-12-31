@@ -25,6 +25,15 @@ import (
 	"golang.org/x/mod/semver"
 )
 
+// Keep the original filenames for deployed amd64 launchers.
+// 保留已部署的 amd64 启动器使用的清单文件名。
+func manifestName() string {
+	if runtime.GOARCH == "arm64" {
+		return "manifest-arm64"
+	}
+	return "manifest"
+}
+
 const releaseKey = "/opt/knowledge-core/seed/release.pub"
 
 const releaseRepository = "HappyLadySauceM/inkyla"
@@ -259,14 +268,14 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 		return nil, "invalid_manifest"
 	}
 	base := releaseAssets + target + "/"
-	raw, code := c.read(ctx, base+"manifest.json")
+	raw, code := c.read(ctx, base+manifestName()+".json")
 	if code == 404 {
 		return nil, "no_manifest"
 	}
 	if code != 200 {
 		return nil, "unavailable"
 	}
-	data, code := c.read(ctx, base+"manifest.sig")
+	data, code := c.read(ctx, base+manifestName()+".sig")
 	if code != 200 {
 		return nil, "unavailable"
 	}
@@ -316,13 +325,13 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || semver.Major(r.Version) != "v3" || (!pro && r.Version != target) ||
 		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != "v3" || r.MinLauncher < 1 ||
 		r.Size <= 0 || r.Size >= 2<<30 || !digestPattern.MatchString(r.SHA256) ||
-		r.Runtime == "" || r.Platform != "linux/amd64" {
+		r.Runtime == "" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") || r.Platform != "linux/"+runtime.GOARCH {
 		return nil, "invalid_manifest"
 	}
 	current := c.status.Current
-	archive := "knowledge-core-" + r.Version + "-linux-amd64.tar.gz"
+	archive := "knowledge-core-" + r.Version + "-linux-" + runtime.GOARCH + ".tar.gz"
 	if pro {
-		archive = "inkyla-pro-" + r.Version + "-linux-amd64.tar.gz"
+		archive = "inkyla-pro-" + r.Version + "-linux-" + runtime.GOARCH + ".tar.gz"
 	}
 	if r.Archive != archive {
 		return nil, "invalid_manifest"

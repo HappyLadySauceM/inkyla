@@ -1,5 +1,5 @@
-# Build the Linux/amd64 API executable for the Docker image.
-# 为 Docker 镜像构建 Linux/amd64 API 二进制文件。
+# Build the Linux API executable for the Docker image.
+# 为 Docker 镜像构建 Linux API 二进制文件。
 param(
     [Parameter(Mandatory = $true)]
     [string]$Version
@@ -21,7 +21,8 @@ try {
 
     $env:CGO_ENABLED = '0'
     $env:GOOS = 'linux'
-    $env:GOARCH = 'amd64'
+    $env:GOARCH = if ($env:KC_TARGET_ARCH) { $env:KC_TARGET_ARCH } else { 'amd64' }
+    if ($env:GOARCH -cnotin @('amd64', 'arm64')) { throw 'Unsupported target architecture' }
     $BuildDate = (& git log -1 --format=%cI).Trim()
     $Edition = & node scripts/build/edition.mjs
     if ($LASTEXITCODE -ne 0) { throw "Invalid edition inputs" }
