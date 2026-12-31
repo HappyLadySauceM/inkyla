@@ -401,7 +401,7 @@ export async function agentFlow(p: Page) {
   await summary.getByText("测试摘要", { exact: true }).click();
   await expect(summary.getByText(/连接成功/)).toBeVisible();
   await p.getByText("保存 AI 设置").click();
-  await expect(p.getByText("已保存")).toBeVisible();
+  await expect(p.getByText("已保存", { exact: true })).toBeVisible();
   expect(
     JSON.stringify(
       await (await p.request.get("/api/v1/admin/ai/settings")).json(),
@@ -748,7 +748,7 @@ export async function agentFlow(p: Page) {
     await p.getByLabel("对话模型").selectOption("");
   }
   await p.getByText("保存 AI 设置").click();
-  await expect(p.getByText("已保存")).toBeVisible();
+  await expect(p.getByText("已保存", { exact: true })).toBeVisible();
   for (const name of process.env.INKYLA_E2E_PRO === "1"
     ? ["chat", "summary"]
     : ["summary"]) {
