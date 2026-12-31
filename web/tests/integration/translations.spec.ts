@@ -31,7 +31,9 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     .data;
   await page.getByRole("button", { name: "多语言", exact: true }).click();
   await page.getByRole("button", { name: /管理语言/ }).click();
-  await page.getByRole("checkbox", { name: "English" }).check();
+  const english = page.getByRole("checkbox", { name: "English" });
+  if (!(await english.isChecked())) await english.click();
+  await expect(english).toBeChecked();
   await page.getByRole("button", { name: "保存语言设置" }).click();
   await expect(
     page.getByRole("button", { name: "站点内容翻译" }),
