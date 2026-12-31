@@ -357,18 +357,41 @@ export async function agentFlow(p: Page) {
     },
   });
   await p.goto("/admin/ai");
-  await p
-    .getByLabel("OpenAI 兼容接口")
-    .fill("http://127.0.0.1:" + (Number(new URL(p.url()).port) - 3) + "/v1");
-  await p.getByLabel("API Key").fill("fixture-key");
-  await p.getByLabel("摘要模型").fill("summary");
+  const editor = p.getByRole("dialog");
+  for (const name of process.env.INKYLA_E2E_PRO === "1"
+    ? ["summary", "chat"]
+    : ["summary"]) {
+    await p.getByRole("button", { name: "添加模型" }).click();
+    await editor.getByLabel("模型名称").fill(name);
+    await editor
+      .getByLabel("OpenAI 兼容接口")
+      .fill("http://127.0.0.1:" + (Number(new URL(p.url()).port) - 3) + "/v1");
+    await editor.getByLabel("API Key").fill("fixture-key");
+    await editor.getByLabel("模型 ID", { exact: true }).fill(name);
+    await editor
+      .getByLabel("思考模式")
+      .selectOption(name === "summary" ? "on" : "none");
+    if (name === "summary")
+      await editor.getByLabel("思考等级").selectOption("high");
+    await editor.getByLabel("最大输入 Token").fill("8192");
+    await editor
+      .getByLabel("最大输出 Token")
+      .fill(name === "summary" ? "2048" : "1536");
+    await editor.getByRole("button", { name: "保存模型" }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(
+      p.getByRole("button", { name: "编辑模型 · " + name }),
+    ).toBeVisible();
+  }
+  await p.getByRole("button", { name: "编辑模型 · summary" }).click();
+  await expect(editor.getByLabel("API Key")).toHaveValue("");
+  await expect(editor.getByLabel("思考等级")).toHaveValue("high");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("思考模式")).toHaveCount(0);
+  await p.getByLabel("摘要模型").selectOption({ label: "summary" });
   await chatFlow.configure(p);
   await p.getByRole("switch", { name: "开启文章摘要" }).click();
   const summary = p.locator("#models section").filter({ hasText: "摘要模型" });
-  await summary.getByLabel("思考模式").selectOption("on");
-  await summary.getByLabel("思考等级").selectOption("high");
-  await summary.getByLabel("最大输入 Token").fill("8192");
-  await summary.getByLabel("最大输出 Token").fill("2048");
   await summary.getByText("测试摘要", { exact: true }).click();
   await expect(summary.getByText(/连接成功/)).toBeVisible();
   await p.getByText("保存 AI 设置").click();
@@ -633,7 +656,20 @@ export async function agentFlow(p: Page) {
   await service.click();
   await expect(service).not.toBeChecked();
   await p.getByRole("link", { name: "AI 设置" }).click();
-  await p.getByLabel("清除密钥并关闭 AI 功能").check();
+  await p.getByRole("switch", { name: "开启文章摘要" }).click();
+  await p.getByLabel("摘要模型").selectOption("");
+  if (process.env.INKYLA_E2E_PRO === "1") {
+    await p.getByRole("switch", { name: "开启公开问答" }).click();
+    await p.getByLabel("对话模型").selectOption("");
+  }
   await p.getByText("保存 AI 设置").click();
   await expect(p.getByText("已保存")).toBeVisible();
+  for (const name of process.env.INKYLA_E2E_PRO === "1"
+    ? ["chat", "summary"]
+    : ["summary"]) {
+    p.once("dialog", (d) => d.accept());
+    const remove = p.getByRole("button", { name: "删除模型 · " + name });
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+  }
 }

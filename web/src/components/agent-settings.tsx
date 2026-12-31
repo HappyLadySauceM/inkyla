@@ -4,6 +4,7 @@ import { useSettingsText } from "@/lib/i18n/controls";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { mcpConnection } from "@/lib/mcp-config";
+import { ModelLibrary, ModelSelect, type Profile } from "./model-library";
 import { ChatSettings } from "@site/chat-settings";
 import { SettingSwitch } from "./ui/setting-switch";
 import { useState, useRef, useEffect } from "react";
@@ -14,6 +15,7 @@ import { useListPage, useData, useAction, ask } from "./desk-data";
 
 type Mark = { mark: (dirty: boolean) => void };
 export type Config = {
+  Models: Profile[];
   Version: number;
   URL: string;
   SummaryInput: number;
@@ -49,9 +51,8 @@ type Target = "summary" | "chat";
 function Models({ config, mark }: Mark & { config: Config }) {
   const ui = useSettingsText();
 
+  const [clear, remove] = useState(false);
   const [draft, set] = useState<Config>(),
-    [key, secret] = useState(""),
-    [clear, remove] = useState(false),
     [testing, test] = useState<Target>(),
     [result, report] = useState<
       Partial<Record<Target, { text: string; failed: boolean }>>
@@ -67,25 +68,19 @@ function Models({ config, mark }: Mark & { config: Config }) {
   function input() {
     const payload = {
       ...v,
-      Key: key,
+      Models: undefined,
       Clear: clear,
       Ready: undefined,
       HasKey: undefined,
     };
     return payload;
   }
-  const changedURL = v.URL !== config.URL && v.HasKey && !clear;
-  const missingKey = changedURL && !key;
   async function probe(target: Target) {
     const summary = target === "summary";
 
-    const error = missingKey
-      ? ui("enterYourKeyAgainWhenChangingTheEndpoint")
-      : !key && !v.HasKey
-        ? ui("providerApiKey")
-        : !(summary ? v.SummaryModel : v.ChatModel).trim()
-          ? ui("enterModelId")
-          : "";
+    const error = !(summary ? v.SummaryModel : v.ChatModel)
+      ? ui("selectModel")
+      : "";
     const show = (text: string, failed = false) =>
       report((previous) => ({ ...previous, [target]: { text, failed } }));
     if (error) {
@@ -131,71 +126,10 @@ function Models({ config, mark }: Mark & { config: Config }) {
   const locked = busy || !!testing;
   function controls(target: Target) {
     const summary = target === "summary";
-    const inputKey = summary ? "SummaryInput" : "ChatInput";
-    const outputKey = summary ? "SummaryOutput" : "ChatOutput";
-    const effortKey = summary ? "SummaryEffort" : "ChatEffort";
-    const effort = v[effortKey] || "";
-    const thinking = effort !== "" && effort !== "none";
     const status = result[target];
     return (
       <>
-        <div className="grid grid-cols-2 gap-3">
-          <label>
-            <DeskText>{ui("thinkingMode")}</DeskText>
-            <select
-              value={thinking ? "on" : effort}
-              onChange={(e) =>
-                update({
-                  [effortKey]:
-                    e.target.value === "on" ? "medium" : e.target.value,
-                })
-              }
-            >
-              <option value="">{ui("modelDefault")}</option>
-              <option value="none">{ui("disableThinking")}</option>
-              <option value="on">{ui("enableThinking")}</option>
-            </select>
-          </label>
-          <label>
-            <DeskText>{ui("reasoningEffort")}</DeskText>
-            <select
-              value={thinking ? effort : ""}
-              disabled={!thinking}
-              onChange={(e) => update({ [effortKey]: e.target.value })}
-            >
-              {!thinking && <option value="">—</option>}
-              {["low", "medium", "high", "max"].map((level, i) => (
-                <option key={level} value={level}>
-                  {ui.label(["低", "中", "高", "最大"][i])} · {level}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <DeskText>{ui("inputTokenLimitEstimated")}</DeskText>
-            <input
-              type="number"
-              min={1024}
-              max={262144}
-              placeholder={ui("default")}
-              value={v[inputKey] || ""}
-              onChange={(e) => update({ [inputKey]: Number(e.target.value) })}
-            />
-          </label>
-          <label>
-            <DeskText>{ui("maxOutputTokens")}</DeskText>
-            <input
-              type="number"
-              min={64}
-              max={32768}
-              placeholder={String(
-                summary ? Math.min(v.Output, 1024) : v.Output,
-              )}
-              value={v[outputKey] || ""}
-              onChange={(e) => update({ [outputKey]: Number(e.target.value) })}
-            />
-          </label>
-        </div>
+        {" "}
         <div className="agent-row">
           <button
             type="button"
@@ -234,8 +168,8 @@ function Models({ config, mark }: Mark & { config: Config }) {
             void run(async () => {
               await api("/admin/ai/settings", { method: "PUT", body: input() });
               set(undefined);
-              secret("");
               remove(false);
+
               mark(false);
             });
           }}
@@ -253,40 +187,19 @@ function Models({ config, mark }: Mark & { config: Config }) {
                   )}
                 </p>
               )}
-              <label>
-                <DeskText>{ui("openaiCompatibleEndpoint")}</DeskText>
-                <input
-                  type="url"
-                  required
-                  value={v.URL}
-                  onChange={(e) => update({ URL: e.target.value })}
-                />
-              </label>
-              <small
-                className={
-                  /^http:/i.test(v.URL) ? "text-destructive" : undefined
-                }
-              >
-                {ui("httpSendsKeysAndContentInPlainText")}
-              </small>
-              <label>
-                <DeskText>API Key</DeskText>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={clear}
-                  placeholder={
-                    v.HasKey && !changedURL
-                      ? ui("encryptedLeaveBlankToKeepTheCurrentKey")
-                      : ui("providerApiKey")
-                  }
-                  value={key}
-                  onChange={(e) => {
-                    secret(e.target.value);
-                    update({});
-                  }}
-                />
-              </label>
+              <ModelLibrary
+                config={v}
+                locked={clear || v.Version !== config.Version}
+                onSaved={(fresh) => {
+                  report({});
+                  if (draft)
+                    set({
+                      ...draft,
+                      Version: fresh.Version,
+                      Models: fresh.Models,
+                    });
+                }}
+              />
               {v.HasKey && (
                 <label>
                   <input
@@ -294,21 +207,14 @@ function Models({ config, mark }: Mark & { config: Config }) {
                     checked={clear}
                     onChange={(e) => {
                       remove(e.target.checked);
-                      secret("");
                       update(
                         e.target.checked ? { Summary: false, Chat: false } : {},
                       );
                     }}
                   />
-                  <DeskText>{ui("clearKeyAndDisableAi")}</DeskText>
+                  {ui("clearKeyAndDisableAi")} · {v.URL}
                 </label>
               )}
-              {missingKey && (
-                <small role="alert" className="text-destructive">
-                  {ui("enterYourKeyAgainWhenChangingTheEndpoint")}
-                </small>
-              )}
-              <small>{ui("exampleBaseUrl")} https://api.openai.com/v1</small>
             </section>
             <section className="panel">
               <h2>
@@ -325,12 +231,12 @@ function Models({ config, mark }: Mark & { config: Config }) {
               </h2>
               <label>
                 <DeskText>{ui("summaryModel")}</DeskText>
-                <input
-                  placeholder={ui("enterModelId")}
+                <ModelSelect
+                  config={v}
                   value={v.SummaryModel}
                   required={v.Summary}
-                  onChange={(e) => update({ SummaryModel: e.target.value })}
-                />
+                  onChange={(SummaryModel) => update({ SummaryModel })}
+                />{" "}
               </label>
               <label>
                 <DeskText>{ui("summaryPrompt")}</DeskText>
@@ -356,9 +262,7 @@ function Models({ config, mark }: Mark & { config: Config }) {
         <button
           className="solid"
           form="models"
-          disabled={
-            locked || missingKey || v.Version !== config.Version || !draft
-          }
+          disabled={locked || v.Version !== config.Version || !draft}
         >
           <DeskText>{ui("saveAiSettings")}</DeskText>
         </button>
@@ -721,7 +625,12 @@ export function Summary({
     [busy, wait] = useState(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  if (!data?.Summary || !data.Ready || !data.HasKey) return null;
+  if (
+    !data?.Summary ||
+    !data.Ready ||
+    (!data.HasKey && !data.Models?.some((m) => m.ID === data.SummaryModel))
+  )
+    return null;
   async function generate() {
     const abort = new AbortController();
     controller.current = abort;

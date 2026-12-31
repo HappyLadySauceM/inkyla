@@ -35,9 +35,10 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   if (!(await english.isChecked())) await english.click();
   await expect(english).toBeChecked();
   await page.getByRole("button", { name: "保存语言设置" }).click();
-  await expect(
-    page.getByRole("button", { name: "站点内容翻译" }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "站点内容翻译" })).toHaveCount(
+    0,
+  );
   await page.goto("/admin/posts");
   const row = page.getByRole("row").filter({ hasText: "多语言测试" });
   await expect(row.getByRole("link")).toHaveAttribute(
@@ -46,6 +47,7 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   );
   await row.getByRole("button", { name: "文章 · 翻译" }).click();
   await expect(page.getByLabel("译文标题")).toBeVisible();
+  await expect(page.getByText("对照原文")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await row.getByRole("checkbox").check();

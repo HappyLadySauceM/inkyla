@@ -356,5 +356,13 @@
   "olderImagesUse": "( ältere Bilder verwendet",
   "toSeeResults": "um die Ergebnisse zu sehen.",
   "toVerifyTheUpdate": "Um die Update zu überprüfen.",
-  "emptyWidgetPreview": "Keine Widgets für diese Seite und dieses Gerät."
+  "emptyWidgetPreview": "Keine Widgets für diese Seite und dieses Gerät.",
+  "addModel": "Modell hinzufügen",
+  "editModel": "Modell bearbeiten",
+  "saveModel": "Modell speichern",
+  "deleteModel": "Modell löschen",
+  "modelName": "Modellname",
+  "modelId": "Modell-ID",
+  "selectModel": "Modell auswählen",
+  "modelHint": "Gespeicherte Modelle sind wiederverwendbar. Änderungen gelten für alle Funktionen, die dieses Modell nutzen."
 }

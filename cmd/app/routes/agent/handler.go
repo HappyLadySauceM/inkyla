@@ -77,7 +77,7 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	admin.GET("/calls", s.callReport)
 	admin.GET("/ai/settings", func(c *gin.Context) {
 		v, e := s.AI.Config(c.Request.Context())
-		common.Result(c, fail, v1.AISettingsResponse{AISettings: v1.AISettings(v.Settings), HasKey: v.HasKey, Ready: v.Ready}, e)
+		common.Result(c, fail, v1.AISettingsResponse{AISettings: v1.AISettings(v.Settings), HasKey: v.HasKey, Ready: v.Ready, Models: common.MapSlice(v.Models, func(m ai.Model) v1.AIModel { return v1.AIModel(m) })}, e)
 	})
 	admin.GET("/ai/usage", func(c *gin.Context) {
 		rows, e := s.AI.Usage(c.Request.Context())
@@ -86,6 +86,10 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 	admin.PUT("/ai/settings", func(c *gin.Context) {
 		var in v1.AISettingsRequest
 		if common.DecodeJSON(c, &in) {
+			if in.ModelChange != nil {
+				common.Result(c, fail, nil, s.AI.SaveModel(c.Request.Context(), in.Version, ai.Model(*in.ModelChange), in.Key, in.Remove))
+				return
+			}
 			common.Result(c, fail, nil, s.AI.Save(c.Request.Context(), modelInput(in)))
 		}
 	})
@@ -181,7 +185,7 @@ func (s Services) Register(engine *gin.Engine, origin string, owners *org.Servic
 			return
 		}
 		v, e := s.AI.Config(c.Request.Context())
-		common.Success(c, v1.ChatConfigResponse{Enabled: e == nil && v.Ready && v.Chat && v.HasKey})
+		common.Success(c, v1.ChatConfigResponse{Enabled: e == nil && v.Ready && v.Chat && (v.HasKey || len(v.Models) > 0)})
 	})
 	engine.POST("/api/v1/blog/ai/chat", middleware.NoStore(), middleware.SameOriginCSRF(origin), limiter.RateLimit("chat-source", 120, time.Minute, nil), func(c *gin.Context) {
 		if answer == nil || !s.AI.Allows("ai.chat") {

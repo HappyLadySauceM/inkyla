@@ -356,5 +356,13 @@
   "olderImagesUse": "(Uso de imágenes más antiguas)",
   "toSeeResults": "para ver los resultados.",
   "toVerifyTheUpdate": "Verificar la actualización.",
-  "emptyWidgetPreview": "No hay widgets para esta página en este dispositivo."
+  "emptyWidgetPreview": "No hay widgets para esta página en este dispositivo.",
+  "addModel": "Añadir modelo",
+  "editModel": "Editar modelo",
+  "saveModel": "Guardar modelo",
+  "deleteModel": "Eliminar modelo",
+  "modelName": "Nombre del modelo",
+  "modelId": "ID del modelo",
+  "selectModel": "Elegir modelo",
+  "modelHint": "Puedes reutilizar modelos guardados. Los cambios se aplican a todas las funciones que usan el modelo."
 }

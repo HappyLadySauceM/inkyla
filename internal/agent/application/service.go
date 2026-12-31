@@ -107,6 +107,7 @@ type Input struct {
 	Clear bool   `json:"Clear"`
 }
 type View struct {
+	Models []Model
 	Settings
 	HasKey bool `json:"HasKey"`
 	Ready  bool `json:"Ready"`
@@ -153,6 +154,7 @@ type Provider interface {
 }
 type Service struct {
 	AllowFeature func(string) bool
+	ModelInUse   func(context.Context, string) bool
 	store        Store
 	provider     Provider
 	slots        chan struct{}
@@ -170,7 +172,18 @@ func (s *Service) Allows(feature string) bool {
 
 func (s *Service) Config(ctx context.Context) (View, error) {
 	c, k, e := s.store.Load(ctx)
-	return View{c, k != "", s.provider.Ready()}, e
+	if e != nil {
+		return View{}, e
+	}
+	v, err := catalog(k)
+	if err != nil {
+		return View{}, err
+	}
+	view := View{Settings: c, HasKey: v.Legacy != "", Ready: s.provider.Ready()}
+	for _, m := range v.Entries {
+		view.Models = append(view.Models, m.Model)
+	}
+	return view, nil
 }
 
 func (s *Service) Usage(ctx context.Context) ([]Usage, error) { return s.store.Usage(ctx) }
@@ -211,6 +224,11 @@ func (s *Service) prepare(ctx context.Context, in Input) (string, error) {
 	if strings.TrimSpace(in.Key) != in.Key || strings.ContainsAny(in.Key, "\r\n") || in.Output < 64 || in.Output > 8192 || len(in.Prompt) > 4096 || len(in.Key) > 4096 || len(in.SummaryModel) > 200 {
 		return "", Invalid
 	}
+	v, err := catalog(key)
+	if err != nil {
+		return "", err
+	}
+	key = v.Legacy
 	if in.Clear {
 		key = ""
 	} else if in.Key != "" {
@@ -224,10 +242,11 @@ func (s *Service) prepare(ctx context.Context, in Input) (string, error) {
 	if err := s.provider.Validate(in.URL); err != nil {
 		return "", err
 	}
-	if in.Summary && strings.TrimSpace(in.SummaryModel) == "" || (in.Summary || in.Chat) && (key == "" || !s.provider.Ready()) {
+	v.Legacy = key
+	if !v.valid(in.SummaryModel, in.Summary) || !v.valid(in.ChatModel, in.Chat) || (in.Summary || in.Chat) && !s.provider.Ready() {
 		return "", Invalid
 	}
-	return key, nil
+	return v.encode()
 }
 
 func (s *Service) Save(ctx context.Context, in Input) error {
@@ -269,8 +288,7 @@ func (s *Service) call(ctx context.Context, c Settings, key, kind, visitor, mode
 		} else {
 			c.Output = min(c.Output, 1024)
 		}
-	default:
-		c.SummaryEffort = ""
+
 	}
 	tokens, e := s.provider.Generate(ctx, c, key, model, msg, stream, emit)
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
@@ -325,7 +343,8 @@ func (s *Service) Test(ctx context.Context, in Input) error {
 	default:
 		return Invalid
 	}
-	if k == "" || strings.TrimSpace(model) == "" {
+	k, model, e = resolveModel(&in.Settings, k, model, stream)
+	if e != nil || k == "" || strings.TrimSpace(model) == "" {
 		return Invalid
 	}
 	messages := []Message{{"user", "Reply OK"}}
@@ -427,12 +446,16 @@ func (s *Service) Summarize(ctx context.Context, d Draft) (string, error) {
 	if !supportsLanguage(d.Locale) || strings.TrimSpace(d.Body) == "" || len(d.Title) > 1024 {
 		return "", Invalid
 	}
+	k, model, e := resolveModel(&c, k, c.SummaryModel, false)
+	if e != nil {
+		return "", Unavailable
+	}
 	var b strings.Builder
 	messages, e := summaryMessages(c, d)
 	if e != nil {
 		return "", e
 	}
-	e = s.call(ctx, c, k, "summary", "", c.SummaryModel, messages, false, func(t string) error { b.WriteString(t); return nil })
+	e = s.call(ctx, c, k, "summary", "", model, messages, false, func(t string) error { b.WriteString(t); return nil })
 	if e != nil {
 		return "", e
 	}

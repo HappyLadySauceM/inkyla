@@ -356,5 +356,13 @@
   "olderImagesUse": "（旧镜像使用",
   "toSeeResults": "）查看结果。",
   "toVerifyTheUpdate": "）核对更新结果。",
-  "emptyWidgetPreview": "当前页面和设备暂无可展示的组件"
+  "emptyWidgetPreview": "当前页面和设备暂无可展示的组件",
+  "addModel": "添加模型",
+  "editModel": "编辑模型",
+  "saveModel": "保存模型",
+  "deleteModel": "删除模型",
+  "modelName": "模型名称",
+  "modelId": "模型 ID",
+  "selectModel": "选择模型",
+  "modelHint": "模型保存后可在多个功能中使用。修改参数会影响所有使用该模型的功能。"
 }

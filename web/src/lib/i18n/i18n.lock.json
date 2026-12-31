@@ -2017,7 +2017,15 @@
     "olderImagesUse": "1dd5b9f1a1b6689cccbfbcf78d6c1f4e",
     "toSeeResults": "318c5d7a58c6b8193dec44f721da7ee6",
     "toVerifyTheUpdate": "4f63f3be89061e98ddc0d34980ddc681",
-    "emptyWidgetPreview": "2f44ff9772308b15a7808c0aec9fd809"
+    "emptyWidgetPreview": "2f44ff9772308b15a7808c0aec9fd809",
+    "addModel": "168e845a86bc370314f52a6e37bb77a1",
+    "editModel": "c7ea2c9bc43134bd6c5963ceda579366",
+    "saveModel": "f5c2506e70b169971e055f1cb21e49fb",
+    "deleteModel": "1b5932b8946d2d68a2a225b75dfd6e29",
+    "modelName": "cb2f1709f983d2f450aa40d85534dbc8",
+    "modelId": "8b84338de394a65450b3b1ac323422df",
+    "selectModel": "1afed6a81a2512d29377567beffd90e1",
+    "modelHint": "1fb94e37852f8301ce06f4b00b7d2ab1"
   },
   "translation.json": {
     "languages": "6e9dbda9d936c90ed4a064db7ad0e656",

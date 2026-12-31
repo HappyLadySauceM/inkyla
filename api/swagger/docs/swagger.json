@@ -8044,6 +8044,32 @@
                 }
             }
         },
+        "v1.AIModel": {
+            "type": "object",
+            "properties": {
+                "Effort": {
+                    "type": "string"
+                },
+                "ID": {
+                    "type": "string"
+                },
+                "Input": {
+                    "type": "integer"
+                },
+                "Model": {
+                    "type": "string"
+                },
+                "Name": {
+                    "type": "string"
+                },
+                "Output": {
+                    "type": "integer"
+                },
+                "URL": {
+                    "type": "string"
+                }
+            }
+        },
         "v1.AISettingsRequest": {
             "type": "object",
             "properties": {
@@ -8074,11 +8100,17 @@
                 "Minute": {
                     "type": "integer"
                 },
+                "ModelChange": {
+                    "$ref": "#/definitions/v1.AIModel"
+                },
                 "Output": {
                     "type": "integer"
                 },
                 "Prompt": {
                     "type": "string"
+                },
+                "Remove": {
+                    "type": "boolean"
                 },
                 "Summary": {
                     "type": "boolean"
@@ -8132,6 +8164,12 @@
                 },
                 "Minute": {
                     "type": "integer"
+                },
+                "Models": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/v1.AIModel"
+                    }
                 },
                 "Output": {
                     "type": "integer"
@@ -8198,11 +8236,17 @@
                 "Minute": {
                     "type": "integer"
                 },
+                "ModelChange": {
+                    "$ref": "#/definitions/v1.AIModel"
+                },
                 "Output": {
                     "type": "integer"
                 },
                 "Prompt": {
                     "type": "string"
+                },
+                "Remove": {
+                    "type": "boolean"
                 },
                 "Summary": {
                     "type": "boolean"

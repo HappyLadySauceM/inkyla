@@ -356,5 +356,13 @@
   "olderImagesUse": "(古い画像の使用)",
   "toSeeResults": "結果を見るために。",
   "toVerifyTheUpdate": "更新を確認するために。",
-  "emptyWidgetPreview": "このページと端末で表示できるウィジェットはありません。"
+  "emptyWidgetPreview": "このページと端末で表示できるウィジェットはありません。",
+  "addModel": "モデルを追加",
+  "editModel": "モデルを編集",
+  "saveModel": "モデルを保存",
+  "deleteModel": "モデルを削除",
+  "modelName": "モデル名",
+  "modelId": "モデル ID",
+  "selectModel": "モデルを選択",
+  "modelHint": "保存したモデルは複数の機能で使えます。変更は使用中のすべての機能に反映されます。"
 }

@@ -211,12 +211,7 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
         )}
       </section>
       {enabled.length > 1 ? (
-        <>
-          <PolicyPanel enabled={enabled} primary={primary} />
-          <section className="panel px-5">
-            <ContentTranslation />
-          </section>
-        </>
+        <PolicyPanel enabled={enabled} primary={primary} />
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{t("noLanguages")}</p>
@@ -292,7 +287,6 @@ export function ContentTranslation(props: Filter) {
             props.article?.title ?? (!props.kind ? t("guide") : undefined)
           }
           dirty={dirty}
-          wide
           close={() => {
             mark(false);
             set(false);
@@ -368,7 +362,12 @@ function Translations({
       {pages.error || labels.error ? (
         <p role="alert">{t("listError")}</p>
       ) : null}
-      <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
+      <fieldset
+        className={
+          article ? "translation-locales" : "flex min-w-0 flex-wrap gap-3"
+        }
+        disabled={dirty}
+      >
         {!article && !fixed && (
           <label className="min-w-0">
             {t("source")}{" "}
@@ -404,17 +403,15 @@ function Translations({
                       ? t("live", { n: v.published_revision })
                       : t("unpublished");
             return (
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant={locale === c ? "default" : "outline"}
                 aria-pressed={locale === c}
-                className="h-auto max-w-full flex-wrap whitespace-normal"
                 key={c}
                 onClick={() => setLocale(c)}
               >
-                {localeNames[c]} · {status}
-              </Button>
+                <span>{localeNames[c]}</span>
+                <span className="text-xs text-muted-foreground">{status}</span>
+              </button>
             );
           })}
         {!article && source && (
@@ -629,38 +626,29 @@ function TranslationEditor({
       {draft && saved.data?.version !== draft.version && (
         <p role="alert">{t("stale")}</p>
       )}
-      <div className={label ? "grid gap-3" : "translation-compare"}>
-        <details open={!label}>
-          <summary>{t("compare")}</summary>
-          <h4>{raw.title}</h4>
-          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap">
-            {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
-          </pre>
-        </details>
-        <div className="grid min-w-0 gap-3">
-          {(Object.keys(fields) as (keyof Text)[])
-            .filter((key) =>
-              label
-                ? key === "title"
-                : source.kind === "article" || key !== "summary",
-            )
-            .map((key) => (
-              <label key={key} className="grid min-w-0 gap-1 text-sm">
-                {label ? t("text") : fields[key]}
-                <textarea
-                  lang={locale}
-                  className="w-full rounded-md border p-2"
-                  rows={key === "body" ? 10 : label ? 3 : 1}
-                  value={v[key] ?? ""}
-                  onChange={(e) => {
-                    setDraft({ ...v, [key]: e.target.value });
-                    mark(true);
-                  }}
-                />
-              </label>
-            ))}
-        </div>
-      </div>{" "}
+      <div className="grid min-w-0 gap-3">
+        {(Object.keys(fields) as (keyof Text)[])
+          .filter((key) =>
+            label
+              ? key === "title"
+              : source.kind === "article" || key !== "summary",
+          )
+          .map((key) => (
+            <label key={key} className="grid min-w-0 gap-1 text-sm">
+              {label ? t("text") : fields[key]}
+              <textarea
+                lang={locale}
+                className="w-full rounded-md border p-2"
+                rows={key === "body" ? 10 : label ? 3 : 1}
+                value={v[key] ?? ""}
+                onChange={(e) => {
+                  setDraft({ ...v, [key]: e.target.value });
+                  mark(true);
+                }}
+              />
+            </label>
+          ))}
+      </div>
       <details>
         <summary>{t("preview")}</summary>
         <h4>{v.title}</h4>

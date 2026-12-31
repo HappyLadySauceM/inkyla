@@ -356,5 +356,13 @@
   "olderImagesUse": "(older images use",
   "toSeeResults": ") to see results.",
   "toVerifyTheUpdate": ") to verify the update.",
-  "emptyWidgetPreview": "No widgets for this page and device."
+  "emptyWidgetPreview": "No widgets for this page and device.",
+  "addModel": "Add model",
+  "editModel": "Edit model",
+  "saveModel": "Save model",
+  "deleteModel": "Delete model",
+  "modelName": "Model name",
+  "modelId": "Model ID",
+  "selectModel": "Select a model",
+  "modelHint": "Reuse saved models across features. Changes apply everywhere the model is used."
 }
