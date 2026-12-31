@@ -12,6 +12,7 @@ import (
 	sqlitemigrations "github.com/HappyLadySauceM/inkyla/sql/sqlite"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -424,5 +425,30 @@ func TestAIKeyConfiguration(t *testing.T) {
 	view, err := service.AI.Config(t.Context())
 	if err != nil || !view.Ready {
 		t.Fatal("default AI provider not ready", err)
+	}
+}
+
+// A failure in the final identity step must also release the storage maintenance lease.
+// 身份模块在最后一步启动失败时也必须释放存储维护锁。
+func TestIdentityStartupFailureReleasesStorage(t *testing.T) {
+	cfg := appoptions.NewOptions().RuntimeConfig()
+	cfg.Identity.Enabled = true
+	cfg.Database.Path = filepath.Join(t.TempDir(), "site.db")
+	cfg.Media.LocalRoot = filepath.Join(t.TempDir(), "bytes")
+	t.Setenv(accessKeyEnv, "invalid")
+	service, err := NewServiceContext(t.Context(), cfg)
+	if service != nil {
+		_ = service.Close()
+		t.Fatal("unexpected service after identity setup failed")
+	}
+	if err == nil || !strings.Contains(err.Error(), "configure access encryption") {
+		t.Fatalf("expected identity startup error, got %v", err)
+	}
+	lease, err := database.AcquireSQLiteMaintenance(cfg.Database.Path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lease.Close(); err != nil {
+		t.Fatal(err)
 	}
 }
