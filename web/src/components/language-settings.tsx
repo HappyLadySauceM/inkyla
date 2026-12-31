@@ -5,7 +5,7 @@ import { useAdminLocale } from "@/lib/i18n/admin";
 import { Globe, Languages as LanguageIcon } from "lucide-react";
 import { TranslationSheet, TranslationRow } from "./translation-sheet";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { Article, PageData } from "@/lib/api/types";
 import { localeNames, locales, type Locale } from "@/lib/i18n/locale";
@@ -318,10 +318,10 @@ function Translations({
   article,
 }: Filter & { enabled: Locale[]; dirty: boolean; mark: Mark }) {
   const t = messagesCatalog.useText(useAdminLocale());
-  const pages = useData<PageData[]>("/blog/pages");
+  const pages = useData<PageData[]>("/blog/pages", !article);
   const [id, setID] = useState("");
   const [selected, setLocale] = useState<Locale>();
-  const labels = useData<Label[]>("/admin/translation-labels");
+  const labels = useData<Label[]>("/admin/translation-labels", !article);
   const sources: Original[] = article
     ? [{ ...article, kind: "article", revision: article.published_revision! }]
     : [
@@ -345,6 +345,20 @@ function Translations({
     article || fixed ? items[0] : items.find((v) => v.kind + v.id === id);
   const targets = enabled.filter((c) => c !== source?.source_locale);
   const locale = selected && targets.includes(selected) ? selected : targets[0];
+  const versions = useQueries({
+    queries: article
+      ? targets.map((code) => {
+          const path = "/admin/translations/article/" + article.id + "/" + code;
+          return {
+            queryKey: [path],
+            queryFn: ({ signal }: { signal: AbortSignal }) =>
+              api<Translation>(path, { signal }),
+            staleTime: 15000,
+          };
+        })
+      : [],
+  });
+  const missing = targets.filter((_, i) => versions[i]?.data?.revision === 0);
   return (
     <section className="grid min-w-0 gap-4">
       {!article && source && <strong>{source.title}</strong>}
@@ -375,7 +389,35 @@ function Translations({
             </select>
           </label>
         )}
-        {source && (
+        {article &&
+          targets.map((c, i) => {
+            const { data: v, error } = versions[i];
+            const status = error
+              ? t("readError")
+              : !v
+                ? t("read")
+                : !v.revision
+                  ? t("waiting")
+                  : v.source_revision !== article.published_revision
+                    ? t("originalVersion", { n: v.source_revision })
+                    : v.published_revision
+                      ? t("live", { n: v.published_revision })
+                      : t("unpublished");
+            return (
+              <Button
+                type="button"
+                size="sm"
+                variant={locale === c ? "default" : "outline"}
+                aria-pressed={locale === c}
+                className="h-auto max-w-full flex-wrap whitespace-normal"
+                key={c}
+                onClick={() => setLocale(c)}
+              >
+                {localeNames[c]} · {status}
+              </Button>
+            );
+          })}
+        {!article && source && (
           <label>
             {t("target")}{" "}
             <select
@@ -392,7 +434,17 @@ function Translations({
         )}
       </fieldset>
       {article ? (
-        <PostTranslation posts={[article]} detail disabled={dirty} />
+        <div className="flex flex-wrap gap-3">
+          <PostTranslation posts={[article]} detail disabled={dirty} />
+          {missing.length > 0 && missing.length < targets.length && (
+            <PostTranslation
+              posts={[article]}
+              detail
+              disabled={dirty}
+              only={missing}
+            />
+          )}
+        </div>
       ) : (
         <TranslationControls
           context

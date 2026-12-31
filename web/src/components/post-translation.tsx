@@ -16,12 +16,14 @@ import { tip } from "./ui/tips";
 export function PostTranslation({
   posts,
   batch = false,
+  only,
   disabled,
   done,
   detail = false,
 }: {
   posts: Article[];
   batch?: boolean;
+  only?: Settings["enabled"];
   disabled?: boolean;
   done?: () => void;
   detail?: boolean;
@@ -32,12 +34,18 @@ export function PostTranslation({
   const activate = useContext(OpenLicense);
   const [pending, setPending] = useState(false);
   const published = posts.filter((a) => a.published_revision);
-  const label = batch ? ui("translateSelected") : ui("aiTranslation");
-  const description = !allowed
-    ? label + " · Pro"
-    : !published.length
-      ? ui("publishTheArticleFirst")
-      : ui("translateThePublishedVersionAndPublishInAll");
+  const label = only
+    ? ui("aiTranslation") + " · " + t("waiting") + " (" + only.length + ")"
+    : batch
+      ? ui("translateSelected")
+      : ui("aiTranslation");
+  const description = only
+    ? label
+    : !allowed
+      ? label + " · Pro"
+      : !published.length
+        ? ui("publishTheArticleFirst")
+        : ui("translateThePublishedVersionAndPublishInAll");
   async function submit() {
     if (!allowed || !translatePosts) return activate();
     setPending(true);
@@ -47,7 +55,10 @@ export function PostTranslation({
         throw Error(ui("refreshAndTryAgain"));
       const targets = published.flatMap((a) =>
         enabled
-          .filter((code) => code !== a.source_locale)
+          .filter(
+            (code) =>
+              code !== a.source_locale && (!only || only.includes(code)),
+          )
           .map((locale) => ({ id: a.id, locale })),
       );
       if (!targets.length) {

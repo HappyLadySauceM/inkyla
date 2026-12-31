@@ -3929,3 +3929,26 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
  .language-row > span:nth-last-child(2):not(:empty){order:3;width:100%;text-align:left;}
  .language-row > svg:last-child{margin-left:auto;}
 }
+
+.adaptive-sheet.translation-sheet > header {
+  padding: 18px 54px 16px 20px;
+  max-height: 32dvh;
+  overflow-y: auto;
+}
+.adaptive-sheet.translation-sheet > footer {
+  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+  max-height: 36dvh;
+  overflow-y: auto;
+}
+.translation-sheet details > summary {
+  cursor: pointer;
+  font-weight: 500;
+  padding-block: 8px;
+}
+.translation-sheet details[open] > summary { margin-bottom: 10px; }
+.translation-sheet legend { font-weight: 500; }
+.translation-sheet label:has(input:is([type=checkbox],[type=radio])) {
+  cursor: pointer;
+  align-items: center;
+  min-height: 30px;
+}
