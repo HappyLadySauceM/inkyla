@@ -2,6 +2,8 @@
 
 import { translation as messagesCatalog } from "@/lib/i18n/catalogs";
 import { useAdminLocale } from "@/lib/i18n/admin";
+import { Globe, Languages as LanguageIcon } from "lucide-react";
+import { TranslationSheet, TranslationRow } from "./translation-sheet";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
@@ -9,6 +11,7 @@ import type { Article, PageData } from "@/lib/api/types";
 import { localeNames, locales, type Locale } from "@/lib/i18n/locale";
 import { localPath, type Languages } from "@/lib/i18n/reading";
 import { TranslationControls, TranslationSuggestion } from "@site/translation";
+import { PostTranslation } from "./post-translation";
 import { FeatureHint } from "./feature-hint";
 import { LoadingRows, useAction, useData } from "./desk-data";
 import { SafeLink } from "./providers";
@@ -89,149 +92,289 @@ export function LanguageSettings({ mark }: { mark: Mark }) {
           <h3 className="font-semibold">{t("reading")}</h3>
           <p className="text-sm text-muted-foreground">{t("intro")}</p>
         </div>
-        <fieldset disabled={editing || busy} className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {locales.map((code) => (
-              <label className="flex items-center gap-2" key={code}>
-                <input
-                  type="checkbox"
-                  checked={enabled.includes(code)}
-                  disabled={code === primary}
-                  onChange={(e) =>
-                    change({
-                      enabled: e.target.checked
-                        ? [...enabled, code]
-                        : enabled.filter((c) => c !== code),
+        <TranslationRow
+          title={t("manage")}
+          value={enabled.map((l) => localeNames[l]).join(" · ")}
+          icon={<LanguageIcon size={18} />}
+          open={() => setEditing(true)}
+        />
+        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted-foreground">
+          <span>
+            {t("primary")} · {localeNames[primary]}
+          </span>
+          <span>
+            {t("missing")} · {t(missing)}
+          </span>
+        </div>
+        {editing && (
+          <TranslationSheet
+            title={t("reading")}
+            description={t("intro")}
+            close={() => {
+              setDraft(undefined);
+              mark(false);
+              setEditing(false);
+            }}
+            dirty={!!draft}
+            busy={busy}
+            footer={
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  disabled={!draft}
+                  onClick={() =>
+                    run(async () => {
+                      const updated = await api<Languages>(settingsPath, {
+                        method: "PUT",
+                        body: settings,
+                      });
+                      client.setQueryData([settingsPath], updated);
+                      setDraft(undefined);
+                      mark(false);
+                      setEditing(false);
                     })
                   }
-                />
-                <span lang={code}>{localeNames[code]}</span>
-              </label>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-4">
-            <label>
-              {t("primary")}{" "}
-              <select
-                value={primary}
-                onChange={(e) => change({ primary: e.target.value as Locale })}
-              >
-                {enabled.map((c) => (
-                  <option key={c} value={c}>
-                    {localeNames[c]}
-                  </option>
+                >
+                  {t("save")}
+                </Button>
+                {draft && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setDraft(undefined);
+                      mark(false);
+                      setEditing(false);
+                    }}
+                  >
+                    {t("cancel")}
+                  </Button>
+                )}
+              </div>
+            }
+          >
+            {" "}
+            <fieldset disabled={busy} className="grid gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {locales.map((code) => (
+                  <label className="flex items-center gap-2" key={code}>
+                    <input
+                      type="checkbox"
+                      checked={enabled.includes(code)}
+                      disabled={code === primary}
+                      onChange={(e) =>
+                        change({
+                          enabled: e.target.checked
+                            ? [...enabled, code]
+                            : enabled.filter((c) => c !== code),
+                        })
+                      }
+                    />
+                    <span lang={code}>{localeNames[code]}</span>
+                  </label>
                 ))}
-              </select>
-            </label>
-            <label>
-              {t("missing")}{" "}
-              <select
-                value={missing}
-                onChange={(e) =>
-                  change({ missing: e.target.value as Languages["missing"] })
-                }
-              >
-                <option value="prefer">{t("prefer")}</option>
-                <option value="include">{t("include")}</option>
-                <option value="separate">{t("separate")}</option>
-              </select>
-            </label>
-          </div>
-          <div className="flex gap-3">
-            <Button
-              disabled={!draft}
-              onClick={() =>
-                run(async () => {
-                  const updated = await api<Languages>(settingsPath, {
-                    method: "PUT",
-                    body: settings,
-                  });
-                  client.setQueryData([settingsPath], updated);
-                  setDraft(undefined);
-                  mark(false);
-                })
-              }
-            >
-              {t("save")}
-            </Button>
-            {draft && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setDraft(undefined);
-                  mark(false);
-                }}
-              >
-                {t("cancel")}
-              </Button>
-            )}
-          </div>
-        </fieldset>
-        {enabled.length < 2 && <FeatureHint feature="ai.translate" />}
+              </div>
+              <div className="flex flex-wrap gap-4">
+                <label>
+                  {t("primary")}{" "}
+                  <select
+                    value={primary}
+                    onChange={(e) =>
+                      change({ primary: e.target.value as Locale })
+                    }
+                  >
+                    {enabled.map((c) => (
+                      <option key={c} value={c}>
+                        {localeNames[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("missing")}{" "}
+                  <select
+                    value={missing}
+                    onChange={(e) =>
+                      change({
+                        missing: e.target.value as Languages["missing"],
+                      })
+                    }
+                  >
+                    <option value="prefer">{t("prefer")}</option>
+                    <option value="include">{t("include")}</option>
+                    <option value="separate">{t("separate")}</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+          </TranslationSheet>
+        )}
       </section>
-      {!draft && enabled.length > 1 && (
-        <Translations
-          key={settings.version}
-          enabled={enabled}
-          dirty={editing}
-          mark={(dirty) => {
-            setEditing(dirty);
-            mark(dirty);
-          }}
-        />
+      {enabled.length > 1 ? (
+        <>
+          <PolicyPanel enabled={enabled} primary={primary} />
+          <section className="panel px-5">
+            <ContentTranslation />
+          </section>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">{t("noLanguages")}</p>
+          <FeatureHint feature="ai.translate" />
+        </>
       )}
     </div>
   );
 }
 
+function PolicyPanel({
+  enabled,
+  primary,
+}: Pick<Languages, "enabled" | "primary">) {
+  const pages = useData<PageData[]>("/blog/pages");
+  const labels = useData<Label[]>("/admin/translation-labels");
+  return (
+    <TranslationControls
+      enabled={enabled}
+      primary={primary}
+      dirty={false}
+      items={[
+        ...(pages.data ?? []).map((v) => ({ ...v, kind: "page" as const })),
+        ...(labels.data ?? []),
+      ]}
+    />
+  );
+}
+
+type Filter = {
+  kind?: Kind | "sidebar" | "footer";
+  id?: string;
+  article?: Article;
+  compact?: boolean;
+};
+export function ContentTranslation(props: Filter) {
+  const t = messagesCatalog.useText(useAdminLocale());
+  const [open, set] = useState(false);
+  const [dirty, mark] = useState(false);
+  const settings = useData<Languages>(settingsPath);
+  if (!settings.data || settings.data.enabled.length < 2) return null;
+  const title = props.article
+    ? t("article") + " · " + t("translate")
+    : props.kind
+      ? t("translate") +
+        " · " +
+        t(props.kind === "footer" ? "navigation" : props.kind)
+      : t("content");
+  return (
+    <>
+      {props.kind || props.article ? (
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 text-sm text-primary"
+          title={title}
+          aria-label={title}
+          onClick={() => set(true)}
+        >
+          <Globe size={16} />
+          {!props.compact && title}
+        </button>
+      ) : (
+        <TranslationRow
+          title={title}
+          icon={<Globe size={18} />}
+          open={() => set(true)}
+        />
+      )}
+      {open && (
+        <TranslationSheet
+          title={title}
+          description={
+            props.article?.title ?? (!props.kind ? t("guide") : undefined)
+          }
+          dirty={dirty}
+          wide
+          close={() => {
+            mark(false);
+            set(false);
+          }}
+        >
+          <Translations
+            {...props}
+            enabled={settings.data.enabled}
+            dirty={dirty}
+            mark={mark}
+          />
+        </TranslationSheet>
+      )}
+    </>
+  );
+}
 function Translations({
   enabled,
   dirty,
   mark,
-}: {
-  enabled: Locale[];
-  dirty: boolean;
-  mark: Mark;
-}) {
+  kind,
+  id: fixed,
+  article,
+}: Filter & { enabled: Locale[]; dirty: boolean; mark: Mark }) {
   const t = messagesCatalog.useText(useAdminLocale());
   const pages = useData<PageData[]>("/blog/pages");
   const [id, setID] = useState("");
   const [selected, setLocale] = useState<Locale>();
   const labels = useData<Label[]>("/admin/translation-labels");
-  const items: Original[] = [
-    ...(pages.data ?? [])
-      .filter((p) => ["markdown", "html"].includes(p.format))
-      .map((p) => ({ ...p, kind: "page" as const })),
-    ...(labels.data ?? []),
-  ];
-  const source = items.find((v) => v.kind + v.id === id);
+  const sources: Original[] = article
+    ? [{ ...article, kind: "article", revision: article.published_revision! }]
+    : [
+        ...(pages.data ?? [])
+          .filter((p) => ["markdown", "html"].includes(p.format))
+          .map((p) => ({ ...p, kind: "page" as const })),
+        ...(labels.data ?? []),
+      ];
+  const items = sources.filter(
+    (v) =>
+      !kind ||
+      ((kind === "sidebar"
+        ? v.kind === "site" && v.id.startsWith("sidebar-")
+        : kind === "footer"
+          ? v.kind === "navigation" || v.id === "copyright"
+          : kind === v.kind &&
+            !(kind === "site" && v.id.startsWith("sidebar-"))) &&
+        (!fixed || fixed === v.id)),
+  );
+  const source =
+    article || fixed ? items[0] : items.find((v) => v.kind + v.id === id);
   const targets = enabled.filter((c) => c !== source?.source_locale);
   const locale = selected && targets.includes(selected) ? selected : targets[0];
   return (
-    <section className="panel grid min-w-0 gap-4 p-5">
-      <h3 className="font-semibold">{t("manual")}</h3>
-      <p className="text-sm text-muted-foreground">{t("guide")}</p>
+    <section className="grid min-w-0 gap-4">
+      {!article && source && <strong>{source.title}</strong>}
+      {!article && !pages.isPending && !labels.isPending && !items.length && (
+        <p>{t("unpublished")}</p>
+      )}
       {pages.error || labels.error ? (
         <p role="alert">{t("listError")}</p>
       ) : null}
       <fieldset className="flex min-w-0 flex-wrap gap-3" disabled={dirty}>
-        <label className="min-w-0">
-          {t("source")}{" "}
-          <select
-            className="max-w-full"
-            value={id}
-            onChange={(e) => setID(e.target.value)}
-          >
-            <option value="">{t("select")}</option>
-            {items.map((v) => (
-              <option key={v.kind + v.id} value={v.kind + v.id}>
-                {t(v.kind)}
-                {v.kind === "site" ? " · " + displayField(v.id, t) : ""} ·{" "}
-                {v.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!article && !fixed && (
+          <label className="min-w-0">
+            {t("source")}{" "}
+            <select
+              className="max-w-full"
+              value={id}
+              onChange={(e) => setID(e.target.value)}
+            >
+              <option value="">{t("select")}</option>
+              {items.map((v) => (
+                <option key={v.kind + v.id} value={v.kind + v.id}>
+                  {t(v.kind)}
+                  {v.kind === "site"
+                    ? " · " + displayField(v.id, t)
+                    : ""} · {v.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {source && (
           <label>
             {t("target")}{" "}
@@ -248,13 +391,18 @@ function Translations({
           </label>
         )}
       </fieldset>
-      <TranslationControls
-        items={items}
-        selected={source}
-        locale={locale}
-        enabled={enabled}
-        dirty={dirty}
-      />
+      {article ? (
+        <PostTranslation posts={[article]} detail disabled={dirty} />
+      ) : (
+        <TranslationControls
+          context
+          items={items}
+          selected={source}
+          locale={locale}
+          enabled={enabled}
+          dirty={dirty}
+        />
+      )}
       {source && locale && (
         <TranslationEditor
           key={source.kind + source.id + locale}
@@ -429,34 +577,38 @@ function TranslationEditor({
       {draft && saved.data?.version !== draft.version && (
         <p role="alert">{t("stale")}</p>
       )}
-      <details>
-        <summary>{t("compare")}</summary>
-        <h4>{raw.title}</h4>
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap">
-          {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
-        </pre>
-      </details>
-      {(Object.keys(fields) as (keyof Text)[])
-        .filter((key) =>
-          label
-            ? key === "title"
-            : source.kind === "article" || key !== "summary",
-        )
-        .map((key) => (
-          <label key={key} className="grid min-w-0 gap-1 text-sm">
-            {label ? t("text") : fields[key]}
-            <textarea
-              lang={locale}
-              className="w-full rounded-md border p-2"
-              rows={key === "body" ? 10 : label ? 3 : 1}
-              value={v[key] ?? ""}
-              onChange={(e) => {
-                setDraft({ ...v, [key]: e.target.value });
-                mark(true);
-              }}
-            />
-          </label>
-        ))}
+      <div className={label ? "grid gap-3" : "translation-compare"}>
+        <details open={!label}>
+          <summary>{t("compare")}</summary>
+          <h4>{raw.title}</h4>
+          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap">
+            {"source" in raw ? raw.source : "body" in raw ? raw.body : null}
+          </pre>
+        </details>
+        <div className="grid min-w-0 gap-3">
+          {(Object.keys(fields) as (keyof Text)[])
+            .filter((key) =>
+              label
+                ? key === "title"
+                : source.kind === "article" || key !== "summary",
+            )
+            .map((key) => (
+              <label key={key} className="grid min-w-0 gap-1 text-sm">
+                {label ? t("text") : fields[key]}
+                <textarea
+                  lang={locale}
+                  className="w-full rounded-md border p-2"
+                  rows={key === "body" ? 10 : label ? 3 : 1}
+                  value={v[key] ?? ""}
+                  onChange={(e) => {
+                    setDraft({ ...v, [key]: e.target.value });
+                    mark(true);
+                  }}
+                />
+              </label>
+            ))}
+        </div>
+      </div>{" "}
       <details>
         <summary>{t("preview")}</summary>
         <h4>{v.title}</h4>
@@ -468,6 +620,7 @@ function TranslationEditor({
       </details>
       <div className="flex flex-wrap items-center gap-3">
         <Button
+          type="button"
           disabled={(!draft && !changed) || !v.title.trim()}
           onClick={() => write("save")}
         >
@@ -475,6 +628,7 @@ function TranslationEditor({
         </Button>
         {draft && (
           <Button
+            type="button"
             variant="outline"
             onClick={() => {
               setDraft(undefined);
@@ -485,6 +639,7 @@ function TranslationEditor({
           </Button>
         )}
         <Button
+          type="button"
           disabled={!!draft || changed || v.published_revision === v.revision}
           onClick={() => write("publish")}
         >
@@ -492,6 +647,7 @@ function TranslationEditor({
         </Button>
         {v.published_revision > 0 && (
           <Button
+            type="button"
             disabled={!!draft}
             variant="outline"
             onClick={() => write("unpublish")}
@@ -513,6 +669,7 @@ function TranslationEditor({
             />
           </label>
           <Button
+            type="button"
             variant="outline"
             disabled={!!draft || history < 1 || history >= v.revision}
             onClick={async () => {

@@ -1,4 +1,5 @@
 "use client";
+import { ContentTranslation } from "./language-settings";
 import { useAdminText } from "@/lib/i18n/controls";
 
 import { useDeskMotion } from "./desk-motion";
@@ -296,7 +297,11 @@ export function Articles() {
                     >
                       <List size={16} />
                     </button>
-                    <PostTranslation posts={[a]} disabled={busy} />
+                    {a.published_revision && a.source_locale ? (
+                      <ContentTranslation compact article={a} />
+                    ) : (
+                      <PostTranslation posts={[a]} disabled={busy} />
+                    )}
                     <button
                       title={
                         a.published_revision ? ui("unpublish") : ui("publish")
@@ -954,6 +959,7 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
         submit={item ? ui("saveChanges") : ui("confirmCreation")}
       >
         {fields(item)}
+        {item && <ContentTranslation kind={kind} id={item.slug} />}
         {item && (
           <>
             <section className="references">

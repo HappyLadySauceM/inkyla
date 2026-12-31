@@ -30,10 +30,11 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   const settings = (await (await api.get("/api/v1/admin/languages")).json())
     .data;
   await page.getByRole("button", { name: "多语言", exact: true }).click();
+  await page.getByRole("button", { name: /管理语言/ }).click();
   await page.getByRole("checkbox", { name: "English" }).check();
   await page.getByRole("button", { name: "保存语言设置" }).click();
   await expect(
-    page.getByRole("combobox", { name: "原文", exact: true }),
+    page.getByRole("button", { name: "站点内容翻译" }),
   ).toBeVisible();
   await page.goto("/admin/posts");
   const row = page.getByRole("row").filter({ hasText: "多语言测试" });
@@ -41,7 +42,10 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     "href",
     "/admin/posts/" + a.id,
   );
-  await expect(row.getByRole("button", { name: "AI 翻译" })).toBeVisible();
+  await row.getByRole("button", { name: "文章 · 翻译" }).click();
+  await expect(page.getByLabel("译文标题")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await row.getByRole("checkbox").check();
   await expect(
     page.getByRole("button", { name: "批量翻译" }).locator("svg").first(),

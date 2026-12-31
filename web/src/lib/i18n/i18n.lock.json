@@ -2083,7 +2083,13 @@
     "publish": "25996815f1f39a585f95cb136aab965b",
     "unpublish": "a29108889981d736b996fc12fd2572f4",
     "history": "15088f425de5c6e82f533658999eeafc",
-    "load": "51c6c0a24c7734c3cbffaa700d2fe116"
+    "load": "51c6c0a24c7734c3cbffaa700d2fe116",
+    "manage": "40e0d8b20d863c3c755a94ab4df1fcd7",
+    "content": "10031c0f910ecc6d194460472627cb6a",
+    "translate": "a52a08335185f048cd4584768bc569e4",
+    "discardChanges": "01aeaa37eedefb79426938b665114e95",
+    "noLanguages": "da2c5bd8721e959ead01f98d196cfad8",
+    "review": "d644d333d13514367622b052eaa0e405"
   },
   "version.json": {
     "version": "cddcd389078c7127f4c049e40021ebb6",

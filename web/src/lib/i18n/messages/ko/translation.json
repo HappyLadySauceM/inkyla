@@ -62,5 +62,11 @@
   "publish": "번역 게시",
   "unpublish": "번역 게시 취소",
   "history": "수정 기록",
-  "load": "이전 버전 불러오기"
+  "load": "이전 버전 불러오기",
+  "manage": "언어 관리",
+  "content": "사이트 콘텐츠 번역",
+  "translate": "번역",
+  "discardChanges": "저장하지 않은 변경사항을 버릴까요?",
+  "noLanguages": "읽기 언어를 두 개 이상 활성화하세요",
+  "review": "다음 언어로 번역하고 공개할까요?"
 }

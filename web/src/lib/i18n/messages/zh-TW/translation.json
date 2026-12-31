@@ -62,5 +62,11 @@
   "publish": "發佈譯文",
   "unpublish": "撤回譯文",
   "history": "歷史修訂",
-  "load": "載入歷史版本"
+  "load": "載入歷史版本",
+  "manage": "管理語言",
+  "content": "網站內容翻譯",
+  "translate": "翻譯",
+  "discardChanges": "捨棄未儲存的變更？",
+  "noLanguages": "請先啟用至少兩種閱讀語言",
+  "review": "確定翻譯並公開發布以下語言版本？"
 }

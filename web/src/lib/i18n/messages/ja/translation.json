@@ -62,5 +62,11 @@
   "publish": "翻訳を公開",
   "unpublish": "翻訳を非公開にする",
   "history": "変更履歴",
-  "load": "過去の版を読み込む"
+  "load": "過去の版を読み込む",
+  "manage": "言語を管理",
+  "content": "サイトの翻訳",
+  "translate": "翻訳",
+  "discardChanges": "未保存の変更を破棄しますか？",
+  "noLanguages": "閲覧言語を2つ以上有効にしてください",
+  "review": "以下の言語に翻訳して公開しますか？"
 }

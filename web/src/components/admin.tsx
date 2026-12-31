@@ -1,4 +1,5 @@
 "use client";
+import { ContentTranslation } from "./language-settings";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useAdminText } from "@/lib/i18n/controls";
 
@@ -781,6 +782,22 @@ function Settings({
             mark(!!draft || v);
           }}
         />
+      )}
+      {[0, 1, 4, 6, 7, 11].includes(tab) && (
+        <div className="flex justify-end">
+          <ContentTranslation
+            key={tab}
+            kind={
+              tab === 11
+                ? "sidebar"
+                : tab === 4
+                  ? "footer"
+                  : tab === 6
+                    ? "navigation"
+                    : "site"
+            }
+          />
+        </div>
       )}
       <div
         ref={layoutArea}

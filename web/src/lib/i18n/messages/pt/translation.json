@@ -62,5 +62,11 @@
   "publish": "Publicar tradução",
   "unpublish": "Retirar tradução",
   "history": "Histórico",
-  "load": "Carregar versão"
+  "load": "Carregar versão",
+  "manage": "Gerir idiomas",
+  "content": "Traduções do site",
+  "translate": "Traduzir",
+  "discardChanges": "Descartar alterações não salvas?",
+  "noLanguages": "Ative pelo menos dois idiomas de leitura",
+  "review": "Traduzir e publicar nestes idiomas?"
 }

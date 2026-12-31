@@ -1,4 +1,5 @@
 "use client";
+import { ContentTranslation } from "./language-settings";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useEditorText } from "@/lib/i18n/controls";
 
@@ -301,7 +302,8 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
         </section>
       )}
       <h2>
-        <DeskText>{ui("customPage")}</DeskText>
+        <DeskText>{ui("customPage")}</DeskText>{" "}
+        <ContentTranslation kind="page" />
       </h2>
       {query.error ? (
         message(query.error, ui)
@@ -354,6 +356,10 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
                 </DeskText>
               </span>
               <div className="flex flex-wrap items-center gap-4 text-sm text-primary">
+                {Boolean(p.published_revision) &&
+                  ["markdown", "html"].includes(p.format) && (
+                    <ContentTranslation kind="page" id={p.id} compact />
+                  )}
                 {p.published_revision === p.revision && (
                   <Link href={"/pages/" + p.slug}>
                     <DeskText>{ui("visit")}</DeskText>{" "}
@@ -545,6 +551,10 @@ function Editor({
             <ArrowLeft size={20} />
           </Link>
           <h1>{saved ? ui("editPage") : ui("newPage")}</h1>
+          {saved?.published_revision &&
+          ["markdown", "html"].includes(saved.format) ? (
+            <ContentTranslation kind="page" id={saved.id} />
+          ) : null}
           <small>
             {dirty
               ? ui("unsaved")

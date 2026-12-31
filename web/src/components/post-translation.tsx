@@ -6,6 +6,8 @@ import { translatePosts } from "@site/post-translation";
 import type { Article } from "@/lib/api/types";
 import { api, message } from "@/lib/api/client";
 import type { Languages as Settings } from "@/lib/i18n/reading";
+import { translation } from "@/lib/i18n/catalogs";
+import { localeNames } from "@/lib/i18n/locale";
 import { useEditorText } from "@/lib/i18n/controls";
 import { useFeature } from "@/lib/features";
 import { OpenLicense } from "./feature-hint";
@@ -25,6 +27,7 @@ export function PostTranslation({
   detail?: boolean;
 }) {
   const ui = useEditorText();
+  const t = translation.useText(ui.locale);
   const allowed = useFeature("ai.translate");
   const activate = useContext(OpenLicense);
   const [pending, setPending] = useState(false);
@@ -51,6 +54,18 @@ export function PostTranslation({
         tip(ui("enableMoreReadingLanguagesInSiteSettings"), "error");
         return;
       }
+      if (
+        !window.confirm(
+          t("review") +
+            "\n" +
+            [...new Set(targets.map((x) => localeNames[x.locale]))].join(
+              " · ",
+            ) +
+            " × " +
+            targets.length,
+        )
+      )
+        return;
       tip(await translatePosts(targets, batch, ui.locale));
       done?.();
     } catch (error) {

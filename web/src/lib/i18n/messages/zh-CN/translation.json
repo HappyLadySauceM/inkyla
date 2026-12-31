@@ -62,5 +62,11 @@
   "publish": "发布译文",
   "unpublish": "撤回译文",
   "history": "历史修订",
-  "load": "载入历史版本"
+  "load": "载入历史版本",
+  "manage": "管理语言",
+  "content": "站点内容翻译",
+  "translate": "翻译",
+  "discardChanges": "放弃未保存的修改？",
+  "noLanguages": "请先启用至少两种阅读语言",
+  "review": "确认翻译并公开发布以下语言版本？"
 }

@@ -62,5 +62,11 @@
   "publish": "Publish translation",
   "unpublish": "Withdraw translation",
   "history": "Revision history",
-  "load": "Load revision"
+  "load": "Load revision",
+  "manage": "Manage languages",
+  "content": "Site translations",
+  "translate": "Translate",
+  "discardChanges": "Discard unsaved changes?",
+  "noLanguages": "Enable at least two reading languages first",
+  "review": "Translate and publish these languages publicly?"
 }

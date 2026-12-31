@@ -62,5 +62,11 @@
   "publish": "Übersetzung veröffentlichen",
   "unpublish": "Übersetzung zurückziehen",
   "history": "Verlauf",
-  "load": "Version laden"
+  "load": "Version laden",
+  "manage": "Sprachen verwalten",
+  "content": "Website übersetzen",
+  "translate": "Übersetzen",
+  "discardChanges": "Ungespeicherte Änderungen verwerfen?",
+  "noLanguages": "Mindestens zwei Lesesprachen aktivieren",
+  "review": "In diese Sprachen übersetzen und veröffentlichen?"
 }
