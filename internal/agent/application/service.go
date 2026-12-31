@@ -152,6 +152,10 @@ type Provider interface {
 	Seal(string, string) (string, error)
 	Generate(context.Context, Settings, string, string, []Message, bool, func(string) error) (TokenUsage, error)
 }
+type dispatchProvider interface {
+	GenerateWithAdmission(context.Context, Settings, string, string, []Message, bool, func(string) error, func() error) (TokenUsage, error)
+}
+
 type Service struct {
 	AllowFeature func(string) bool
 	ModelInUse   func(context.Context, string) bool
@@ -274,8 +278,11 @@ func (s *Service) call(ctx context.Context, c Settings, key, kind, visitor, mode
 	}
 	start := time.Now()
 	now := start.UTC()
-	if e := s.store.Reserve(ctx, kind, visitor, c, now); e != nil {
-		return e
+	reserve := func() error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return s.store.Reserve(ctx, kind, visitor, c, now)
 	}
 	switch {
 	case stream:
@@ -290,7 +297,28 @@ func (s *Service) call(ctx context.Context, c Settings, key, kind, visitor, mode
 		}
 
 	}
-	tokens, e := s.provider.Generate(ctx, c, key, model, msg, stream, emit)
+	var tokens TokenUsage
+	var e error
+	if p, ok := s.provider.(dispatchProvider); ok && kind == "chat" {
+		var rejected error
+		admitted := false
+		tokens, e = p.GenerateWithAdmission(ctx, c, key, model, msg, stream, emit, func() error {
+			rejected = reserve()
+			admitted = rejected == nil
+			return rejected
+		})
+		if rejected != nil {
+			return rejected
+		}
+		if !admitted {
+			return Unavailable
+		}
+	} else {
+		if e = reserve(); e != nil {
+			return e
+		}
+		tokens, e = s.provider.Generate(ctx, c, key, model, msg, stream, emit)
+	}
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	call := Call{ID: rand.Text(), Created: now.Unix(), Kind: kind, Model: model, Tokens: tokens.Total, InputTokens: tokens.Input, OutputTokens: tokens.Output, Success: e == nil, DurationMS: time.Since(start).Milliseconds()}

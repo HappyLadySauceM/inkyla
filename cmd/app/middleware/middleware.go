@@ -196,7 +196,7 @@ func RequestTimeout(timeout time.Duration, upload ...UploadPolicy) gin.HandlerFu
 	return func(c *gin.Context) {
 		bound := timeout
 		switch c.FullPath() {
-		case "/api/v1/blog/ai/chat", "/api/v1/admin/ai/summary", "/api/v1/admin/ai/test", "/api/v1/mcp":
+		case "/api/v1/blog/ai/chat", "/api/v1/admin/ai/summary", "/api/v1/admin/ai/test", "/api/v1/admin/ai/search/test", "/api/v1/mcp":
 			bound = 90 * time.Second
 			_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(bound + 5*time.Second))
 		}

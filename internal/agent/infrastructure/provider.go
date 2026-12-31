@@ -109,6 +109,12 @@ func requestFailure(err error) error {
 }
 
 func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model string, msg []app.Message, stream bool, emit func(string) error) (app.TokenUsage, error) {
+	return p.GenerateWithAdmission(ctx, c, secret, model, msg, stream, emit, nil)
+}
+
+// GenerateWithAdmission reserves usage after local validation, once for a logical generation.
+// GenerateWithAdmission 在本地校验通过后预留用量，兼容参数协商不重复扣减。
+func (p *Provider) GenerateWithAdmission(ctx context.Context, c app.Settings, secret, model string, msg []app.Message, stream bool, emit func(string) error, admit func() error) (app.TokenUsage, error) {
 	var usage app.TokenUsage
 	if !p.Ready() || p.Validate(c.URL) != nil {
 		return usage, app.Unavailable
@@ -139,7 +145,10 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 	t := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: 40 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
 	client := http.Client{Transport: t, Timeout: 85 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	request := func() (*http.Response, error) {
-		data, _ := json.Marshal(payload)
+		data, err := json.Marshal(payload)
+		if err != nil {
+			return nil, app.Invalid
+		}
 		req, e := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(data))
 		if e != nil {
 			return nil, app.Invalid
@@ -148,6 +157,12 @@ func (p *Provider) Generate(ctx context.Context, c app.Settings, secret, model s
 		req.Header.Set("Content-Type", "application/json")
 		if stream {
 			req.Header.Set("Accept", "text/event-stream, application/json")
+		}
+		if admit != nil {
+			if err := admit(); err != nil {
+				return nil, err
+			}
+			admit = nil
 		}
 		return client.Do(req)
 	}
