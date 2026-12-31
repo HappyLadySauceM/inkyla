@@ -130,11 +130,11 @@ export function HomeHero({
       return (
         motion?.turning ||
         event.defaultPrevented ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog:modal") ||
         document.body.hasAttribute("data-scroll-locked") ||
         (event.target instanceof Element &&
           event.target.closest(
-            "input, textarea, select, [contenteditable=true], [role=dialog], .menu-pop",
+            "input, textarea, select, [contenteditable=true], dialog[open], [role=dialog], .menu-pop",
           ))
       );
     }
