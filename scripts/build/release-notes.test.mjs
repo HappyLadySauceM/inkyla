@@ -4,7 +4,10 @@ import test from "node:test";
 import { stableNotes, validateNotes } from "./release-notes.mjs";
 
 test("current release follows the publishing contract", async () => {
-  await stableNotes((await readFile("pkg/version/VERSION", "utf8")).trim());
+  const version = (await readFile("pkg/version/VERSION", "utf8")).trim();
+  await stableNotes(version);
+  const compose = await readFile("docker-compose.production.yaml", "utf8");
+  assert.equal(compose.match(/inkyla:\$\{KC_TAG:-([^}]+)\}/)?.[1], version);
 });
 
 test("reject incomplete, duplicated or non-public release notes", async () => {
