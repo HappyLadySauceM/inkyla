@@ -2777,6 +2777,13 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "令牌当前版本",
+                        "name": "version",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -9618,6 +9625,9 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9670,6 +9680,9 @@
             "properties": {
                 "Enabled": {
                     "type": "boolean"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9690,6 +9703,9 @@
                 },
                 "Scopes": {
                     "type": "string"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9710,6 +9726,9 @@
                     "items": {
                         "$ref": "#/definitions/v1.MCPTokenResponse"
                     }
+                },
+                "version": {
+                    "type": "integer"
                 }
             }
         },

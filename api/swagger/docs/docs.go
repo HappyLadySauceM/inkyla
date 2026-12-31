@@ -2780,6 +2780,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "令牌当前版本",
+                        "name": "version",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -9621,6 +9628,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9673,6 +9683,9 @@ const docTemplate = `{
             "properties": {
                 "Enabled": {
                     "type": "boolean"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9693,6 +9706,9 @@ const docTemplate = `{
                 },
                 "Scopes": {
                     "type": "string"
+                },
+                "Version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9713,6 +9729,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/v1.MCPTokenResponse"
                     }
+                },
+                "version": {
+                    "type": "integer"
                 }
             }
         },

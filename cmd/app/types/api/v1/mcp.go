@@ -1,8 +1,9 @@
 package v1
 
 type MCPGrantRequest struct {
-	Name   string   `json:"Name"`
-	Scopes []string `json:"Scopes"`
+	Version int64    `json:"Version"`
+	Name    string   `json:"Name"`
+	Scopes  []string `json:"Scopes"`
 	// Unix seconds. Use 253402300799 for no expiration.
 	// Unix 秒，253402300799 表示无期限。
 	Expires int64 `json:"Expires"`
@@ -26,6 +27,7 @@ type MCPLog struct {
 }
 
 type MCPTokenResponse struct {
+	Version  int64  `json:"Version"`
 	ID       string `json:"ID"`
 	Name     string `json:"Name"`
 	Scopes   string `json:"Scopes"`
@@ -47,10 +49,12 @@ type MCPChange struct {
 }
 
 type MCPSwitchRequest struct {
-	Enabled bool `json:"Enabled"`
+	Version int64 `json:"Version"`
+	Enabled bool  `json:"Enabled"`
 }
 
 type MCPTokensResponse struct {
+	Version int64              `json:"version"`
 	Enabled bool               `json:"enabled"`
 	Tokens  []MCPTokenResponse `json:"tokens"`
 	Scopes  []string           `json:"scopes"`

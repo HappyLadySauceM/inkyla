@@ -164,9 +164,11 @@ python3 scripts/mcp-upload.py https://blog.example.com ./cover.webp
 
 MCP 使用无状态 Streamable HTTP，POST 接受 JSON-RPC，GET 不提供常驻流。反向代理须保留 Authorization、Accept 和 X-Upload-Proof，并放行上传大小。可在后台撤销或轮换令牌、关闭服务。控制台展示 AI 调用统计和近期 MCP 操作。在「调用详情」中选择时间范围，点击密钥筛选该客户端的记录，点击具体操作查看执行结果和可用的变更详情。记录按 UTC 统计，最多可查询最近 365 天。撤销会阻止后续请求，已经通过授权的请求可能继续执行。
 
+管理接口修改权限前，先读取 `GET /api/v1/admin/mcp/tokens`。服务开关使用响应顶层的 `version`，编辑和重新生成令牌使用对应令牌的 `Version`，写入时均作为请求体中的 `Version` 发送。撤销令牌时将令牌版本放入查询参数 `version`。遇到 HTTP 409 时，先保留本地编辑，再重新读取最新配置并核对差异，不要直接用新版本号重放旧请求。
+
 ### 用 MCP 发布页面并配置站点
 
-MCP 令牌权限和站点权益同时生效。使用 MCP 发布 ZIP 项目前还需单独确认公开附件。
+MCP 令牌权限和站点权益同时生效。拥有 `site` 权限可维护普通站点设置。字符聚合、自定义动效包等高级动效仍需开通对应权益。使用 MCP 发布 ZIP 项目前还需单独确认公开附件。
 
 1. 为令牌勾选读取、页面编辑和页面发布权限。修改站点设置还需 `site` 权限。撤回和删除分别需要 `withdraw` 和 `delete`。
 2. 调用 `create_page`，例如 `{"title":"作品","slug":"work","layout":"site","format":"html","source":"<h1>我的作品</h1>"}`。也可先上传 UTF-8 文件，再用 `source_asset_id` 代替 `source`，上限 512 KiB。导入会复制源码。更新时用 `get_page` 读取当前内容，向 `update_page` 提交完整页面字段、`id` 和 `version`。

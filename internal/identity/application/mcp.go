@@ -12,6 +12,7 @@ var ErrMCP = errors.New("invalid access grant")
 var MCPScopeNames = []string{"read", "write", "publish", "withdraw", "delete", "media", "visibility", "comments", "site", "summary", "pages", "page_publish"}
 
 type MCPToken struct {
+	Version         int64  `json:"Version"`
 	ID              string `json:"ID"`
 	Name            string `json:"Name"`
 	Actor           string `json:"-"`
@@ -50,12 +51,12 @@ type MCPUsage struct {
 }
 
 type MCPStore interface {
-	Enabled(context.Context) (bool, error)
-	Switch(context.Context, bool) error
+	State(context.Context) (bool, int64, error)
+	Switch(context.Context, bool, int64) error
 	Tokens(context.Context, string) ([]MCPToken, error)
 	Find(context.Context, string) (MCPToken, error)
 	Save(context.Context, MCPToken, string) error
-	Revoke(context.Context, string, string) error
+	Revoke(context.Context, string, string, int64) error
 	Log(context.Context, MCPLog, []MCPChange) error
 	Changes(context.Context, string) ([]MCPChange, error)
 	VisitLogs(context.Context, int64, int64, func(MCPLog)) error
@@ -78,8 +79,9 @@ func validExpiry(expires, now int64) bool {
 }
 
 type Grant struct {
-	Name   string   `json:"Name"`
-	Scopes []string `json:"Scopes"`
+	Version int64    `json:"Version"`
+	Name    string   `json:"Name"`
+	Scopes  []string `json:"Scopes"`
 	// Unix seconds. Use 253402300799 for no expiration.
 	// Unix 秒，253402300799 表示无期限。
 	Expires int64 `json:"Expires"`
@@ -106,7 +108,7 @@ func (m MCPAccess) Issue(ctx context.Context, actor, id string, g Grant) (string
 	if e != nil || u.Status != "active" || u.MustChangePassword {
 		return "", ErrMCP
 	}
-	t := MCPToken{ID: id, Actor: actor, SecurityVersion: u.SecurityVersion, Name: g.Name, Scopes: strings.Join(g.Scopes, ","), Expires: g.Expires}
+	t := MCPToken{Version: g.Version, ID: id, Actor: actor, SecurityVersion: u.SecurityVersion, Name: g.Name, Scopes: strings.Join(g.Scopes, ","), Expires: g.Expires}
 	mode := "update"
 	raw := ""
 	if id == "" || g.Rotate {
