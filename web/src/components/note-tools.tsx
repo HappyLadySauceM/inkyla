@@ -23,7 +23,7 @@ import { StateBadge } from "./overview";
 import { SafeLink } from "./providers";
 import { useDeskMotion } from "./desk-motion";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "./ui/sheet";
-import { AssetPicker } from "@/features/media/files";
+import { AssetPicker } from "@/features/media/asset-picker";
 import { fileBytes } from "@/features/media/file-preview";
 import { imageBytes, MediaImage } from "@/components/media-image";
 import { defaultUrlTransform } from "react-markdown";

@@ -47,7 +47,7 @@ import { Button } from "./ui/button";
 import { PageContent } from "./page-content";
 import dynamic from "next/dynamic";
 
-const MarkdownEditor = dynamic(() => import("./markdown-editor"), {
+const MarkdownEditor = dynamic(() => import("@/features/writer/markdown-editor"), {
   loading: function Loading() {
     const ui = useEditorText();
     return <p role="status">{ui("loadingEditor")}</p>;

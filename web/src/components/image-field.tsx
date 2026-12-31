@@ -3,7 +3,7 @@ import { DeskText } from "@/components/desk-heading";
 import { useState } from "react";
 import { CoreMark } from "./brand";
 import { ImageIcon } from "lucide-react";
-import { AssetPicker } from "@/features/media/files";
+import { AssetPicker } from "@/features/media/asset-picker";
 import { MediaImage } from "./media-image";
 import { file } from "@/lib/media/url";
 export function ImageField({

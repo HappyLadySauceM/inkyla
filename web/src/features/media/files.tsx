@@ -5,9 +5,7 @@ import { useDeskMotion } from "@/components/desk-motion";
 import { DeskText } from "@/components/desk-heading";
 import { tip } from "@/components/ui/tips";
 import { UploadWindow } from "./upload-window";
-import { ReferenceCard } from "@/components/reference-card";
 import {
-  useData,
   BatchBar,
   invalidateMedia,
   ask,
@@ -18,18 +16,17 @@ import {
   MediaImage,
   ListThumbnail,
 } from "@/components/media-image";
-import { useState, useRef, useEffect, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, assetBytes, message, uploadBytes } from "@/lib/api/client";
+import { useState, useRef, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, assetBytes, message } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
-import type { Article, Asset, AssetReference, Upload } from "@/lib/api/types";
+import type { Asset } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   List,
   LayoutGrid,
-  ZoomIn,
   ArrowUpRight,
   Globe,
   Download,
@@ -45,261 +42,20 @@ import {
   Image as ImageIcon,
   Package,
 } from "lucide-react";
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 import { Modal } from "@/components/ui/modal";
 import { useGuard } from "@/components/providers";
 import { FilePreview, fileBytes } from "./file-preview";
-const MiB = 1024 * 1024;
-const gridPageSize = 12;
+import { MiB, kinds, gridPageSize, useFiles } from "./use-files";
+import { ArticleList, type MediaArticle } from "./article-list";
+import { fileLink, References, TextEditor } from "./asset-actions";
 const libraryBatchSize = 60;
 const listPageSize = 10;
-const kinds = {
-  image: "图片",
-  document: "文档",
-  archive: "压缩包",
-  other: "其他",
-};
-function useFiles(
-  userID: string | undefined,
-  q: string,
-  kind: string,
-  visibility: string,
-  offset: number,
-  limit = gridPageSize + 1,
-  articleID?: string,
-) {
-  const params = new URLSearchParams({
-    ...(articleID ? { article_id: articleID } : {}),
-    q,
-    kind,
-    visibility,
-    offset: String(offset),
-    limit: String(limit),
-  }).toString();
-  return useQuery({
-    queryKey: ["files", userID, params],
-    enabled: !!userID,
-    staleTime: articleID ? 0 : 15_000,
-    queryFn: ({ signal }) => api<Asset[]>("/admin/files?" + params, { signal }),
-  });
-}
-export function AssetPicker({
-  onPick,
-  onClose,
-  publicImage = false,
-  title,
-}: {
-  onPick: (asset: Asset) => void;
-  onClose: () => void;
-  publicImage?: boolean;
-  title?: string;
-}) {
-  const ui = useMediaText();
-
-  const motion = useDeskMotion();
-  const [previewAsset, previewFile] = useState<Asset>();
-  const user = useSession(),
-    [offset, setOffset] = useState(0),
-    [search, setSearch] = useState("");
-  const query = useFiles(
-    user.data?.id,
-    search,
-    publicImage ? "image" : "",
-    publicImage ? "public" : "",
-    offset,
-  );
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <SheetContent {...motion} className="writer-sheet media-picker">
-        <SheetTitle>
-          {title ??
-            (publicImage ? ui("selectCoverImage") : ui("selectAttachment"))}
-        </SheetTitle>
-        <SheetDescription>
-          {publicImage
-            ? ui("publicImagesOnly")
-            : ui("clickToInsertAFileUseTheZoom")}
-        </SheetDescription>
-        <input
-          className="rounded-lg border p-3 text-sm"
-          placeholder={ui("searchFiles")}
-          aria-label={ui("searchFiles")}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setOffset(0);
-          }}
-        />
-        <div className="sheet-scroll" key={offset + search}>
-          {query.error ? (
-            <p role="alert">{message(query.error, ui)}</p>
-          ) : query.isPending ? (
-            <LoadingRows label={ui("loading3")} />
-          ) : !query.data.length ? (
-            <p>{ui("noMatchingFiles")}</p>
-          ) : (
-            <div className="picker-grid">
-              {query.data.slice(0, gridPageSize).map((a) => (
-                <div data-desk-item key={a.id}>
-                  <button onClick={() => onPick(a)} title={a.name}>
-                    {a.kind === "image" ? (
-                      <MediaImage
-                        alt=""
-                        width={240}
-                        height={150}
-                        src={imageBytes(a)}
-                      />
-                    ) : (
-                      <FileText />
-                    )}
-                    <strong>
-                      <DeskText>{a.name}</DeskText>
-                    </strong>
-                    <small>
-                      <DeskText>
-                        {a.visibility === "public"
-                          ? ui("public")
-                          : ui("private")}{" "}
-                        · {kinds[a.kind as keyof typeof kinds] || ui("file")}
-                      </DeskText>
-                    </small>
-                  </button>
-                  {a.kind === "image" && (
-                    <button
-                      aria-label={ui("imagePreview") + " " + a.name}
-                      className="magnify"
-                      onClick={() => previewFile(a)}
-                    >
-                      <ZoomIn size={17} />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="sheet-actions">
-          <Button
-            variant="outline"
-            disabled={!offset}
-            onClick={() => setOffset(offset - gridPageSize)}
-          >
-            <DeskText>{ui("previousPage")}</DeskText>
-          </Button>
-          {ui("page")} {1 + offset / gridPageSize} {ui("pages2")}
-          <Button
-            variant="outline"
-            disabled={(query.data?.length ?? 0) <= gridPageSize}
-            onClick={() => setOffset(offset + gridPageSize)}
-          >
-            <DeskText>{ui("nextPage")}</DeskText>
-          </Button>
-        </div>
-        {previewAsset && (
-          <FilePreview
-            key={previewAsset.id}
-            asset={previewAsset}
-            onClose={() => previewFile(undefined)}
-            images={query.data?.filter((a) => a.kind === "image")}
-            navigate={previewFile}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-type MediaArticle = Pick<Article, "id" | "title" | "slug"> & {
-  media_count: number;
-};
-
-function ArticleList({ open }: { open: (post: MediaArticle) => void }) {
-  const ui = useMediaText();
-  const [search, setSearch] = useState("");
-  const [offset, setOffset] = useState(0);
-  const posts = useData<{ rows: MediaArticle[]; total: number }>(
-    "/admin/articles?page=1&compact=1&media_counts=1&limit=12&offset=" +
-      offset +
-      "&q=" +
-      encodeURIComponent(search),
-  );
-  return (
-    <div className="space-y-4">
-      <input
-        className="min-h-11 w-full max-w-sm rounded-lg border bg-card px-3 text-sm"
-        aria-label={ui("searchArticles")}
-        placeholder={ui("searchPosts")}
-        value={search}
-        onChange={(e) => {
-          setOffset(0);
-          setSearch(e.target.value);
-        }}
-      />
-      {posts.error ? (
-        <p role="alert">{message(posts.error, ui)}</p>
-      ) : posts.isPending ? (
-        <LoadingRows label={ui("loading3")} />
-      ) : !posts.data.rows.length ? (
-        <p>{ui("noMatchingPosts")}</p>
-      ) : (
-        <ul className="management-list divide-y rounded-xl border bg-card">
-          {posts.data.rows.map((post) => (
-            <li key={post.id}>
-              <button
-                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60 disabled:opacity-60"
-                disabled={!post.media_count}
-                onClick={() => open(post)}
-              >
-                <FileText
-                  size={18}
-                  className="shrink-0 text-muted-foreground"
-                />
-                <span className="min-w-0 flex-1">
-                  <strong className="block truncate">
-                    {post.title || ui("untitled")}
-                  </strong>
-                  <small className="block truncate text-muted-foreground">
-                    /{post.slug}
-                  </small>
-                </span>
-                <span className="text-sm tabular-nums">
-                  {post.media_count} {ui("attachments")}
-                </span>
-                <ArrowUpRight size={16} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(offset > 0 || (posts.data?.total ?? 0) > 12) && (
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={offset === 0}
-            onClick={() => setOffset(offset - 12)}
-          >
-            {ui("previousPage")}
-          </Button>
-          <span>
-            {ui("page")} {offset / 12 + 1} {ui("pages2")}
-          </span>
-          <Button
-            variant="outline"
-            disabled={offset + 12 >= (posts.data?.total ?? 0)}
-            onClick={() => setOffset(offset + 12)}
-          >
-            {ui("nextPage")}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function Files() {
   const ui = useMediaText();
 
@@ -1131,187 +887,5 @@ export function Files() {
         </Modal>
       )}
     </section>
-  );
-}
-function fileLink(a: Asset) {
-  return (
-    location.origin +
-    (a.visibility === "public"
-      ? "/api/v1/files/" + a.id + "/bytes"
-      : fileBytes(a.id))
-  );
-}
-function References({ asset }: { asset: Asset }) {
-  const ui = useMediaText();
-
-  const query = useQuery({
-    queryKey: ["file-references", asset.id],
-    queryFn: ({ signal }) =>
-      api<AssetReference[]>("/admin/files/" + asset.id + "/references", {
-        signal,
-      }),
-  });
-  return (
-    <>
-      <section className="references">
-        <h3>
-          <span>{ui("references")}</span>
-          {query.data && (
-            <small>
-              {query.data.length} {ui("locations")}
-            </small>
-          )}
-        </h3>
-        {query.error ? (
-          <p role="alert">
-            {message(query.error, ui)}{" "}
-            <button
-              className="action-link"
-              onClick={() => void query.refetch()}
-            >
-              {ui("retry")}
-            </button>
-          </p>
-        ) : query.isPending ? (
-          <p role="status">{ui("loading3")}</p>
-        ) : query.data?.length ? (
-          <ul>
-            {query.data.map((r) => (
-              <li key={r.kind + r.id + r.slot}>
-                <ReferenceCard
-                  title={r.title}
-                  articleId={r.kind === "article" ? r.id : undefined}
-                >
-                  {r.kind === "page" ? (
-                    <Badge variant="secondary">
-                      {r.public
-                        ? ui("publicPage")
-                        : ui("pageRevision") + " " + r.slot.split(":")[1]}
-                    </Badge>
-                  ) : r.slot === "appearance" ? (
-                    <Badge variant="secondary">{ui("siteAppearance")}</Badge>
-                  ) : (
-                    <Badge variant="outline">
-                      {r.slot.endsWith(":cover") ? ui("cover") : ui("body")}
-                    </Badge>
-                  )}
-                  {r.kind !== "article" && r.public && (
-                    <Badge variant="outline" className="text-primary">
-                      {ui("public")}
-                    </Badge>
-                  )}
-                </ReferenceCard>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>{ui("noVisibleReferences")}</p>
-        )}
-      </section>
-    </>
-  );
-}
-function TextEditor({
-  initial,
-  onClose,
-  onSaved,
-}: {
-  initial: { asset: Asset; text: string };
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const ui = useMediaText();
-
-  const [text, setText] = useState(initial.text),
-    [name, setName] = useState(initial.asset.name),
-    [busy, setBusy] = useState(false),
-    guard = useGuard();
-  const dirty = text !== initial.text || name !== initial.asset.name;
-  useEffect(() => {
-    guard.setDirty(dirty || busy);
-    return () => guard.setDirty(false);
-  }, [dirty, busy, guard]);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    if (new TextEncoder().encode(text).byteLength > MiB) {
-      tip(ui("textCannotExceed1Mib"), "error");
-      return;
-    }
-    if (
-      initial.asset.visibility === "public" &&
-      !(await ask(ui("savingReplacesAllPublicReferencesContinue")))
-    )
-      return;
-    setBusy(true);
-    let upload: Upload | undefined;
-    try {
-      const file = new Blob([text], { type: "text/plain;charset=utf-8" });
-      upload = await api<Upload>("/admin/uploads", {
-        method: "POST",
-        body: {
-          name,
-          size: file.size,
-          asset_id: initial.asset.id,
-          expected_generation: initial.asset.generation,
-          confirm_public_replacement: initial.asset.visibility === "public",
-          text_edit: true,
-        },
-      });
-      await uploadBytes(
-        "/admin/uploads/" + upload.id + "/bytes",
-        file,
-        new AbortController().signal,
-        () => {},
-      );
-      upload = undefined;
-      guard.setDirty(false);
-      onSaved();
-    } catch (e) {
-      tip(
-        message(e, ui) +
-          (" " + ui("localChangesArePreservedCopyThemBeforeReopening")),
-        "error",
-      );
-    } finally {
-      if (upload)
-        await api("/admin/uploads/" + upload.id, { method: "DELETE" }).catch(
-          () => {},
-        );
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal
-      open
-      wide
-      title={ui("editText")}
-      description={ui("utf8TxtMdOnlyVersionChecksPrevent")}
-      onClose={async () => {
-        if (!busy && (!dirty || (await ask(ui("discardUnsavedText")))))
-          onClose();
-      }}
-    >
-      <form className="space-y-3" onSubmit={submit}>
-        <label className="block">
-          {ui("filename")}
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border p-2"
-          />
-        </label>
-        <label className="block">
-          {ui("textContent")}
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="min-h-72 w-full border p-2 font-mono"
-          />
-        </label>
-        <Button disabled={busy}>{ui("saveText")}</Button>
-      </form>
-    </Modal>
   );
 }

@@ -3,7 +3,7 @@ import { useEditorText } from "@/lib/i18n/controls";
 
 import { Popover } from "radix-ui";
 import { Check, ChevronDown, Search } from "lucide-react";
-import { CopyCode } from "./markdown";
+import { CopyCode } from "@/components/markdown";
 import { blockColors, emptyParagraphs } from "@/lib/headings";
 import { defaultUrlTransform } from "react-markdown";
 import {
@@ -59,7 +59,7 @@ import { useTheme } from "next-themes";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { FilePanelExtension } from "@blocknote/core/extensions";
 import { UploadWindow, type UploadKind } from "@/features/media/upload-window";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import type { Asset } from "@/lib/api/types";
 import "@blocknote/shadcn/style.css";
 
