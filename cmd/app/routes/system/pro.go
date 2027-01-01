@@ -90,7 +90,7 @@ func (h *proUpgrade) install(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, version.ErrProCode):
-			common.Fail(c, common.NewBadRequest("激活码无效，请使用 KC- 开头的一次性激活码，不要填写授权编号", nil))
+			common.Fail(c, common.NewBadRequest("激活码无效，请使用一次性激活码，不要填写授权编号", nil))
 		case errors.Is(err, version.ErrProInactive):
 			common.Fail(c, common.NewBadRequest("授权当前不可用，请检查生效时间、有效期和暂停状态", nil))
 		case errors.Is(err, version.ErrNoProAccess):

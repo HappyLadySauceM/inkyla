@@ -8,7 +8,7 @@ export async function agentFlow(p: Page) {
       ? "./chat-active.ts"
       : "./chat-inactive.ts";
   const { chatFlow }: typeof import("./chat-inactive") = await import(scenario);
-  await p.goto("/admin/mcp");
+  await p.goto("/admin/ai/mcp");
   await expect(p).toHaveURL(/\/admin\/ai\/mcp$/);
   await expect(p.getByRole("heading", { name: "AI 与 MCP" })).toBeVisible();
   const service = p.getByRole("switch", { name: "远程 MCP 服务" });
@@ -707,9 +707,9 @@ export async function agentFlow(p: Page) {
     }
     expect(await tool("site")).toEqual(baseline);
   }
-  await p.goto("/admin/mcp");
+  await p.goto("/admin/ai/mcp");
   const stale = await p.context().newPage();
-  await stale.goto("/admin/mcp");
+  await stale.goto("/admin/ai/mcp");
   for (const tab of [p, stale])
     await tab.locator(".agent-item button").first().click();
   await stale.getByLabel("令牌名称").fill("older-window");

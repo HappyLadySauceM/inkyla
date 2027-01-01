@@ -92,7 +92,7 @@ func TestAPIStartupDefaultOwner(t *testing.T) {
 				}
 			}
 			if mode == "empty" || mode == "existing" {
-				identifier, password, name := "KnowledgeCore", "KnowledgeCore", "KnowledgeCore"
+				identifier, password, name := "inkyla", "inkyla", "inkyla"
 				if mode == "existing" {
 					identifier, password, name = "Owner", "Custom-owner-password!", "Custom organization"
 				}

@@ -76,7 +76,7 @@ func TestInitializeDefaultCredentialCannotRepeat(t *testing.T) {
 	if err := command.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "KnowledgeCore/KnowledgeCore") {
+	if !strings.Contains(output.String(), "inkyla/inkyla") {
 		t.Fatal("default credential notice missing", output.String())
 	}
 	repeat := newInitializeCommand()
@@ -92,10 +92,10 @@ func TestInitializeDefaultCredentialCannotRepeat(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer service.Close()
-	if _, err := service.Identity.Login(context.Background(), identity.LoginCommand{Identifier: "knowledgecore@knowledge-core.local", Password: "KnowledgeCore"}); err != nil {
+	if _, err := service.Identity.Login(context.Background(), identity.LoginCommand{Identifier: "knowledgecore@knowledge-core.local", Password: "inkyla"}); err != nil {
 		t.Fatal("default credential did not authenticate", err)
 	}
-	if _, err := service.Identity.Login(context.Background(), identity.LoginCommand{Identifier: "KnowledgeCore", Password: "KnowledgeCore"}); err != nil {
+	if _, err := service.Identity.Login(context.Background(), identity.LoginCommand{Identifier: "inkyla", Password: "inkyla"}); err != nil {
 		t.Fatal("default username did not authenticate", err)
 	}
 }

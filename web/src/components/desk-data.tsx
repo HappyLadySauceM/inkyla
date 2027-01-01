@@ -169,7 +169,3 @@ export function BatchBar({
     </div>
   );
 }
-
-// Preserve the existing extension imports while core pages use the query module directly.
-// 保留已有扩展的导入路径，核心页面直接使用查询模块。
-export { invalidateMedia, useData } from "@/lib/api/desk";

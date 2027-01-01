@@ -418,8 +418,6 @@ export function UpdateSettings() {
             <p role="status">
               {ui("cannotReadTheLastTaskRun")}{" "}
               <code>inkyla launcher --status</code>
-              {ui("olderImagesUse")}{" "}
-              <code>knowledge-core launcher --status</code>
               {ui("toVerifyTheUpdate")}
             </p>
           )}
@@ -668,8 +666,6 @@ function UpdateProgress({
             {reconnecting || recovery ? (
               <p>
                 {ui("runInTheContainer")} <code>inkyla launcher --status</code>
-                {ui("olderImagesUse")}{" "}
-                <code>knowledge-core launcher --status</code>
                 {ui("toSeeResults")}
               </p>
             ) : (

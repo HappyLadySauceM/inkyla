@@ -20,7 +20,7 @@ const MaxPasswordBytes = 512
 // It is not a user-chosen secret and bypasses ValidatePassword; first login requires a change.
 // DefaultInitialPassword 是默认站点初始化的公开预设凭据，不属于用户自设密码，绕过
 // ValidatePassword；首次登录必须修改。
-const DefaultInitialPassword = "KnowledgeCore"
+const DefaultInitialPassword = "inkyla"
 
 var (
 	ErrInvalidEmail             = errors.New("invalid email address")
@@ -87,7 +87,7 @@ func NormalizeUsername(value string) (string, error) {
 // reservedUsernames 列出用户自选用户名不得占用的平台身份名称。初始化预置的用户名绕过该清单，
 // 与 DefaultInitialPassword 同理。
 var reservedUsernames = map[string]struct{}{
-	"admin": {}, "administrator": {}, "root": {}, "system": {}, "knowledgecore": {},
+	"admin": {}, "administrator": {}, "root": {}, "system": {}, "inkyla": {},
 	"owner": {}, "support": {}, "security": {}, "noreply": {}, "no-reply": {},
 }
 

@@ -4,27 +4,6 @@ const config: NextConfig = {
   output: "standalone",
   devIndicators: false,
   poweredByHeader: false,
-  async redirects() {
-    return [
-      { source: "/docs/:slug", destination: "/posts/:slug", permanent: true },
-      { source: "/workspace", destination: "/admin", permanent: true },
-      {
-        source: "/workspace/documents/:path*",
-        destination: "/admin/posts/:path*",
-        permanent: true,
-      },
-      {
-        source: "/workspace/files",
-        destination: "/admin/media",
-        permanent: true,
-      },
-      {
-        source: "/workspace/settings/site",
-        destination: "/admin/settings",
-        permanent: true,
-      },
-    ];
-  },
   async headers() {
     return [
       {
@@ -40,7 +19,6 @@ const config: NextConfig = {
         ],
       },
       ...[
-        "/workspace/:path*",
         "/admin/:path*",
         "/login",
         "/force-password-change",

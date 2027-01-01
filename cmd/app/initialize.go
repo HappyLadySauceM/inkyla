@@ -55,21 +55,24 @@ func newInitializeCommand() *cobra.Command {
 			return err
 		}
 		defer func() { resultErr = errors.Join(resultErr, service.Close()) }()
+		if !cmd.Flags().Changed("email") {
+			email = identity.DefaultOwnerEmail
+		}
 		result, err := service.Identity.InitializeOwner(cmd.Context(), identity.InitializeCommand{Email: email, Username: username, Password: string(password), DisplayName: name, OrganizationName: organization})
 		if err != nil {
 			return err
 		}
 		if defaultCredentials {
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Initialized owner %s and organization %s with the public default credential KnowledgeCore/KnowledgeCore; the password must be changed at first login\n", result.UserID, result.OrganizationID)
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Initialized owner %s and organization %s with the public default credential %s/%s; the password must be changed at first login\n", result.UserID, result.OrganizationID, username, identity.DefaultInitialPassword)
 			return err
 		}
 		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Initialized owner %s and organization %s\n", result.UserID, result.OrganizationID)
 		return err
 	}}
 	options.AddFlags(command)
-	command.Flags().StringVar(&email, "email", "KnowledgeCore@knowledge-core.local", "Owner email")
-	command.Flags().StringVar(&username, "username", "KnowledgeCore", "Owner sign-in username")
-	command.Flags().StringVar(&name, "name", "KnowledgeCore", "Owner display name")
+	command.Flags().StringVar(&email, "email", "", "Owner email")
+	command.Flags().StringVar(&username, "username", identity.DefaultOwnerName, "Owner sign-in username")
+	command.Flags().StringVar(&name, "name", identity.DefaultOwnerName, "Owner display name")
 	command.Flags().StringVar(&organization, "organization", "", "Organization name")
 	command.Flags().BoolVar(&stdin, "password-stdin", false, "Read the owner password from standard input")
 	if err := command.MarkFlagRequired("organization"); err != nil {

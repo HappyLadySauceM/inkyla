@@ -167,8 +167,6 @@ func accessRoutes(public, auth *gin.RouterGroup, s *id.Service, owners *org.Serv
 		target := "/account"
 		if r.User.MustChangePassword {
 			target = "/force-password-change"
-		} else if siteID, e := owners.OwnedSiteID(ctx, r.User.ID); e == nil && siteID != "" {
-			target = "/admin/account"
 		}
 		c.Redirect(303, target)
 	})
