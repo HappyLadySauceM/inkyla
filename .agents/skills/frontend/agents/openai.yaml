@@ -1,0 +1,4 @@
+interface:
+  display_name: "墨屿前端设计与审查"
+  short_description: "对照墨屿设计规范实现或审查页面、组件、交互、动效与性能"
+  default_prompt: "请使用 $frontend 对照墨屿设计规范检查本次页面和组件改动，并给出可复核的验收结果。"
