@@ -759,6 +759,37 @@ test("短屏勾选后分页仍可直接点击，手机端可触达底部操作",
   await expect(batch).toHaveCount(0);
 });
 
+test("编辑页折叠导航保留名称，属性弹窗逐层归还焦点", async ({ page: p }) => {
+  await login(p);
+  await expect(p.locator(".sidebar:visible .desk-brand")).toHaveAccessibleName(
+    /博客管理/,
+  );
+  const properties = p.getByRole("button", { name: "文章属性" });
+  const custom = p.getByRole("button", { name: "编辑自定义属性" });
+  await properties.press("Enter");
+  await custom.press("Enter");
+  await expect(p.getByRole("textbox", { name: "自定义属性" })).toBeFocused();
+  await p.keyboard.press("Escape");
+  await expect(custom).toBeFocused();
+  await p.keyboard.press("Escape");
+  await expect(properties).toBeFocused();
+});
+
+test("窄屏设置预览随表单滚动", async ({ page: p }) => {
+  await login(p);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/admin/settings");
+  await p.getByRole("button", { name: "SEO 优化" }).click();
+  const preview = p.locator(".site-preview");
+  await expect(preview).toContainText("分享卡片预览");
+  expect(
+    await preview.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  await p.getByLabel("SEO 描述").fill("很长的预览文字".repeat(12));
+  await expect(preview).toContainText("很长的预览文字");
+  await expect(p.getByRole("button", { name: "保存设置" })).toBeEnabled();
+});
+
 test("选区替换独立撤销，连续输入仍可整体撤销", async ({ page: p }) => {
   await login(p);
   const editor = p.locator(".bn-editor");

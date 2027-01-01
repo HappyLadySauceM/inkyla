@@ -273,7 +273,11 @@ export function Admin({
   );
   const sidebar = (
     <div className="sidebar">
-      <Link href="/admin" className="desk-brand">
+      <Link
+        href="/admin"
+        className="desk-brand"
+        aria-label={labels.blogAdmin + " inkyla"}
+      >
         <CoreMark size={36} />
         <span>
           {labels.blogAdmin}
