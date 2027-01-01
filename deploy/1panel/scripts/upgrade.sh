@@ -17,13 +17,13 @@ if [[ ${1:-} == --fresh ]]; then
   shopt -s dotglob nullglob
   entries=(data/* backups/* updates/*)
   if (( ${#entries[@]} )); then
-    echo "Expected empty V3 mounts." >&2
+    echo "Expected empty mounts." >&2
     exit 1
   fi
   exit 0
 fi
 if [[ ! -f updates/current.json || -L updates/current.json ]]; then
-  echo "Upgrade requires a running inkyla V3 instance." >&2
+  echo "Upgrade requires a running inkyla instance." >&2
   exit 1
 fi
 python3 -I - <<'PYTHON'
@@ -34,5 +34,5 @@ from pathlib import Path
 build = json.loads(Path("updates/current.json").read_bytes())["build"]
 if (not re.fullmatch(r"v3\.\d+\.\d+(-rc\.[1-9]\d*)?", build["version"])
         or build.get("edition") not in ("free", "pro")):
-    raise SystemExit("Cross-generation upgrades are disabled. Install V3 separately.")
+    raise SystemExit("Unsupported upgrade path. Check the installed version.")
 PYTHON

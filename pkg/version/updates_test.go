@@ -331,10 +331,10 @@ func TestSignedEditionManifest(t *testing.T) {
 	source.sign(t, key, r)
 	c.status.Current = Info{Version: "v2.7.0"}
 	if _, state := c.fetch(t.Context()); state != "external" {
-		t.Fatal("legacy client queried a V3 release source", state)
+		t.Fatal("unsupported client queried a release source", state)
 	}
 	if _, state := c.verify(source.raw, source.signature, r.Version, false); state != "external" {
-		t.Fatal("legacy update crossed into V3", state)
+		t.Fatal("update crossed a major version boundary", state)
 	}
 }
 
@@ -419,7 +419,7 @@ func TestAuthorizedEditionSwitch(t *testing.T) {
 	}
 }
 
-func TestV3PublicUpdateChannel(t *testing.T) {
+func TestPublicUpdateChannel(t *testing.T) {
 	key := updateTestKey(t)
 	pkg := &authorizedPackage{}
 	r := editionRelease()

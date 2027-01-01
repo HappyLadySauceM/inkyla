@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage verified inkyla V3 templates for manual import in 1Panel v2."""
+"""Stage verified inkyla templates for manual import in 1Panel v2."""
 
 import argparse
 import fcntl

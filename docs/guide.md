@@ -17,13 +17,13 @@
 
 | 环境 | 从这里开始 |
 | --- | --- |
-| 已有 1Panel v2 | [安装 V3 本地应用或维护已有 V3 实例](../deploy/1panel/README.md) |
+| 已有 1Panel v2 | [安装本地应用或维护已有实例](../deploy/1panel/README.md) |
 | 使用 Docker Compose | [单容器部署](#单容器部署) |
 | 需要修改源码 | [本地开发](#本地开发) |
 
-**第一次登录** 请先限制站点访问。空库的站主用户名和密码均为 `KnowledgeCore`，在 `/admin` 改密后再开放网站。建议先配置站点名称、公开地址和备份，再发布第一篇文章。
+**第一次登录** 请先限制站点访问。当前源码构建的空库站点，站主用户名和密码均为 `inkyla`，在 `/admin` 改密后再开放网站。建议先配置站点名称、公开地址和备份，再发布第一篇文章。
 
-已有 V3 的 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
+已有 1Panel 实例时，可在[计划任务中配置定时同步](../deploy/1panel/README.md#在-1panel-配置定时同步)。脚本下载并校验新版模板后，手动点击「同步本地应用」，再从「应用商店 → 可升级」操作原实例。博客后台更新应用程序，1Panel 负责更换镜像和启动器。两种更新请分开执行，升级前阅读[版本与恢复说明](versioning.md)。
 
 ## 本地开发
 
@@ -41,11 +41,11 @@ pnpm install --frozen-lockfile
 pnpm dev --experimental-https
 ```
 
-打开 [博客](https://localhost:3000) 或 [后台](https://localhost:3000/admin)。空数据库首次启动会创建默认站主，用户名和初始密码均为 `KnowledgeCore`，首次登录需要改密。已有数据库沿用原站主凭据。对外开放前务必更改默认密码。
+打开 [博客](https://localhost:3000) 或 [后台](https://localhost:3000/admin)。空数据库首次启动会创建默认站主，用户名和初始密码均为 `inkyla`，首次登录需要改密。已有数据库沿用原站主凭据。对外开放前务必更改默认密码。
 
 ## 运行与升级
 
-- SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。首次部署 PostgreSQL 时，设置 `database.driver: postgres` 并在独立空库执行 `bash sql/migrate.sh --config configs/config.yaml`。从 V3 归档恢复时保持目标库为空，跳过初始化迁移。两种数据库都支持本地媒体和[私有 S3 兼容桶](media-storage.md)。
+- SQLite 默认使用 `data/knowledge-core.db`，启动时自动执行增量迁移。首次部署 PostgreSQL 时，设置 `database.driver: postgres` 并在独立空库执行 `bash sql/migrate.sh --config configs/config.yaml`。从完整归档恢复时保持目标库为空，跳过初始化迁移。两种数据库都支持本地媒体和[私有 S3 兼容桶](media-storage.md)。
 - 生产环境设置 `KNOWLEDGE_CORE_IDENTITY_WEB_BASE_URL` 和 `KNOWLEDGE_CORE_WEB_ORIGIN` 为同一个 HTTPS 地址。Next.js 使用 `KNOWLEDGE_CORE_API_ORIGIN` 访问内部 API，默认值为 `http://127.0.0.1:8081`。通过 HTTPS 反向代理访问前端。
 - 公开文章使用 `/posts/{slug}`。旧文章和保留的工作区链接重定向至新路径。管理客户端需更新为 `/api/v1/admin`。后台从会话确定站点，原协作接口已移除。
 - 运行 `just api` 和 `just verify` 检查后端。前端验证见 [web](../web/README.md)。
@@ -54,7 +54,7 @@ pnpm dev --experimental-https
 
 更新前先[备份数据库与附件](backup-restore.md)，单独保管原密钥、配置和站点授权。站主打开 `/admin/updates`，按目的选择入口。
 
-- **切换到 Pro**　在「许可证与权益」中输入激活码。仅受管的 V3 稳定版支持[同版本换包](versioning.md#从-free-切换同版本-pro)。RC 和普通开发服务器不能直接换版。
+- **切换到 Pro**　在「许可证与权益」中输入激活码。仅受管的稳定版支持[同版本换包](versioning.md#从-free-切换同版本-pro)。RC 和普通开发服务器不能直接换版。
 - **更新当前版本**　在「系统更新」中检查[同版别更新](versioning.md#同版别更新到更高版本)。Free 使用公开更新源，Pro 使用当前绑定获取安装包。
 
 首次配置请核对[部署条件](versioning.md#部署条件)和[两种验签公钥](versioning.md#发行包与版本检查)。更新期间暂时无法访问时，先[查看启动器状态](versioning.md#维护期间排查)，不要重复提交。
@@ -116,7 +116,7 @@ Pro 可使用高级预设、调整参数并导入 JSON 动效包。站主登录�
 
 ## 单容器部署
 
-V3 处于开发阶段。1Panel v2 使用独立的 [V3 本地应用](../deploy/1panel/README.md)。正式版发行后可从 [V3 下载页](https://github.com/HappyLadySauceM/inkyla/releases) 下载带 `-1panel.tar.gz` 后缀的应用包。V2 站点请保留原程序和数据，使用匹配的工具[备份与恢复](backup-restore.md)。V3 需要独立空环境，当前不支持原地升级 V2 或将其备份直接导入 V3。
+1Panel 用户请按[本地应用安装指南](../deploy/1panel/README.md)操作。从[下载页](https://github.com/HappyLadySauceM/inkyla/releases)选择对应版本的 `-1panel.tar.gz` 应用包。升级前请[备份](backup-restore.md)。
 
 本地组合镜像支持 Linux amd64 和 arm64。请先确认发行渠道已提供所需架构，使用本地构建时见[版本管理](versioning.md)。启动器在 3000 端口统一接收请求，Next.js 和 Go API 分别监听容器内的回环地址 3001 和 8081。对外配置 HTTPS 反向代理，保留原始 Host 和 Origin，转发到宿主机 `127.0.0.1:3000`。存活检查用 `/livez`，就绪检查用 `/readyz`。
 
@@ -131,7 +131,7 @@ just --set image ghcr.io/happyladysaucem/inkyla build
 docker compose -f docker-compose.production.yaml up -d --pull never
 ```
 
-以上命令使用本机构建的 V3 镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。外部数据库和 S3 的端点必须能从容器访问。通过受保护的配置或 Compose 覆盖文件向服务注入相应凭据。禁止将 V3 服务连接到旧库，或与 V2 共用数据库、数据卷和上传目录。
+以上命令使用本机构建的镜像。首次对外开放前请完成改密。配置挂载到 `/etc/knowledge-core`，默认相对数据路径位于 `/var/lib/knowledge-core/data`。重建时保留版本卷。使用 PostgreSQL 时请在空库完成[迁移](../sql/migrate/README.md)，使用外部 Redis 时显式配置驱动和地址。外部数据库和 S3 的端点必须能从容器访问。通过受保护的配置或 Compose 覆盖文件向服务注入相应凭据。不同站点请使用独立的数据库、数据卷和上传目录。
 
 ## 构建
 
@@ -144,12 +144,12 @@ docker compose -f docker-compose.production.yaml up -d --pull never
 ### 接入 Codex
 
 1. 站主打开「AI 与 MCP → MCP 接入」（`/admin/ai/mcp`），启用远程服务，按客户端创建独立令牌。默认只读，30 天到期。新建或编辑时可勾选「无期限」（API 中 Expires 为 253402300799），仍可撤销和轮换。创建和重新生成时只显示一次原文。
-2. 把令牌保存在客户端的 `KNOWLEDGE_CORE_MCP_TOKEN` 环境变量中。将下列配置加入 Codex 的 `config.toml`，将域名替换为自己的站点，然后重启客户端。
+2. 把令牌保存在客户端的 `INKYLA_MCP_TOKEN` 环境变量中。将下列配置加入 Codex 的 `config.toml`，将域名替换为自己的站点，然后重启客户端。
 
 ```toml
 [mcp_servers.inkyla]
 url = "https://blog.example.com/api/v1/mcp"
-bearer_token_env_var = "KNOWLEDGE_CORE_MCP_TOKEN"
+bearer_token_env_var = "INKYLA_MCP_TOKEN"
 ```
 
 3. 通过 `tools/list` 查看当前授权可用工具。建议先试“读取控制台，列出最近文章”。只读授权也能读取草稿和私有附件，仅发给可信客户端。对于来源不明的文章、附件和评论，要求客户端将其作为数据处理，并在发布、删除等操作前请求人工确认。

@@ -25,8 +25,8 @@ func Apply(ctx context.Context, db *sql.DB) error {
 	return apply(ctx, db, false)
 }
 
-// ApplyForStartup refuses to upgrade an existing pre-V3 site in place.
-// ApplyForStartup 禁止服务在启动时原地改写旧版站点。
+// ApplyForStartup rejects unsupported migration histories.
+// ApplyForStartup 拒绝在启动时改写迁移历史不受支持的数据库。
 func ApplyForStartup(ctx context.Context, db *sql.DB) error {
 	return apply(ctx, db, true)
 }
@@ -87,7 +87,7 @@ func apply(ctx context.Context, db *sql.DB, startup bool) (result error) {
 		return fmt.Errorf("invalid SQLite migration history: %w", err)
 	}
 	if startup && len(applied) > 0 && applied["051_home_background.sql"] == "" {
-		return errors.New("pre-V3 SQLite site: use a new empty database for V3")
+		return errors.New("unsupported SQLite migration history: use a separate empty database")
 	}
 	for _, e := range files[len(applied):] {
 		body, sum := e.Bytes(), hashes[e.Name()]

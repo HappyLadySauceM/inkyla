@@ -1,16 +1,16 @@
-# inkyla V3 · Français
+# inkyla · Français
 
 [inkyla](../guide.md) · [Sauvegarde et restauration](../backup-restore.md) · [Notes de version](../releases/v3.0.0.md)
 
 ## Installer un site
 
-Utilisez une base vide, un nouveau dossier média et un volume de versions dédié à V3. Conservez V2, les données, les clés, la configuration et la licence. L’import direct est impossible.
+Utilisez une base de données vide, un nouveau dossier multimédia et un volume dédié aux versions.
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 Décompressez le modèle officiel dans le dossier des applications locales, synchronisez et créez une instance. Gardez le port privé. Limitez les accès, configurez un proxy inverse HTTPS et changez le mot de passe initial dans le tableau de bord.
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 

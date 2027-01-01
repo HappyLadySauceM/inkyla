@@ -1,16 +1,16 @@
-# inkyla V3 · 한국어
+# inkyla · 한국어
 
 [inkyla](../guide.md) · [백업 및 복구](../backup-restore.md) · [릴리스 노트](../releases/v3.0.0.md)
 
 ## 새 사이트 설치
 
-V3에는 빈 데이터베이스, 새 미디어 디렉터리와 별도 버전 볼륨을 사용하세요. V2 프로그램과 데이터, 키, 설정, 라이선스는 보관하세요. 직접 가져올 수 없습니다.
+빈 데이터베이스, 새 미디어 디렉터리와 별도 버전 볼륨을 사용하세요.
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 공식 템플릿을 로컬 앱 디렉터리에 풀고 동기화한 후 새 인스턴스를 만드세요. 컨테이너 포트를 공개하지 마세요. 접근을 제한하고 HTTPS 역방향 프록시를 설정한 뒤 관리 화면에서 초기 암호를 변경하세요.
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 

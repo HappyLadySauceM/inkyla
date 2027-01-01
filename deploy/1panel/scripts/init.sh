@@ -23,14 +23,14 @@ if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
   echo "PANEL_APP_PORT_HTTP must be in 1..65535" >&2
   exit 1
 fi
-# Check every mount before creating the first one. A failed install must leave V2 untouched.
-# 先检查全部挂载目录，确认没有旧数据后才能创建，避免安装失败时改动 V2。
+# Check every mount before creating the first one. Leave existing data untouched.
+# 先检查全部挂载目录，确认没有旧数据后才能创建，避免改动已有数据。
 shopt -s dotglob nullglob
 for dir in data backups updates; do
   entries=("$dir"/*)
   if [[ -L $dir || ( -e $dir && ( ! -d $dir || ! -r $dir || ! -x $dir ) ) ]] ||
      (( ${#entries[@]} )); then
-    echo "Install in a new empty V3 instance. Refusing to reuse $dir." >&2
+    echo "Install in a new empty instance. Refusing to reuse $dir." >&2
     exit 1
   fi
 done

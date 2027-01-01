@@ -1,16 +1,16 @@
-# inkyla V3 · 繁體中文
+# inkyla · 繁體中文
 
 [inkyla](../guide.md) · [備份與復原](../backup-restore.md) · [版本說明](../releases/v3.0.0.md)
 
 ## 安裝新站
 
-V3 需要空白資料庫、全新媒體目錄和獨立版本卷。保留 V2 程式、資料、金鑰、設定與授權，無法直接匯入。
+首次安裝請使用空白資料庫、全新媒體目錄和獨立版本卷。
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 將正式範本解壓縮到本機應用程式目錄，同步並建立新執行個體。請勿公開容器連接埠。先限制存取、設定 HTTPS 反向代理，再進入管理頁變更初始密碼。
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 
