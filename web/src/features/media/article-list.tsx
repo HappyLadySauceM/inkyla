@@ -6,8 +6,11 @@ import { LoadingRows } from "@/components/desk-data";
 import { useState } from "react";
 import { message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
-import { Button } from "@/components/ui/button";
+import { MediaPager } from "./media-pager";
 import { ArrowUpRight, FileText } from "lucide-react";
+
+const pageSize = 12;
+
 export type MediaArticle = Pick<Article, "id" | "title" | "slug"> & {
   media_count: NonNullable<Article["media_count"]>;
 };
@@ -17,7 +20,7 @@ export function ArticleList({ open }: { open: (post: MediaArticle) => void }) {
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
   const posts = useData<{ rows: MediaArticle[]; total: number }>(
-    "/admin/articles?page=1&compact=1&media_counts=1&limit=12&offset=" +
+    `/admin/articles?page=1&compact=1&media_counts=1&limit=${pageSize}&offset=` +
       offset +
       "&q=" +
       encodeURIComponent(search),
@@ -70,25 +73,14 @@ export function ArticleList({ open }: { open: (post: MediaArticle) => void }) {
           ))}
         </ul>
       )}
-      {(offset > 0 || (posts.data?.total ?? 0) > 12) && (
+      {(offset > 0 || (posts.data?.total ?? 0) > pageSize) && (
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={offset === 0}
-            onClick={() => setOffset(offset - 12)}
-          >
-            {ui("previousPage")}
-          </Button>
-          <span>
-            {ui("page")} {offset / 12 + 1} {ui("pages2")}
-          </span>
-          <Button
-            variant="outline"
-            disabled={offset + 12 >= (posts.data?.total ?? 0)}
-            onClick={() => setOffset(offset + 12)}
-          >
-            {ui("nextPage")}
-          </Button>
+          <MediaPager
+            offset={offset}
+            size={pageSize}
+            hasNext={offset + pageSize < (posts.data?.total ?? 0)}
+            go={setOffset}
+          />
         </div>
       )}
     </div>

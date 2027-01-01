@@ -18,6 +18,7 @@ import { api, assetBytes, message } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
 import type { Asset } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
+import { MediaPager } from "./media-pager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -507,23 +508,11 @@ export function Files() {
               {(postOffset > 0 ||
                 (linked.data?.length ?? 0) > gridPageSize) && (
                 <footer className="flex items-center gap-3">
-                  <Button
-                    variant="outline"
-                    disabled={!postOffset}
-                    onClick={() => setPostOffset(postOffset - gridPageSize)}
-                  >
-                    {ui("previousPage")}
-                  </Button>
-                  <span>
-                    {ui("page")} {postOffset / gridPageSize + 1} {ui("pages2")}
-                  </span>
-                  <Button
-                    variant="outline"
-                    disabled={(linked.data?.length ?? 0) <= gridPageSize}
-                    onClick={() => setPostOffset(postOffset + gridPageSize)}
-                  >
-                    {ui("nextPage")}
-                  </Button>
+                  <MediaPager
+                    offset={postOffset}
+                    hasNext={(linked.data?.length ?? 0) > gridPageSize}
+                    go={setPostOffset}
+                  />
                 </footer>
               )}
             </SheetContent>
@@ -781,30 +770,16 @@ export function Files() {
                 )}
                 {!query.isPending && (
                   <div className="flex items-center gap-3">
-                    <Button
-                      variant="outline"
-                      disabled={!batchOffset && !start}
-                      onClick={() => {
-                        setOffset(batchOffset + start - pageSize);
+                    <MediaPager
+                      animated
+                      offset={batchOffset + start}
+                      size={pageSize}
+                      hasNext={start + pageSize < files.length}
+                      go={(next) => {
+                        setOffset(next);
                         setSelected([]);
                       }}
-                    >
-                      <DeskText>{ui("previousPage")}</DeskText>
-                    </Button>
-                    <span>
-                      {ui("page")} {(batchOffset + start) / pageSize + 1}{" "}
-                      {ui("pages2")}
-                    </span>
-                    <Button
-                      variant="outline"
-                      disabled={start + pageSize >= files.length}
-                      onClick={() => {
-                        setOffset(batchOffset + start + pageSize);
-                        setSelected([]);
-                      }}
-                    >
-                      <DeskText>{ui("nextPage")}</DeskText>
-                    </Button>
+                    />
                   </div>
                 )}
               </CardContent>

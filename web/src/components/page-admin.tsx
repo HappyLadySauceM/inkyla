@@ -299,11 +299,11 @@ function Directory({ layout }: { layout: (tab: LayoutTab) => void }) {
         <ContentTranslation kind="page" />
       </h2>
       {query.error ? (
-        message(query.error, ui)
+        <span role="alert">{message(query.error, ui)}</span>
       ) : !pages ? (
         <LoadingRows label={ui("loadingPages")} />
       ) : !pages.length ? (
-        <div className="panel empty">
+        <div role="status" className="panel empty">
           {q
             ? ui("noMatchingCustomPages")
             : ui("createAPageOrCopyTheSampleLinks")}

@@ -218,7 +218,9 @@ export function ReadingTools({
     <>
       <div className="read-actions">
         {!!links.length && (
-          <button onClick={() => menu(true)}>{t("toc")}</button>
+          <button aria-haspopup="dialog" aria-expanded={toc} onClick={() => menu(true)}>
+            {t("toc")}
+          </button>
         )}
         <button
           onClick={async () => {
@@ -253,7 +255,12 @@ export function ReadingTools({
         onClose={() => menu(false)}
       >
         {links.map((h) => (
-          <a key={h.id} href={"#" + h.id} onClick={() => menu(false)}>
+          <a
+            key={h.id}
+            aria-current={h.id === active ? "location" : undefined}
+            href={"#" + h.id}
+            onClick={() => menu(false)}
+          >
             {h.text}
           </a>
         ))}

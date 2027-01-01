@@ -11,7 +11,7 @@ import { ReferenceCard } from "@/components/reference-card";
 import { Badge } from "@/components/ui/badge";
 import { StateBadge } from "@/components/overview";
 import { useData, useTerms, useStats } from "@/lib/api/desk";
-import { ask, LoadingRows, useAction, useListPage } from "@/components/desk-data";
+import { ask, ListFeedback, useAction, useListPage } from "@/components/desk-data";
 import { colorFor } from "@/lib/headings";
 import { Hash, Folder, ArrowUpRight } from "lucide-react";
 
@@ -226,13 +226,11 @@ export function Terms({ kind }: { kind: Term["kind"] }) {
       {pager}
       {!rows?.length && (
         <div className="empty">
-          {data.error ? (
-            message(data.error, ui)
-          ) : data.isLoading ? (
-            <LoadingRows label={ui("loading")} />
-          ) : (
-            ui("noMatches") + title
-          )}
+          <ListFeedback
+            error={data.error ? message(data.error, ui) : undefined}
+            loading={data.isLoading ? ui("loading") : undefined}
+            empty={ui("noMatches") + title}
+          />
         </div>
       )}
       <ConfigSheet

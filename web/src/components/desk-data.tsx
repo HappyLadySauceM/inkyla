@@ -105,6 +105,20 @@ export function useListPage<T>(items: T[], filter = "", size = 10) {
   };
 }
 
+export function ListFeedback({
+  error,
+  loading,
+  empty,
+}: {
+  error?: string;
+  loading?: string;
+  empty: string;
+}) {
+  if (error) return <span role="alert">{error}</span>;
+  if (loading) return <LoadingRows label={loading} />;
+  return <span role="status">{empty}</span>;
+}
+
 export function Pager({
   size = 10,
   page,
@@ -129,7 +143,9 @@ export function Pager({
       <button type="button" disabled={!page} onClick={() => go(page - 1)}>
         <DeskText>{ui("previousPage")}</DeskText>
       </button>
-      {page + 1} / {Math.max(1, Math.ceil(total / size))}
+      <span aria-live="polite" aria-atomic="true">
+        {page + 1} / {Math.max(1, Math.ceil(total / size))}
+      </span>
       <button
         type="button"
         disabled={(page + 1) * size >= total}
