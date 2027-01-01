@@ -759,10 +759,17 @@ test("短屏勾选后分页仍可直接点击，手机端可触达底部操作",
   const batch = p.getByRole("group", { name: "批量操作" });
   await expect(batch).toBeVisible();
   await expect.poll(hit).toBe(true);
-  await p.setViewportSize({ width: 390, height: 844 });
-  await next.scrollIntoViewIfNeeded();
+  await p.setViewportSize({ width: 1280, height: 600 });
   await expect.poll(hit).toBe(true);
-  await expect(batch).toBeInViewport();
+  for (const size of [
+    { width: 1023, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
+    await p.setViewportSize(size);
+    await next.scrollIntoViewIfNeeded();
+    await expect.poll(hit).toBe(true);
+    await expect(batch).toBeInViewport();
+  }
   await next.click();
   await expect(rows).toHaveCount(3);
   await expect(batch).toHaveCount(0);
