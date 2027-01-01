@@ -46,7 +46,7 @@ test("each language has a linked quick start with valid local references", async
 
 test("V4 notes use tagged guides and reject unsupported versions", async () => {
   const text = await stableNotes("v4.0.0");
-  for (const version of ["v2.0.0", "v4.0.0-rc.1", "v5.0.0"]) {
+  for (const version of ["v2.0.0", "v4.0.0-rc.1", "v05.0.0"]) {
     assert.throws(() => validateNotes(text.replaceAll("v4.0.0", version), version));
   }
 });

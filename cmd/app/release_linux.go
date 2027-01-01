@@ -18,7 +18,6 @@ import (
 	goruntime "runtime"
 	"strings"
 
-	"golang.org/x/mod/semver"
 	"golang.org/x/sys/unix"
 
 	"github.com/HappyLadySauceM/inkyla/pkg/version"
@@ -45,7 +44,7 @@ func readBuild(dir string) (buildInfo, error) {
 	if err != nil {
 		return build, err
 	}
-	if json.Unmarshal(raw, &build) != nil || semver.Major(build.Version) != "v3" || len(build.Commit) != 40 {
+	if json.Unmarshal(raw, &build) != nil || !version.SupportedBuild(build.Version) || len(build.Commit) != 40 {
 		return build, errors.New("invalid build metadata")
 	}
 	arch := build.Arch
@@ -294,7 +293,7 @@ func validateRelease(old, dir string, active buildInfo, r *version.Release) erro
 	}
 	swap := active.Version == r.Version
 	if swap {
-		if active.Commit != build.Commit || semver.Major(active.Version) != "v3" || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
+		if active.Commit != build.Commit || !version.SupportedBuild(active.Version) || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
 			return errors.New("invalid edition transition")
 		}
 	} else if !version.CanAdvance(active.Version, build.Version) || active.Edition != build.Edition {

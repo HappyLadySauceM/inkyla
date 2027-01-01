@@ -19,7 +19,6 @@ from pathlib import Path
 REPO = "HappyLadySauceM/inkyla"
 APP = "inkyla-v3"
 IMAGE = "ghcr.io/happyladysaucem/inkyla"
-MAJOR = 3
 LIMIT = 2 * 1024 * 1024
 
 
@@ -91,7 +90,7 @@ def unpack(blob, digest, version, root):
 
 def validate_template(root, version, app):
     if app.exists() and any(
-        re.fullmatch(r"\d+\.\d+\.\d+", p.name) and not p.name.startswith(f"{MAJOR}.")
+        re.fullmatch(r"\d+\.\d+\.\d+", p.name) and not p.name.startswith(version.split(".")[0] + ".")
         for p in app.iterdir()
     ):
         raise ValueError("Refusing mixed template generations")
@@ -117,9 +116,9 @@ def sync(panel, release):
     if (
         release["draft"]
         or release["prerelease"]
-        or not re.fullmatch(rf"v{MAJOR}\.\d+\.\d+", tag)
+        or not re.fullmatch(r"v(?:[3-9]|[1-9][0-9]{1,6})\.\d+\.\d+", tag)
     ):
-        raise ValueError(f"Only stable {MAJOR}.x templates are supported")
+        raise ValueError("Only stable templates from v3 onward are supported")
     version = tag[1:]
     name = f"knowledge-core-{tag}-1panel.tar.gz"
     asset = next((a for a in release["assets"] if a["name"] == name), None)

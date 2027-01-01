@@ -90,7 +90,7 @@ class TemplateSyncTest(unittest.TestCase):
 
     def test_reject_wrong_generation_or_unverified_assets(self):
         for params in (
-            {"tag": "v2.7.0"}, {"tag": "v4.0.0"}, {"tag": "v3.0.0-rc.1"},
+            {"tag": "v2.7.0"}, {"tag": "v04.0.0"}, {"tag": "v3.0.0-rc.1"},
             {"prerelease": True}, {"draft": True}, {"digest": "wrong"},
             {"root": "../escape"}, {"repo": "inkyla-v3"}, {"repo": "knowledge-core"}, {"root": "knowledge-core"}, {"extra_image": "image: old"},
             {"meta": "  key: knowledge-core\n  crossVersionUpdate: false"},
@@ -124,6 +124,8 @@ class PanelScriptsTest(unittest.TestCase):
         self.root = Path(temp.name)
         for directory in ("scripts", "configs"):
             shutil.copytree(SOURCE / directory, self.root / directory)
+        upgrade = self.root / "scripts/upgrade.sh"
+        upgrade.write_text(upgrade.read_text().replace("@TARGET_MAJOR@", "v3"))
         (self.root / ".env").write_text("KC_SITE_URL=https://example.org\nPANEL_APP_PORT_HTTP=3100\n")
         # Simulate Linux ownership checks without requiring root or touching real mounts.
         # 模拟 Linux 属主校验，测试无需 root，也不操作实际挂载。
@@ -158,6 +160,14 @@ class PanelScriptsTest(unittest.TestCase):
         (self.root / "updates").symlink_to(self.root / "configs")
         self.script("init", False)
         self.assertFalse((self.root / "data").exists())
+
+    def test_v4_rejects_existing_v3(self):
+        script = self.root / "scripts/upgrade.sh"
+        script.write_text((SOURCE / "scripts/upgrade.sh").read_text().replace("@TARGET_MAJOR@", "v4"))
+        self.script("init", True)
+        for version, accepted in [("v3.2.0", False), ("v4.0.0", True), ("v5.0.0", False)]:
+            (self.root / "updates/current.json").write_text(json.dumps({"build": {"version": version, "edition": "free"}}))
+            self.script("upgrade", accepted)
 
     def test_new_instance_and_upgrade_guard(self):
         self.script("init", True)

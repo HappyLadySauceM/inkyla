@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 
 build = json.loads(Path("updates/current.json").read_bytes())["build"]
-if (not re.fullmatch(r"v3\.\d+\.\d+(-rc\.[1-9]\d*)?", build["version"])
+if (not re.fullmatch(r"@TARGET_MAJOR@\.\d+\.\d+(-rc\.[1-9]\d*)?", build["version"])
         or build.get("edition") not in ("free", "pro")):
     raise SystemExit("Unsupported upgrade path. Check the installed version.")
 PYTHON
