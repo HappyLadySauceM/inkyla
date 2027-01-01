@@ -303,7 +303,7 @@
   "operator": "Operador",
   "conflictCheckForDuplicateNamesExistingReferencesOr": "Conflict. verifica para nomes duplicados, referências existentes ou versões mais recentes.",
   "success2": "Sucesso",
-  "discardChanges": "Descarregar mudanças",
+  "discardChanges": "Descartar alterações",
   "discardUnsavedConfiguration": "Descartar configurações não salvas?",
   "sensitiveOperations": "Operações sensíveis",
   "file": "Arquivo",

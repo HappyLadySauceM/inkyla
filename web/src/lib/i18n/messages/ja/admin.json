@@ -303,7 +303,7 @@
   "operator": "オペレーター",
   "conflictCheckForDuplicateNamesExistingReferencesOr": "複数の名前、既存の参照、またはより新しいバージョンを確認します。",
   "success2": "成功",
-  "discardChanges": "変更を無視",
+  "discardChanges": "変更を破棄",
   "discardUnsavedConfiguration": "未保存の設定を破棄しますか？",
   "sensitiveOperations": "敏感な作業",
   "file": "ファイル",

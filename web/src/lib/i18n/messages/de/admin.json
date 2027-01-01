@@ -303,7 +303,7 @@
   "operator": "Betreiber",
   "conflictCheckForDuplicateNamesExistingReferencesOr": "Konflikt: Überprüfen Sie duplikate Namen, bestehende Referenzen oder neuer Versionen.",
   "success2": "Erfolg",
-  "discardChanges": "Veränderungen verhindern",
+  "discardChanges": "Änderungen verwerfen",
   "discardUnsavedConfiguration": "Ungespeicherte Einstellungen verwerfen?",
   "sensitiveOperations": "Empfindliche Operationen",
   "file": "Datei",

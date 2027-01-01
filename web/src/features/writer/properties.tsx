@@ -247,6 +247,7 @@ export function PropertySheet({
                     <summary>{ui("addTag")}</summary>
                     <div>
                       <input
+                        aria-label={ui("findOrCreateATag")}
                         placeholder={ui("findOrCreateATag")}
                         maxLength={40}
                         value={filter}
@@ -389,6 +390,7 @@ export function PropertySheet({
       >
         <textarea
           className="border rounded-lg p-3 font-mono"
+          aria-label={ui("customProperties")}
           rows={10}
           value={custom}
           onChange={(e) => properties(e.target.value)}

@@ -256,7 +256,21 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
   .desk .batch-bar > div button { flex: 1; font-size: 13px; padding-inline: 8px; }
   .batch-bar > div svg { display: none; }
   .desk .batch-bar > button { min-height: 32px; }
-  .desk > .desk-body > main:has(.media-library, .records, .review-card) { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
+  /* Keep one scrollport and trade its bottom padding for toolbar space on selection.
+     选中后把滚动区的底部留白让给工具栏，保持滚动范围和行位置。 */
+  .desk > .desk-body:has(> main :is(.media-library, .records, .review-card)) {
+    --batch-space: calc(118px + env(safe-area-inset-bottom));
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-padding-top: 62px;
+  }
+  .desk > .desk-body > main:has(.media-library, .records, .review-card) {
+    padding-bottom: var(--batch-space);
+  }
+  .desk > .desk-body:has(> main .batch-bar) {
+    height: calc(100dvh - var(--batch-space));
+  }
+  .desk > .desk-body > main:has(.batch-bar) { padding-bottom: 0; }
   body:has(.batch-bar) .desk-tips { bottom: calc(118px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -296,6 +310,16 @@ body:has(.batch-bar, .settings-page > footer, .adaptive-sheet > footer, .sheet-a
   .media-grid .thumbnail { margin-bottom: 8px; }
   .media-library .media-grid .media-meta { row-gap: 4px; }
   .media-library .media-grid .media-meta > span { line-height: 20px; }
+}
+@media (min-width: 1024px) and (max-height: 690px) {
+  .media-library:has(.media-list) .batch-bar {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    padding-block: 5px;
+  }
+  .media-library:has(.media-list) > :not(:last-child),
+  .media-library [data-slot="card-content"]:has(.media-list) > :not(:last-child) {
+    margin-bottom: 6px;
+  }
 }
 @media (max-height: 960px) {
   .sidebar { gap: 5px; }

@@ -303,7 +303,7 @@
   "operator": "Оператор",
   "conflictCheckForDuplicateNamesExistingReferencesOr": "Конфликт. проверьте для дублированных имен, имеющихся ссылок или более новых версий.",
   "success2": "Успех",
-  "discardChanges": "Открыть изменения",
+  "discardChanges": "Отменить изменения",
   "discardUnsavedConfiguration": "Отменить несохранённые изменения настроек?",
   "sensitiveOperations": "Чувствительные операции",
   "file": "Файлы",

@@ -709,11 +709,7 @@ test("已移除的工作区和文档入口不再跳转", async ({ request }) => 
   }
 });
 
-test("媒体列表每页十项，短屏下勾选和切换视图时仍能看到分页", async ({
-  page: p,
-}) => {
-  await p.setViewportSize({ width: 1280, height: 720 });
-  await login(p);
+async function mockDocumentList(p: Page) {
   const files = Array.from({ length: 13 }, (_, i) => ({
     id: String(i + 1),
     name: "文档-" + (i + 1) + ".pdf",
@@ -728,6 +724,62 @@ test("媒体列表每页十项，短屏下勾选和切换视图时仍能看到�
       json: { data: files.slice(offset, offset + Number(params.get("limit"))) },
     });
   });
+}
+
+test("短屏勾选后分页仍可直接点击，手机端可触达底部操作", async ({
+  page: p,
+}) => {
+  await login(p);
+  await mockDocumentList(p);
+  await p.setViewportSize({ width: 1280, height: 650 });
+  await p.goto("/admin/media");
+  await p.getByRole("button", { name: "列表视图" }).click();
+  const rows = p.locator(".media-list > li");
+  const next = p.getByRole("button", { name: "下一页" });
+  const hit = () =>
+    next.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return el.contains(
+        document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        ),
+      );
+    });
+  await rows.first().getByRole("checkbox").check();
+  const batch = p.getByRole("group", { name: "批量操作" });
+  await expect(batch).toBeVisible();
+  await expect.poll(hit).toBe(true);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await next.scrollIntoViewIfNeeded();
+  await expect.poll(hit).toBe(true);
+  await expect(batch).toBeInViewport();
+  await next.click();
+  await expect(rows).toHaveCount(3);
+  await expect(batch).toHaveCount(0);
+});
+
+test("选区替换独立撤销，连续输入仍可整体撤销", async ({ page: p }) => {
+  await login(p);
+  const editor = p.locator(".bn-editor");
+  await expect(editor).toHaveAccessibleName("块编辑");
+  await editor.locator("p").first().click();
+  await p.keyboard.type("abc");
+  await p.keyboard.press("Shift+ArrowLeft");
+  await p.keyboard.insertText("X");
+  await expect(editor).toHaveText("abX");
+  await p.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText("abc");
+  await p.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText("");
+});
+
+test("媒体列表每页十项，短屏下勾选和切换视图时仍能看到分页", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 1280, height: 720 });
+  await login(p);
+  await mockDocumentList(p);
   await p.goto("/admin/media");
   await expect(p.locator(".media-grid > li")).toHaveCount(12);
   const list = p.getByRole("button", { name: "列表视图" });

@@ -270,7 +270,10 @@ export function ContentTranslation(props: Filter) {
   const [open, set] = useState(false);
   const [dirty, mark] = useState(false);
   const settings = useData<Languages>(settingsPath);
-  if (!settings.data || settings.data.enabled.length < 2) return null;
+  if (!settings.data || settings.data.enabled.length < 2)
+    return props.article ? (
+      <PostTranslation posts={[props.article]} disabled={settings.isPending} />
+    ) : null;
   const title = props.article
     ? t("article") + " · " + t("translate")
     : props.kind

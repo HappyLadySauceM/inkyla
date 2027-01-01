@@ -13,6 +13,8 @@ import {
   useImperativeHandle,
   type Ref,
 } from "react";
+import { closeHistory } from "@tiptap/pm/history";
+import { Plugin } from "@tiptap/pm/state";
 import hljs from "highlight.js/lib/common";
 import { common, createLowlight } from "lowlight";
 import { createHighlightPlugin } from "prosemirror-highlight";
@@ -284,6 +286,28 @@ function createDocument({ initial }: Props, locale: keyof typeof dictionaries) {
     dictionary: { ...dictionaries[locale] },
     schema,
     extensions: [
+      createExtension({
+        key: "selectionHistory",
+        prosemirrorPlugins: [
+          new Plugin({
+            props: {
+              handleDOMEvents: {
+                beforeinput(view, event) {
+                  // The native selection can change before ProseMirror reads it.
+                  // 浏览器选区可能先于编辑器更新，替换选区时单独分组撤销。
+                  if (
+                    !event.isComposing &&
+                    event.inputType === "insertText" &&
+                    view.dom.ownerDocument.getSelection()?.isCollapsed === false
+                  )
+                    view.dispatch(closeHistory(view.state.tr));
+                  return false;
+                },
+              },
+            },
+          }),
+        ],
+      }),
       createExtension({
         key: "codeHighlight",
         prosemirrorPlugins: [
@@ -610,6 +634,10 @@ export default function BlockEditor(props: Props) {
     }
   });
   const editor = doc?.editor;
+  const editorLabel = ui("blockEditor");
+  useLayoutEffect(() => {
+    editor?.domElement?.setAttribute("aria-label", editorLabel);
+  }, [editor, editorLabel]);
   const resume = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     if (!doc?.changeLanguage(ui.locale)) return;
