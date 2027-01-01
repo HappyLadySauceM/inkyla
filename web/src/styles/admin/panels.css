@@ -363,6 +363,11 @@
     gap: 8px;
     padding: 12px;
   }
+  .settings-page .settings-layout > .site-preview {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
   .preferences .settings-layout > .sidebar-panel {
     height: 32cqh;
     grid-template-columns: auto minmax(0, 1fr);

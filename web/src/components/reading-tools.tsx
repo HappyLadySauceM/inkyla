@@ -184,12 +184,16 @@ export function ReadingTools({
       ),
     ];
     const update = () => {
-      set(
-        headings.filter((h) => h.getBoundingClientRect().top <= 120).at(-1)
-          ?.id ||
-          headings[0]?.id ||
-          "",
-      );
+      // Markdown headings follow document order. Read live positions so late images stay accurate.
+      // 正文标题按文档顺序排列。二分时读取实时位置，避免图片加载后目录定位失效。
+      let low = 0;
+      let high = headings.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (headings[mid].getBoundingClientRect().top <= 120) low = mid + 1;
+        else high = mid;
+      }
+      set(headings[Math.max(0, low - 1)]?.id ?? "");
       progress(
         Math.min(
           100,
@@ -207,18 +211,22 @@ export function ReadingTools({
         zoom(e.target.dataset.original || e.target.src);
     };
     update();
-    window.addEventListener("scroll", update);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     document.addEventListener("click", open);
     return () => {
       window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
       document.removeEventListener("click", open);
     };
-  }, []);
+  }, [links]);
   return (
     <>
       <div className="read-actions">
         {!!links.length && (
-          <button onClick={() => menu(true)}>{t("toc")}</button>
+          <button aria-haspopup="dialog" aria-expanded={toc} onClick={() => menu(true)}>
+            {t("toc")}
+          </button>
         )}
         <button
           onClick={async () => {
@@ -253,7 +261,12 @@ export function ReadingTools({
         onClose={() => menu(false)}
       >
         {links.map((h) => (
-          <a key={h.id} href={"#" + h.id} onClick={() => menu(false)}>
+          <a
+            key={h.id}
+            aria-current={h.id === active ? "location" : undefined}
+            href={"#" + h.id}
+            onClick={() => menu(false)}
+          >
             {h.text}
           </a>
         ))}

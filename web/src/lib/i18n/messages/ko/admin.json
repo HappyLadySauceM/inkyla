@@ -303,7 +303,7 @@
   "operator": "운영자",
   "conflictCheckForDuplicateNamesExistingReferencesOr": "Conflict. duplicate 이름, 기존 참조 또는 새 버전을 확인합니다.",
   "success2": "성공",
-  "discardChanges": "변화를 잊어버리기",
+  "discardChanges": "변경 사항 취소",
   "discardUnsavedConfiguration": "저장하지 않은 설정을 버릴까요?",
   "sensitiveOperations": "민감한 작업",
   "file": "파일",

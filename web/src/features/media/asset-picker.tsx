@@ -9,7 +9,7 @@ import { useState } from "react";
 import { message } from "@/lib/api/client";
 import { useSession } from "@/lib/api/queries";
 import type { Asset } from "@/lib/api/types";
-import { Button } from "@/components/ui/button";
+import { MediaPager } from "./media-pager";
 import { ZoomIn, FileText } from "lucide-react";
 import {
   Sheet,
@@ -120,21 +120,12 @@ export function AssetPicker({
           )}
         </div>
         <div className="sheet-actions">
-          <Button
-            variant="outline"
-            disabled={!offset}
-            onClick={() => setOffset(offset - gridPageSize)}
-          >
-            <DeskText>{ui("previousPage")}</DeskText>
-          </Button>
-          {ui("page")} {1 + offset / gridPageSize} {ui("pages2")}
-          <Button
-            variant="outline"
-            disabled={(query.data?.length ?? 0) <= gridPageSize}
-            onClick={() => setOffset(offset + gridPageSize)}
-          >
-            <DeskText>{ui("nextPage")}</DeskText>
-          </Button>
+          <MediaPager
+            animated
+            offset={offset}
+            hasNext={(query.data?.length ?? 0) > gridPageSize}
+            go={setOffset}
+          />
         </div>
         {previewAsset && (
           <FilePreview

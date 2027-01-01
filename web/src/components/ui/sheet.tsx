@@ -77,15 +77,19 @@ function SheetContent({
           }}
           onEscapeKeyDown={(event) => {
             if (event.defaultPrevented) return;
-            // A second sheet can receive focus before Radix transfers its Escape listener.
-            // 新侧栏可能已获得焦点，但 Radix 还没移交 Escape 监听器。此时只关闭最上层。
+            // A nested dialog or sheet can receive focus before Radix transfers its Escape listener.
+            // 嵌套弹窗或抽屉可能已获焦点，但 Radix 还没移交 Escape 监听器。此时只关闭最上层。
             const top = document.querySelector<HTMLElement>(
-              '[data-slot="sheet-content"][data-state="open"]:not([aria-hidden="true"])',
+              ':is([data-slot="sheet-content"], [data-slot="dialog-content"])[data-state="open"]:not([aria-hidden="true"])',
             );
             if (top && top.dataset.sheet !== sheetId) {
               event.preventDefault();
               top
-                .querySelector<HTMLButtonElement>('[data-slot="sheet-dismiss"]')
+                .querySelector<HTMLButtonElement>(
+                  top.dataset.slot === "dialog-content"
+                    ? '[data-slot="dialog-close"]'
+                    : '[data-slot="sheet-dismiss"]',
+                )
                 ?.click();
               return;
             }

@@ -192,7 +192,10 @@ export function ReaderAdmin() {
           <LoadingRows label={ui("loadingUsers")} />
         ) : (
           !data?.rows.length && (
-            <p className="p-10 text-center text-muted-foreground">
+            <p
+              aria-live={list.error ? "assertive" : "polite"}
+              className="p-10 text-center text-muted-foreground"
+            >
               {list.error ? message(list.error, ui) : ui("noMatchingUsers")}
             </p>
           )
@@ -200,7 +203,7 @@ export function ReaderAdmin() {
       </section>
       {!list.isPending && (
         <div className="flex items-center justify-end gap-3 text-sm">
-          <span>
+          <span aria-live="polite" aria-atomic="true">
             {ui("total2")} {data?.total ?? 0} {ui("usersPage")}{" "}
             {offset / 20 + 1} {ui("pages2")}
           </span>

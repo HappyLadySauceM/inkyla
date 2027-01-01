@@ -29,6 +29,10 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
   await write(base + "/publish", { expected_revision: 1 }, "POST");
   const settings = (await (await api.get("/api/v1/admin/languages")).json())
     .data;
+  await page.goto("/admin/posts");
+  const row = page.getByRole("row").filter({ hasText: "多语言测试" });
+  await expect(row.getByRole("button", { name: "AI 翻译" })).toBeEnabled();
+  await page.goto("/admin/settings");
   await page.getByRole("button", { name: "多语言", exact: true }).click();
   await page.getByRole("button", { name: /管理语言/ }).click();
   const english = page.getByRole("checkbox", { name: "English" });
@@ -40,7 +44,6 @@ test("公开译文、语言前缀、独立订阅和同步撤回", async ({ page 
     0,
   );
   await page.goto("/admin/posts");
-  const row = page.getByRole("row").filter({ hasText: "多语言测试" });
   await expect(row.getByRole("link")).toHaveAttribute(
     "href",
     "/admin/posts/" + a.id,

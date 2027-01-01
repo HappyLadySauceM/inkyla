@@ -150,7 +150,11 @@ export function AccessSettings({
   const { busy, run, submit, feedback } = useSave();
   const v = draft ?? config.data;
   if (!v)
-    return <p>{config.error ? message(config.error, ui) : ui("loading3")}</p>;
+    return (
+      <p aria-live={config.error ? "assertive" : "polite"}>
+        {config.error ? message(config.error, ui) : ui("loading3")}
+      </p>
+    );
   function change(next: MailConfig | LoginConfig) {
     update(next);
     mark(true);

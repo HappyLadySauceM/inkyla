@@ -8,7 +8,7 @@ import { CommentAvatar, Website } from "@/components/profile-hover";
 import type { Comment } from "@/lib/api/types";
 import { ReferenceCard } from "@/components/reference-card";
 import { useData } from "@/lib/api/desk";
-import { ask, Pager, BatchBar, LoadingRows, useAction } from "@/components/desk-data";
+import { ask, Pager, BatchBar, ListFeedback, useAction } from "@/components/desk-data";
 
 import { ConfigSheet } from "./config-sheet";
 export function Comments() {
@@ -217,13 +217,11 @@ export function Comments() {
       </section>
       {!data.data?.rows.length && (
         <p className="panel empty">
-          {data.error ? (
-            message(data.error, ui)
-          ) : data.isPending ? (
-            <LoadingRows label={ui("loading")} />
-          ) : (
-            ui("noComments")
-          )}
+          <ListFeedback
+            error={data.error ? message(data.error, ui) : undefined}
+            loading={data.isPending ? ui("loading") : undefined}
+            empty={ui("noComments")}
+          />
         </p>
       )}
       <Pager

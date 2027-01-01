@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
@@ -141,6 +141,7 @@ export function PropertySheet({
     guard.setDirty(manualDirty, "manual-translation");
     return () => guard.setDirty(false, "manual-translation");
   }, [guard, manualDirty]);
+  const customTrigger = useRef<HTMLButtonElement>(null);
   const [filter, search] = useState(""),
     [meta, editMeta] = useState(false),
     [custom, properties] = useState("");
@@ -247,6 +248,7 @@ export function PropertySheet({
                     <summary>{ui("addTag")}</summary>
                     <div>
                       <input
+                        aria-label={ui("findOrCreateATag")}
                         placeholder={ui("findOrCreateATag")}
                         maxLength={40}
                         value={filter}
@@ -354,6 +356,7 @@ export function PropertySheet({
                   />
                 </label>
                 <button
+                  ref={customTrigger}
                   onClick={() => {
                     properties(
                       JSON.stringify(userProperties(value.properties), null, 2),
@@ -384,11 +387,13 @@ export function PropertySheet({
       <Modal
         title={ui("customProperties")}
         open={meta}
+        returnFocus={customTrigger}
         description={ui("jsonObjectSavedInRevisionsAndExportedYaml")}
         onClose={() => editMeta(false)}
       >
         <textarea
           className="border rounded-lg p-3 font-mono"
+          aria-label={ui("customProperties")}
           rows={10}
           value={custom}
           onChange={(e) => properties(e.target.value)}

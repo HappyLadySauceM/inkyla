@@ -1,7 +1,7 @@
 "use client";
 
 import { useCommonText } from "@/lib/i18n/common";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ export function Modal({
   open,
   onClose,
   children,
+  returnFocus,
   wide = false,
 }: {
   title: string;
@@ -23,6 +24,7 @@ export function Modal({
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  returnFocus?: RefObject<HTMLElement | null>;
   wide?: boolean;
 }) {
   const t = useCommonText();
@@ -34,6 +36,12 @@ export function Modal({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocus?.current;
+          if (!trigger?.isConnected) return;
+          trigger.focus({ preventScroll: true });
+          if (document.activeElement === trigger) event.preventDefault();
+        }}
         className={`max-h-[85dvh] overflow-y-auto ${wide ? "sm:max-w-5xl" : "sm:max-w-xl"}`}
       >
         <DialogHeader>

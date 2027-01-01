@@ -46,6 +46,9 @@ importers:
       '@tanstack/react-query':
         specifier: 5.104.3
         version: 5.104.3(react@19.3.0)
+      '@tiptap/pm':
+        specifier: 3.35.3
+        version: 3.35.3
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1

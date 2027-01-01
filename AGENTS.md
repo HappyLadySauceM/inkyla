@@ -9,6 +9,9 @@
 [coding 技能入口](.agents/skills/coding/SKILL.md)，并按入口说明加载相关约束。
 只读代码审查也适用；普通问答不必加载完整技能。
 
+涉及前端页面、组件、交互、动效、样式或性能时，继续读取
+[前端技能](.agents/skills/frontend/SKILL.md)，按[前端设计规范](docs/frontend-design.md)选择验收场景。
+
 提交、改写提交（amend/rebase/squash）、创建分支或发起 PR 前，先读取
 [git 技能入口](.agents/skills/git/SKILL.md)，按 Conventional Commits 约束提交信息与粒度。
 

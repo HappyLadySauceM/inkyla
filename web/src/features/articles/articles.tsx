@@ -11,7 +11,7 @@ import { api, message } from "@/lib/api/client";
 import type { Article } from "@/lib/api/types";
 import { NewPost, StateBadge } from "@/components/overview";
 import { articleListPath, useData, useTerms } from "@/lib/api/desk";
-import { ask, Pager, BatchBar, LoadingRows, useAction } from "@/components/desk-data";
+import { ask, Pager, BatchBar, ListFeedback, useAction } from "@/components/desk-data";
 import dynamic from "next/dynamic";
 import { PostTranslation } from "@/components/post-translation";
 import { List, CloudUpload, CloudDownload, Trash2 } from "lucide-react";
@@ -309,13 +309,11 @@ export function Articles() {
         </table>
         {!rows.length && (
           <div className="empty">
-            {data.error ? (
-              message(data.error, ui)
-            ) : data.isPending ? (
-              <LoadingRows label={ui("loading")} />
-            ) : (
-              ui("noMatchingPosts")
-            )}
+            <ListFeedback
+              error={data.error ? message(data.error, ui) : undefined}
+              loading={data.isPending ? ui("loading") : undefined}
+              empty={ui("noMatchingPosts")}
+            />
           </div>
         )}
       </div>
