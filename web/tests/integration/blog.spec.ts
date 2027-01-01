@@ -400,6 +400,15 @@ test("站主发布、读者留言、审核与撤回", async ({ page: p, browser 
   await guest.locator(".features a").first().click();
   await expect(guest.locator(".reading").getByText("第一版")).toBeVisible();
   await expect(guest.getByText("私有草稿")).toHaveCount(0);
+  const toc = guest.getByRole("button", { name: "目录", exact: true });
+  await toc.click();
+  const contents = guest.getByRole("dialog", { name: "文章目录" });
+  await expect(contents.getByRole("link", { name: "内容" })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+  await guest.keyboard.press("Escape");
+  await expect(contents).toHaveCount(0);
   await expect(guest).toHaveTitle(/测试文章搜索标题/);
   await expect(guest.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
