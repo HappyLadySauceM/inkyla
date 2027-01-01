@@ -26,13 +26,12 @@ FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb0
 COPY --from=pg16 /collect.sh /
 RUN sh /collect.sh 18
 FROM ${BASE_IMAGE} AS node
-# Keep the same Alpine runtime without package managers and development files.
-# 沿用原 Alpine 运行环境，剔除包管理器和开发文件。
+# Prune in the intermediate layer. A filtered COPY may follow /etc/mtab into /proc on older BuildKit.
+# 在中间层裁剪，避免旧版 BuildKit 在过滤复制时跟随 /etc/mtab 到 /proc。
+RUN rm -rf /usr/local/lib/node_modules /usr/local/include /usr/local/share/man /usr/local/share/doc \
+    /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn* /usr/local/bin/corepack
 FROM scratch
-COPY --from=node --exclude=usr/local/lib/node_modules --exclude=usr/local/include \
-    --exclude=usr/local/share/man --exclude=usr/local/share/doc --exclude=opt/yarn-* \
-    --exclude=usr/local/bin/npm --exclude=usr/local/bin/npx --exclude=usr/local/bin/yarn* \
-    --exclude=usr/local/bin/corepack / /
+COPY --from=node / /
 COPY --from=pg16 /tools/ /
 COPY --from=pg18 /tools/ /
 RUN for v in 16 18; do /opt/pg$v/bin/pg_dump --version && /opt/pg$v/bin/pg_restore --version || exit 1; done
