@@ -152,22 +152,18 @@ func TestManagedBuildExecutables(t *testing.T) {
 	if _, err := readBuild(dir); err == nil {
 		t.Fatal("accepted a build without an API")
 	}
-	for _, name := range []string{"inkyla", "knowledge-core"} {
-		path := dir + "/api/" + name
-		if err := os.WriteFile(path, nil, 0755); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := readBuild(dir); err != nil {
-			t.Fatal(err)
-		}
-		if cmd := (&manager{}).api(t.Context(), dir); cmd.Path != path {
-			t.Fatalf("launcher selected %s, want %s", cmd.Path, path)
-		}
-		if name == "inkyla" {
-			if err := os.Remove(path); err != nil {
-				t.Fatal(err)
-			}
-		}
+	path := dir + "/api/inkyla"
+	if err := os.WriteFile(path, nil, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readBuild(dir); err != nil {
+		t.Fatal(err)
+	}
+	if cmd := (&manager{}).api(t.Context(), dir); cmd.Path != path {
+		t.Fatalf("launcher selected %s, want %s", cmd.Path, path)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.Mkdir(dir+"/api/inkyla", 0755); err != nil {
 		t.Fatal(err)
@@ -177,7 +173,7 @@ func TestManagedBuildExecutables(t *testing.T) {
 	}
 }
 
-func TestV3PanelBoundary(t *testing.T) {
+func TestPanelUpgradeBoundary(t *testing.T) {
 	for _, tc := range []struct {
 		source  string
 		edition string
@@ -312,43 +308,5 @@ func TestManagedStorageCombinations(t *testing.T) {
 				t.Fatalf("local path validation %s, %s", db, media)
 			}
 		}
-	}
-}
-
-func TestLinkEntryPoints(t *testing.T) {
-	for _, tc := range []struct {
-		name, body string
-		mode       os.FileMode
-		linked     bool
-	}{
-		{"identical", "app", 0755, true}, {"different", "old", 0755, false}, {"permissions", "app", 0644, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			if err := os.Mkdir(dir+"/api", 0755); err != nil {
-				t.Fatal(err)
-			}
-			a, b := dir+"/api/inkyla", dir+"/api/knowledge-core"
-			if err := os.WriteFile(a, []byte("app"), 0755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(b, []byte(tc.body), tc.mode); err != nil {
-				t.Fatal(err)
-			}
-			if err := linkEntryPoints(dir); err != nil {
-				t.Fatal(err)
-			}
-			x, err := os.Stat(a)
-			if err != nil {
-				t.Fatal(err)
-			}
-			y, err := os.Stat(b)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if os.SameFile(x, y) != tc.linked {
-				t.Fatal("incorrect entry point sharing")
-			}
-		})
 	}
 }

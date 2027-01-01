@@ -14,18 +14,13 @@ for attempt in {1..60}; do
   sleep 1
 done
 docker exec "$container" sh -ec 'for tool in npm npx yarn corepack; do ! command -v "$tool" || exit 1; done'
-for cli in inkyla knowledge-core /opt/knowledge-core/seed/api/knowledge-core; do
-  docker exec "$container" "$cli" launcher --help | grep -F 'inkyla launcher' >/dev/null
-done
+docker exec "$container" inkyla launcher --help | grep -F 'inkyla launcher' >/dev/null
 docker exec -i "$container" node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const seed = '/opt/knowledge-core/seed';
-const current = statSync(seed + '/api/inkyla');
-const legacy = statSync(seed + '/api/knowledge-core');
-assert.equal(legacy.dev, current.dev);
-assert.equal(legacy.ino, current.ino);
+assert.ok(statSync(seed + '/api/inkyla').isFile());
 const sharp = createRequire(seed + '/web/server.js')('sharp');
 const image = await sharp({create: {width: 8, height: 8, channels: 3, background: 'white'}})
   .resize(4).webp().toBuffer();
@@ -60,7 +55,7 @@ const login = await request('/api/v1/auth/login', {
   method: 'POST',
   headers: {origin:'https://site.test', 'content-type':'application/json',
     'x-csrf-token':token, cookie:csrf.headers.getSetCookie()[0].split(';')[0]},
-  body:JSON.stringify({identifier:'KnowledgeCore',password:'KnowledgeCore'})
+  body:JSON.stringify({identifier:'inkyla',password:'inkyla'})
 });
 assert.equal(login.status, 200);
 assert.ok(login.headers.getSetCookie().some(value => value.startsWith('__Host-kc_session=')));

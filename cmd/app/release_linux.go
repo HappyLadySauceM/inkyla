@@ -179,45 +179,6 @@ func migrationFiles(root string, normalize bool) (map[string]string, error) {
 	return hashes, nil
 }
 
-// Only the two regular, identical entry points inside a private staging directory may share storage.
-// 仅合并私有暂存目录中内容和权限一致的两个普通入口文件。
-func linkEntryPoints(dir string) error {
-	current, legacy := dir+"/api/inkyla", dir+"/api/knowledge-core"
-	a, err := os.Lstat(current)
-	if err != nil || !a.Mode().IsRegular() {
-		return nil
-	}
-	b, err := os.Lstat(legacy)
-	if err != nil || !b.Mode().IsRegular() || a.Mode() != b.Mode() || a.Size() != b.Size() || os.SameFile(a, b) {
-		return nil
-	}
-	digest := func(name string) ([]byte, error) {
-		f, err := os.Open(name)
-		if err != nil {
-			return nil, err
-		}
-		defer f.Close()
-		h := sha256.New()
-		_, err = io.Copy(h, f)
-		return h.Sum(nil), err
-	}
-	x, err := digest(current)
-	if err != nil {
-		return err
-	}
-	y, err := digest(legacy)
-	if err != nil || !bytes.Equal(x, y) {
-		return err
-	}
-	tmp := dir + "/.legacy"
-	if err := os.Link(current, tmp); err != nil {
-		// A volume may not support hard links. Both original files remain usable.
-		// 版本卷可能不支持硬链接，此时保留两份可用的原文件。
-		return nil
-	}
-	return os.Rename(tmp, legacy)
-}
-
 func publishDir(dir, dest string) error {
 	if err := os.Symlink(cacheDir+"/"+filepath.Base(dest), dir+"/web/.next/cache"); err != nil {
 		return err
@@ -258,13 +219,6 @@ func copySeed(ctx context.Context, dest string) error {
 		out := dir + strings.TrimPrefix(path, seedDir)
 		if d.IsDir() {
 			return os.Mkdir(out, 0755)
-		}
-		if path == seedDir+"/api/knowledge-core" {
-			a, err := os.Lstat(seedDir + "/api/inkyla")
-			b, statErr := d.Info()
-			if err == nil && statErr == nil && a.Mode().IsRegular() && os.SameFile(a, b) && os.Link(dir+"/api/inkyla", out) == nil {
-				return nil
-			}
 		}
 		f, err := os.Open(path)
 		if err != nil {
@@ -326,9 +280,6 @@ func prepareRelease(ctx context.Context, old string, job version.Job, report fun
 		return false, err
 	}
 	if err = validateRelease(old, dir, active, r); err != nil {
-		return false, err
-	}
-	if err = linkEntryPoints(dir); err != nil {
 		return false, err
 	}
 	return r.RollbackCompatible, publishDir(dir, updatesDir+"/"+job.ID)

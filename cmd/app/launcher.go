@@ -24,14 +24,10 @@ const (
 	seedDir   = "/opt/knowledge-core/seed"
 )
 
-// apiExecutable uses the old entry point only when the new name is absent.
-// apiExecutable 仅在新入口不存在时使用旧入口。
+// apiExecutable returns the server binary in a release directory.
+// apiExecutable 返回发行目录内的服务程序路径。
 func apiExecutable(dir string) string {
-	path := dir + "/api/inkyla"
-	if _, err := os.Lstat(path); os.IsNotExist(err) {
-		return dir + "/api/knowledge-core"
-	}
-	return path
+	return dir + "/api/inkyla"
 }
 
 func newLauncherCommand() *cobra.Command {

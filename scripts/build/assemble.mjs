@@ -18,15 +18,8 @@ const cpu = arch === "amd64" ? "x64" : "arm64";
 const seed = "bin/.seed";
 await rm(seed, { recursive: true, force: true });
 await mkdir(seed + "/api", { recursive: true });
-// Previous launchers require the original executable, and archives cannot contain links.
-// 旧启动器需要原可执行文件，升级归档不允许包含链接。
 const executable = seed + "/api/inkyla";
-try {
-  await cp("bin/inkyla", executable);
-} catch (error) {
-  if (error.code !== "ENOENT") throw error;
-  await cp("bin/knowledge-core", executable);
-}
+await cp("bin/inkyla", executable);
 const api = await open(executable, "r");
 try {
   const header = Buffer.alloc(20);
@@ -36,7 +29,6 @@ try {
 } finally {
   await api.close();
 }
-await cp(executable, seed + "/api/knowledge-core");
 // CI builds with hoisted dependencies because the updater rejects symlinks.
 // CI 使用提升式依赖布局构建，因为升级程序拒绝符号链接。
 const standalone = process.argv[3] === "--standalone";
