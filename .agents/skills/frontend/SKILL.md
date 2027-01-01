@@ -5,7 +5,7 @@ description: 在墨屿 inkyla 中进行前端设计、实现、重构或审查�
 
 # 墨屿前端设计与审查
 
-先读 [AGENTS.md](../../../AGENTS.md) 和 [coding 技能](../coding/SKILL.md)，再按[前端设计规范](../../../docs/frontend-design.md)选择相关检查。[前端审查](../../../docs/frontend-audit.md)只提供历史案例，引用前在目标版本复核。
+先读 [AGENTS.md](../../../AGENTS.md) 和 [coding 技能](../coding/SKILL.md)，再按[前端设计规范](../../../docs/frontend-design.md)选择相关检查。
 
 ## 定位与基线
 
