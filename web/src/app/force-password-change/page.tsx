@@ -1,5 +1,5 @@
 import { authLocale, authMetadata } from "@/lib/i18n/auth-server";
-import { ForcePasswordChange } from "@/components/real/auth";
+import { ForcePasswordChange } from "@/features/auth/auth";
 
 export async function generateMetadata() {
   return authMetadata("change");

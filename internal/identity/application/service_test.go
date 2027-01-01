@@ -650,7 +650,7 @@ func TestLoginAcceptsUsernameOrEmailIdentifier(t *testing.T) {
 func TestInitializeOwnerDefaultCredentialForcesFirstLoginChange(t *testing.T) {
 	r := &registrationStoreStub{}
 	s := testService(t, r, &emailPreparerStub{}, nil)
-	result, err := s.InitializeOwner(context.Background(), InitializeCommand{Username: "Owner", Email: "KnowledgeCore@knowledge-core.local", DisplayName: "KnowledgeCore", OrganizationName: "Blog"})
+	result, err := s.InitializeOwner(context.Background(), InitializeCommand{Username: "Owner", Email: "owner@example.com", DisplayName: "inkyla", OrganizationName: "Blog"})
 	if err != nil {
 		t.Fatal(err)
 	}

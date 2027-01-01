@@ -1,14 +1,14 @@
 "use client";
 import { useReaderText } from "@/lib/i18n/reader-controls";
 
-import { authError } from "./real/auth-language";
+import { authError } from "@/features/auth/auth-language";
 import type { Locale } from "@/lib/i18n/locale";
 import type { AuthKey, AuthText } from "@/lib/i18n/auth";
 import { DeskText } from "@/components/desk-heading";
 import { FaGithub, FaGoogle, FaQq, FaWeixin } from "react-icons/fa6";
 import { useRef, useState, useEffect } from "react";
 import { api, APIError, message } from "@/lib/api/client";
-import { useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
 import { ShieldCheck } from "lucide-react";
 import { tip } from "./ui/tips";
 import {

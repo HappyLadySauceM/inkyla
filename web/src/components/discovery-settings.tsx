@@ -6,7 +6,7 @@ import { SettingSwitch } from "./ui/setting-switch";
 import type { Site, Discovery } from "@/lib/api/types";
 import type { Note } from "@/lib/notebook";
 import { graph, searchTitle } from "@/lib/discovery";
-import { useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
 
 import { ChartNoAxesCombined, Globe, Search } from "lucide-react";
 

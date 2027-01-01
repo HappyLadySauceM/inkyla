@@ -3,7 +3,8 @@ import { useReaderText } from "@/lib/i18n/reader-controls";
 
 import { tip } from "@/components/ui/tips";
 import { Avatar, type Reader } from "./profile-card";
-import { ask, useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
+import { ask } from "./desk-data";
 import { ProfileEditor, Devices } from "./profile-editor";
 import { useState, useEffect, type ReactElement } from "react";
 import Link from "next/link";

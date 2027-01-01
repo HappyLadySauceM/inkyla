@@ -1,16 +1,16 @@
-# inkyla V3 · English
+# inkyla · English
 
 [inkyla](../guide.md) · [Backup and recovery](../backup-restore.md) · [Release notes](../releases/v3.0.0.md)
 
 ## Install a new site
 
-Use an empty database, a new media directory and a separate releases volume for V3. Keep your V2 installation, data, keys, configuration and license. Direct import is unavailable.
+Use an empty database, a new media directory and a dedicated release volume.
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 Extract the official template in the local apps directory, sync and create a new instance. Keep the container port private. Restrict access, set up an HTTPS reverse proxy and change the initial password in the dashboard before opening the site.
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 

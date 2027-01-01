@@ -116,7 +116,6 @@ export function ProUpgrade({ onTrack }: { onTrack: () => void }) {
             type="password"
             autoComplete="off"
             spellCheck={false}
-            placeholder="KC-…"
             className="w-full rounded-md border bg-background p-3"
             value={code}
             maxLength={80}

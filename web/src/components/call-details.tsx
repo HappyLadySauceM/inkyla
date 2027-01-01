@@ -1,4 +1,5 @@
 "use client";
+import "@/styles/admin/calls.css";
 import { useMonitorText } from "@/lib/i18n/controls";
 
 import { useState } from "react";
@@ -23,7 +24,7 @@ import {
   CheckCircle2,
   CircleX,
 } from "lucide-react";
-import { useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
 import { api, message } from "@/lib/api/client";
 
 type Entry = {

@@ -14,8 +14,6 @@
 
 文章和媒体都由你掌管。你可以授权一个 Agent 只读分析，让另一个整理草稿、设计页面和维护导航，把发布权留给自己。
 
-> V3 首次安装请使用独立的空目录，勿直接挂载 V2 数据卷。
-
 ## 试试这样对你的 Agent 说
 
 **把一份笔记变成一篇文章**
@@ -49,7 +47,7 @@
 
 ## 免费版与 Pro
 
-Free 可独立构建和运行。满足[部署条件](docs/versioning.md#部署条件)的 V3 稳定版支持后台升级到同版本 Pro。站主确认后，系统会验证授权、下载签名安装包、备份并重启服务。
+Free 可独立构建和运行。满足[部署条件](docs/versioning.md#部署条件)的稳定版支持后台升级到同版本 Pro。站主确认后，系统会验证授权、下载签名安装包、备份并重启服务。
 
 | 功能 | Free | Pro 新增 |
 | --- | --- | --- |
@@ -81,7 +79,7 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 ## 快速安装
 
-使用 [生产 Compose](docker-compose.production.yaml) 时可设置 `KC_TAG=v3.2.0` 固定版本。首次安装请使用独立的空目录和数据卷。
+[生产 Compose](docker-compose.production.yaml) 默认使用固定版本的镜像。首次安装请使用独立的空目录和数据卷。
 
 从源码构建本地镜像需要 Go 1.26、Node.js 24、pnpm 10.22、Just、支持 BuildKit 的 Docker 和 Docker Compose。支持本地构建 Linux amd64 和 arm64，详见[版本管理](docs/versioning.md)。默认使用 SQLite 和本地媒体存储。
 
@@ -89,18 +87,16 @@ MCP 与后台遵循相同的功能权限。模型调用费用由你选择的服�
 
 **2. 配置 HTTPS。** 先只允许自己访问，将域名反向代理到宿主机的 `http://127.0.0.1:3000`，保留原始 Host、Origin、Authorization 和 HTTPS 协议信息。
 
-**3. 登录后台。** 打开 `https://你的域名/admin`。空库的初始用户名和密码均为 `KnowledgeCore`。**完成改密后再对外开放**，随后就可以写第一篇文章或连接 Agent。
+**3. 登录后台。** 打开 `https://你的域名/admin`。使用当前源码创建的空库站点，初始用户名和密码均为 `inkyla`。使用发行镜像时，请查阅对应标签的安装指南。**完成改密后再对外开放**，随后就可以写第一篇文章或连接 Agent。
 
-新镜像内可用 `inkyla --help` 查看命令，也保留 `knowledge-core`。已有 V3 站点请沿用原安装目录、Compose 项目名和数据卷。
-
-V2 站点请保留原程序和完整数据。V3 的[后台一键更新](docs/versioning.md#后台一键更新)仅适用于已安装的 V3 站点。
+镜像内可用 `inkyla --help` 查看命令。已有站点请沿用原安装目录、Compose 项目名和数据卷。
 
 ## 连接 Agent
 
 以 Codex 为例，其他支持 Streamable HTTP 和 Bearer 令牌的客户端也可以连接站点的 `/api/v1/mcp`。
 
 1. 在后台打开「AI 与 MCP → MCP 接入」（`/admin/ai/mcp`），开启远程 MCP 服务，为 Codex 新建一个只读令牌。令牌原文只显示一次，请立即保存。
-2. 展开「Codex 接入配置」，将复制的内容加入 Codex 的 `config.toml`。在启动 Codex 的环境中设置 `KNOWLEDGE_CORE_MCP_TOKEN` 为令牌原文，重启客户端。
+2. 展开「Codex 接入配置」，将复制的内容加入 Codex 的 `config.toml`。在启动 Codex 的环境中设置 `INKYLA_MCP_TOKEN` 为令牌原文，重启客户端。
 3. 发出第一条指令，在后台「调用详情」中查看执行记录。
 
 > 读取我的博客控制台，告诉我已发布文章和草稿各有多少篇，再列出最近发布的五篇文章。没有文章就告诉我如何开始。

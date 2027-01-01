@@ -8,6 +8,14 @@ import (
 	"time"
 )
 
+// Defaults for provisioning a new site. Existing accounts are never updated.
+// 新站初始化的默认值，不用于更新已有账号。
+const (
+	DefaultOwnerName       = "inkyla"
+	DefaultOwnerEmail      = domain.BootstrapEmail
+	DefaultInitialPassword = domain.DefaultInitialPassword
+)
+
 type InitializeCommand struct{ Email, Username, Password, DisplayName, OrganizationName string }
 type InitializationResult struct{ UserID, OrganizationID string }
 
@@ -28,8 +36,8 @@ func (s *Service) EnsureDefaultOwner(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	result, err := s.initializeOwner(ctx, InitializeCommand{
-		Email: domain.BootstrapEmail, Username: "KnowledgeCore",
-		DisplayName: "KnowledgeCore", OrganizationName: "KnowledgeCore",
+		Email: DefaultOwnerEmail, Username: DefaultOwnerName,
+		DisplayName: DefaultOwnerName, OrganizationName: DefaultOwnerName,
 	}, true)
 	return result.UserID != "", err
 }
@@ -45,7 +53,7 @@ func (s *Service) initializeOwner(ctx context.Context, in InitializeCommand, ski
 	}
 	password, mustChangePassword := in.Password, false
 	if password == "" {
-		password, mustChangePassword = domain.DefaultInitialPassword, true
+		password, mustChangePassword = DefaultInitialPassword, true
 	} else if err = domain.ValidatePassword(password); err != nil {
 		return InitializationResult{}, err
 	}

@@ -702,19 +702,10 @@ test("中止上传只释放一次预留并保留待传文件", async ({ page: p 
   expect(releases).toEqual([(await transfer).url().replace(/\/bytes$/, "")]);
 });
 
-test("旧工作区链接永久跳转到对应管理页", async ({ request }) => {
-  for (const [from, to] of [
-    ["/workspace", "/admin"],
-    ["/workspace/documents", "/admin/posts"],
-    ["/workspace/documents/new", "/admin/posts/new"],
-    ["/workspace/files", "/admin/media"],
-    ["/workspace/settings/site", "/admin/settings"],
-  ]) {
-    const response = await request.get(from, { maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    expect(new URL(response.headers().location, response.url()).pathname).toBe(
-      to,
-    );
+test("已移除的工作区和文档入口不再跳转", async ({ request }) => {
+  for (const path of ["/workspace", "/workspace/documents/new", "/docs/cover"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(404);
   }
 });
 
@@ -948,7 +939,7 @@ test("媒体私有保护、封面、搜索与删除", async ({ page: p }) => {
   }
   await p.keyboard.press("Escape");
   await expect(p.getByRole("dialog")).toHaveCount(0);
-  await p.goto("/docs/cover");
+  await p.goto("/zh-CN/posts/cover");
   await expect(p).toHaveURL(/posts\/cover/);
   await expect(p.locator(".story .hero-photo img")).toBeVisible();
   await expect(p.locator(".story .hero-photo img")).toHaveCSS(
@@ -1127,7 +1118,7 @@ test("Obsidian 笔记附件往返及发布", async ({ page: p }) => {
 });
 
 test("站主改名、注销和重新登录", async ({ page: p }) => {
-  await login(p, "KnowledgeCore");
+  await login(p, "inkyla");
   await expect(p.getByRole("link", { name: "个人设置" })).toHaveCount(0);
   const portrait = p
     .locator("header")
@@ -1172,11 +1163,11 @@ test("站主改名、注销和重新登录", async ({ page: p }) => {
 test("default owner 首次强制改密后回到媒体库", async ({ page: p }) => {
   test.skip(process.env.KNOWLEDGE_CORE_WEB_TEST_AUTO_INIT !== "1");
   await p.goto("/admin/media");
-  await p.getByLabel("用户名或邮箱").fill("KnowledgeCore");
-  await p.getByLabel("密码", { exact: true }).fill("KnowledgeCore");
+  await p.getByLabel("用户名或邮箱").fill("inkyla");
+  await p.getByLabel("密码", { exact: true }).fill("inkyla");
   await p.getByRole("button", { name: "登录", exact: true }).click();
   await expect(p).toHaveURL(/force-password-change/);
-  await p.getByLabel("当前密码").fill("KnowledgeCore");
+  await p.getByLabel("当前密码").fill("inkyla");
   await p
     .getByLabel("新密码", { exact: true })
     .fill("NewPasswordForTestingOnly!");
@@ -1250,6 +1241,7 @@ test("站主资料、搜索、批量发布和移动导航", async ({ page: p }) 
   await p.getByRole("button", { name: "确认", exact: true }).click();
   await expect(p).toHaveURL(/\/admin$/);
   await expect(p.locator('[role="dialog"]')).toHaveCount(0);
+  await expect(p.getByLabel("统计周期", { exact: true })).toBeVisible();
   await p.keyboard.press("Control+k");
   await p.getByPlaceholder("搜索…").fill("站点设置");
   await p.getByRole("dialog").getByText("站点设置").click();

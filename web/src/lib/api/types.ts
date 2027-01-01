@@ -1,3 +1,4 @@
+import type { ArticleResponse } from "./article.generated";
 export type User = {
   is_owner: boolean;
   security_version: number;
@@ -15,32 +16,7 @@ type LanguageInfo = {
   resolved_locale?: import("../i18n/locale").Locale;
   available_locales?: import("../i18n/locale").Locale[];
 };
-export type Article = LanguageInfo & {
-  seo_title?: string;
-  seo_description?: string;
-  no_index?: boolean;
-  autosave?: boolean;
-  properties?: string;
-  cover_position: string;
-  minutes?: number;
-  word_count: number;
-  cover: string;
-  cover_generation?: number;
-  cover_public?: boolean;
-  summary: string;
-  featured: number;
-  closed: boolean;
-  published_at: string | null;
-  id: string;
-  title: string;
-  slug: string;
-  body: string;
-  category: string;
-  tags: string[] | null;
-  revision: number;
-  published_revision: number;
-  version: number;
-};
+export type Article = LanguageInfo & Omit<ArticleResponse, keyof LanguageInfo>;
 export type Discovery = {
   no_index?: boolean;
   title_template?: string;

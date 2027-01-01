@@ -27,4 +27,3 @@ esac
 CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
   -ldflags="-s -w -X github.com/HappyLadySauceM/inkyla/pkg/version.Edition=${EDITION} -X github.com/HappyLadySauceM/inkyla/pkg/version.Version=${VERSION} -X github.com/HappyLadySauceM/inkyla/pkg/version.Commit=${COMMIT} -X github.com/HappyLadySauceM/inkyla/pkg/version.BuildDate=${BUILD_DATE} ${LICENSE_FLAGS}" \
   -o bin/inkyla ./cmd
-cp bin/inkyla bin/knowledge-core

@@ -16,7 +16,7 @@ import sync
 SOURCE = Path(__file__).resolve().parent
 
 
-class V3SyncTest(unittest.TestCase):
+class TemplateSyncTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

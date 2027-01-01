@@ -2,4 +2,3 @@
 !bin/
 !bin/.seed/
 !bin/.seed/**
-bin/.seed/**/api/knowledge-core

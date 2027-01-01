@@ -125,22 +125,6 @@ func TestLauncherHelpUsesInkyla(t *testing.T) {
 	}
 }
 
-func TestLauncherAPIExecutable(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.Mkdir(dir+"/api", 0755); err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"knowledge-core", "inkyla"} {
-		path := dir + "/api/" + name
-		if err := os.WriteFile(path, nil, 0755); err != nil {
-			t.Fatal(err)
-		}
-		if got := apiExecutable(dir); got != path {
-			t.Fatalf("resolved %q, want %q", got, path)
-		}
-	}
-}
-
 func TestLocalizedWebProbe(t *testing.T) {
 	const origin = "https://blog.example.test"
 	for _, tc := range []struct {

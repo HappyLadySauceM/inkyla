@@ -11,7 +11,8 @@ import { ImageField } from "./image-field";
 import { SettingSwitch } from "./ui/setting-switch";
 import { Button } from "./ui/button";
 import { Rail } from "./blog-home";
-import { ask, useData } from "./desk-data";
+import { useData } from "@/lib/api/desk";
+import { ask } from "./desk-data";
 
 function options(
   ui: ReturnType<typeof useSettingsText>,

@@ -19,6 +19,17 @@ export default defineConfig([
     },
   },
   { files: ["**/*.mjs"], languageOptions: { globals: globals.node } },
+  {
+    files: ["src/lib/**/*.{ts,tsx}", "src/components/ui/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          regex: "^(?:@/|(?:\\.\\./)+)(?:features|app|components)(?:/|$)",
+          message: "Keep libraries and UI independent of application modules.",
+        }],
+      }],
+    },
+  },
   globalIgnores([
     ".next/**",
     "test-results/**",

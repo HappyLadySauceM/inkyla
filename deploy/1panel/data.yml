@@ -1,11 +1,11 @@
-name: inkyla V3
+name: inkyla
 tags:
   - 建站
 title: 轻量级个人博客与知识管理系统
 description: 轻量级个人博客与知识管理系统
 additionalProperties:
   key: inkyla-v3
-  name: inkyla V3
+  name: inkyla
   tags:
     - Website
   description:

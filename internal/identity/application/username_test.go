@@ -37,7 +37,7 @@ func TestSetUsernameRejectsReservedNamesFormatsAndStaleVersions(t *testing.T) {
 	s, r, id := authFixture(t)
 	invalid := []SetUsernameCommand{
 		{UserID: id, Username: "admin", ExpectedVersion: 1},
-		{UserID: id, Username: "KnowledgeCore", ExpectedVersion: 1},
+		{UserID: id, Username: "inkyla", ExpectedVersion: 1},
 		{UserID: id, Username: "ab", ExpectedVersion: 1},
 		{UserID: id, Username: "-bad", ExpectedVersion: 1},
 		{UserID: id, Username: "has space", ExpectedVersion: 1},

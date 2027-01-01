@@ -1,0 +1,62 @@
+/* Shared form controls / 全站选项框 */
+body select,
+.property-lines select,
+.note-format select {
+  color: var(--foreground);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 100%;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+body select:not(:disabled):hover {
+  border-color: var(--primary);
+}
+body select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@supports (appearance: base-select) {
+  body select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker(select) {
+    padding: 5px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: 10px;
+    box-shadow: 0 10px 36px #0002;
+    max-height: min(340px, 50dvh);
+    margin-block: 4px;
+  }
+  select option {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--muted);
+  }
+  select option:checked {
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+    font-weight: 600;
+  }
+  select::picker-icon {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    transition: rotate 0.18s;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+}

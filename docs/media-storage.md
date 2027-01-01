@@ -31,7 +31,7 @@ media:
   upload-timeout: 2m
   # driver: s3 时：
   s3-endpoint: s3.example.com
-  s3-bucket: knowledge-core
+  s3-bucket: inkyla-media
   s3-region: us-east-1
   s3-secure: true
 ```

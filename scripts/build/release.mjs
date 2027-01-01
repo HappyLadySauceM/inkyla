@@ -53,7 +53,7 @@ async function releaseNotes() {
 
 - **版本** \`${version}\`
 - **来源** main @ [\`${commit}\`](${url}/commit/${commit})
-${first ? "### V3 首个发行基线" : `- **基准正式版** [${base}](${url}/releases/tag/${base})
+${first ? "### 首个发行基线" : `- **基准正式版** [${base}](${url}/releases/tag/${base})
 - **上次发布** [${previous}](${url}/releases/tag/${previous})
 
 ### 自 ${previous} 以来的变更`}

@@ -11,7 +11,8 @@ import { useState, useRef, useEffect } from "react";
 import { Sparkles, Copy, PlugZap, KeyRound, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, message } from "@/lib/api/client";
-import { useListPage, useData, useAction, ask } from "./desk-data";
+import { useData } from "@/lib/api/desk";
+import { useListPage, useAction, ask } from "./desk-data";
 
 type Mark = { mark: (dirty: boolean) => void };
 export type Config = {

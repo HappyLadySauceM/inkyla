@@ -1,16 +1,16 @@
-# inkyla V3 · Deutsch
+# inkyla · Deutsch
 
 [inkyla](../guide.md) · [Sicherung und Wiederherstellung](../backup-restore.md) · [Versionshinweise](../releases/v3.0.0.md)
 
 ## Neue Website installieren
 
-V3 benötigt eine leere Datenbank, einen neuen Medienordner und ein eigenes Volume für Versionen. Bewahren Sie V2, Daten, Schlüssel, Konfiguration und Lizenz auf. Ein direkter Import ist nicht möglich.
+Verwenden Sie eine leere Datenbank, einen neuen Medienordner und ein eigenes Volume für Versionen.
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 Entpacken Sie die offizielle Vorlage im lokalen App-Ordner. Synchronisieren Sie die Apps und erstellen Sie eine neue Instanz. Halten Sie den Port privat. Beschränken Sie den Zugriff, richten Sie einen HTTPS-Reverse-Proxy ein und ändern Sie das Startpasswort im Dashboard.
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 

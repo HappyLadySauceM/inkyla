@@ -293,8 +293,8 @@ func validMigrations(items []Migration) bool {
 	return len(items) > 0
 }
 
-// CanAdvance allows only newer stable V3 releases.
-// CanAdvance 只允许更新到更高的 V3 稳定版。
+// CanAdvance allows only newer stable releases within the supported major version.
+// CanAdvance 只允许更新到同一主版本内更高的稳定版。
 func CanAdvance(current, target string) bool {
 	return semver.Major(current) == "v3" && semver.Major(target) == "v3" &&
 		stableVersion.MatchString(target) && semver.Compare(target, current) > 0

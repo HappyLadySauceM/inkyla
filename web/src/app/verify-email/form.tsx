@@ -1,7 +1,7 @@
 "use client";
 import type { Locale } from "@/lib/i18n/locale";
 import type { AuthKey } from "@/lib/i18n/auth";
-import { useAuthLanguage } from "@/components/real/auth-language";
+import { useAuthLanguage } from "@/features/auth/auth-language";
 import { useState } from "react";
 import { api, clearCredentials } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";

@@ -57,7 +57,8 @@ async function publicLabels(locale?: Locale): Promise<Record<string, string>> {
     links: n.blogroll,
   };
 }
-import { Mosaic, Cover, date, href, file } from "@/components/blog-home";
+import { file } from "@/lib/media/url";
+import { Mosaic, Cover, date, href } from "@/components/blog-home";
 import { Opening, ReadingTools } from "@/components/reading-tools";
 import { Megaphone, CalendarDays, Clock3 } from "lucide-react";
 async function post(slug: string) {

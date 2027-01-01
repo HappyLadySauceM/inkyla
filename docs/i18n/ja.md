@@ -1,16 +1,16 @@
-# inkyla V3 · 日本語
+# inkyla · 日本語
 
 [inkyla](../guide.md) · [バックアップと復元](../backup-restore.md) · [リリースノート](../releases/v3.0.0.md)
 
 ## 新規インストール
 
-V3 には空のデータベース、新しいメディアディレクトリと専用のバージョン用ボリュームを使います。V2 のプログラム、データ、鍵、設定、ライセンスは保管してください。直接取り込みはできません。
+空のデータベース、新しいメディアディレクトリと専用のバージョン用ボリュームを使います。
 
 [Linux amd64 · Docker](../../README.md) · [1Panel v2](../../deploy/1panel/README.md)
 
 公式テンプレートをローカルアプリのディレクトリに展開し、同期して新規作成します。ポートを非公開にし、アクセスを制限して HTTPS リバースプロキシを設定します。管理画面で初期パスワードを変更してから公開します。
 
-- `knowledge-core-v3.Y.Z-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
+- `*-1panel.tar.gz` → `/opt/1panel/resource/apps/local/inkyla-v3/`
 - `https://blog.example.com` → `http://127.0.0.1:3000`
 - `/admin` → `/admin/settings`
 

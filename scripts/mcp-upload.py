@@ -15,7 +15,7 @@ args = parser.parse_args()
 origin = urlsplit(args.origin)
 if origin.scheme != "https" or not origin.hostname or origin.path not in ("", "/") or origin.username:
     parser.error("Expected an HTTPS site origin")
-token = os.environ["KNOWLEDGE_CORE_MCP_TOKEN"]
+token = os.environ["INKYLA_MCP_TOKEN"]
 headers = {"Authorization": "Bearer " + token, "Accept": "application/json, text/event-stream"}
 
 

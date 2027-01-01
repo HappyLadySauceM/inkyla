@@ -116,24 +116,24 @@ func TestContentOwnerAndVersionHTTPContracts(t *testing.T) {
 	})
 	sitePath := "/api/v1/admin/site"
 	for _, bad := range []string{`{"ga_enabled":true}`, `{"measurement_id":"<script>"}`, `{"same_as":["javascript:alert(1)"]}`, `{"google_verification":"<meta>"}`, `{"title_template":"{unknown}"}`} {
-		if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":1,"discovery":`+bad+`}`); r.Code != 400 {
+		if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":1,"discovery":`+bad+`}`); r.Code != 400 {
 			t.Fatal(r.Body)
 		}
 	}
-	if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":1,"sidebar":[{"type":"links","id":"x","links":[{"label":"bad","url":"javascript:alert(1)"}]}]}`); r.Code != 400 {
+	if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":1,"sidebar":[{"type":"links","id":"x","links":[{"label":"bad","url":"javascript:alert(1)"}]}]}`); r.Code != 400 {
 		t.Fatal(r.Body)
 	}
 	if r := call("GET", "/api/v1/blog/site", ""); !strings.Contains(r.Body.String(), `"home_animations":true`) {
 		t.Fatal(r.Body)
 	}
-	settings := `{"title":"KnowledgeCore","expected_version":1,"home_animations":false,"sidebar":[{"id":"x","type":"markdown","markdown":"visible-card"},{"id":"y","type":"markdown","disabled":true,"markdown":"hidden-card"}],"discovery":{"ga_enabled":true,"measurement_id":"G-KCTEST2026","geo_enabled":true,"no_index":true}}`
+	settings := `{"title":"inkyla","expected_version":1,"home_animations":false,"sidebar":[{"id":"x","type":"markdown","markdown":"visible-card"},{"id":"y","type":"markdown","disabled":true,"markdown":"hidden-card"}],"discovery":{"ga_enabled":true,"measurement_id":"G-KCTEST2026","geo_enabled":true,"no_index":true}}`
 	if r := call("PUT", sitePath, settings); r.Code != 200 {
 		t.Fatal(r.Body)
 	}
 	if r := call("PUT", sitePath, settings); r.Code != 409 {
 		t.Fatal(r.Body)
 	}
-	if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":2}`); r.Code != 200 {
+	if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":2}`); r.Code != 200 {
 		t.Fatal(r.Body)
 	}
 	if r := call("GET", sitePath, ""); !strings.Contains(r.Body.String(), "G-KCTEST2026") {
@@ -145,7 +145,7 @@ func TestContentOwnerAndVersionHTTPContracts(t *testing.T) {
 	if r := call("GET", "/api/v1/blog/site", ""); strings.Contains(r.Body.String(), "hidden-card") || !strings.Contains(r.Body.String(), "visible-card") || !strings.Contains(r.Body.String(), `"home_animations":false`) {
 		t.Fatal(r.Body)
 	}
-	if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":3,"home_animations":true,"sidebar":[]}`); r.Code != 200 {
+	if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":3,"home_animations":true,"sidebar":[]}`); r.Code != 200 {
 		t.Fatal(r.Body)
 	}
 	if r := call("GET", "/api/v1/blog/site", ""); !strings.Contains(r.Body.String(), `"sidebar":[]`) || !strings.Contains(r.Body.String(), `"home_animations":true`) {
@@ -155,7 +155,7 @@ func TestContentOwnerAndVersionHTTPContracts(t *testing.T) {
 	pack := `{"id":"spring","version":1,"name":"Spring","hero":` + frame + `,"card":` + frame + `,"sidebar":` + frame + `}`
 	motion := `{"library":"spring","duration":750,"stagger":0,"packages":[` + pack + `,` + strings.Replace(pack, "spring", "unused", 1) + `]}`
 	saveMotion := func(config string) int {
-		return call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":4,"home_motion":`+config+`}`).Code
+		return call("PUT", sitePath, `{"title":"inkyla","expected_version":4,"home_motion":`+config+`}`).Code
 	}
 	for _, bad := range []string{
 		`{"library":"missing"}`, `{"duration":1801}`, `{"stagger":-1}`,
@@ -186,7 +186,7 @@ func TestContentOwnerAndVersionHTTPContracts(t *testing.T) {
 		t.Fatal(r.Body)
 	}
 	service.Content.AllowFeature = nil
-	if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":5,"home_animations":false}`); r.Code != 200 {
+	if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":5,"home_animations":false}`); r.Code != 200 {
 		t.Fatal(r.Body)
 	}
 	if r := call("GET", "/api/v1/blog/site", ""); strings.Contains(r.Body.String(), "home_motion") {
@@ -196,7 +196,7 @@ func TestContentOwnerAndVersionHTTPContracts(t *testing.T) {
 		t.Fatal(r.Body)
 	}
 	service.Content.AllowFeature = func(id string) bool { return id == "motion.advanced" }
-	if r := call("PUT", sitePath, `{"title":"KnowledgeCore","expected_version":6,"home_animations":true,"home_motion":{"library":"character-assembly"}}`); r.Code != 200 {
+	if r := call("PUT", sitePath, `{"title":"inkyla","expected_version":6,"home_animations":true,"home_motion":{"library":"character-assembly"}}`); r.Code != 200 {
 		t.Fatal(r.Body)
 	}
 	for _, allowed := range []bool{true, false, true} {

@@ -33,7 +33,6 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Go build failed.'
     }
-    Copy-Item -LiteralPath 'bin/inkyla' -Destination 'bin/knowledge-core' -Force
 }
 finally {
     Pop-Location

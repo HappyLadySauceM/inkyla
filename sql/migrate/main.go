@@ -164,15 +164,15 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	if err = catalog.Prefix(names, applied, hashes); err != nil {
 		return err
 	}
-	// The marker distinguishes interrupted V3 initialization from a pre-V3 ledger.
-	// 通过新账本的标记区分中断的 V3 初始化和旧站，拒绝原地更新旧库。
+	// The marker identifies a resumable initialization.
+	// 仅允许恢复含有效标记的初始化。
 	if len(applied) > 0 && applied["content/059_home_background"] == "" {
 		var marked bool
 		if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='schema_migrations'::regclass AND attname='baseline_major' AND NOT attisdropped)`).Scan(&marked); err != nil {
 			return err
 		}
 		if !marked {
-			return errors.New("pre-V3 PostgreSQL database: use an independent V3 environment")
+			return errors.New("unsupported PostgreSQL migration history: use a separate empty database")
 		}
 	}
 	for _, file := range files[len(applied):] {

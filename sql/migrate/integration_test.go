@@ -72,7 +72,7 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	logDiscard := slog.New(slog.NewJSONHandler(io.Discard, nil))
-	// Simulate a pre-V3 ledger in the disposable schema, then restart from an empty schema.
+	// Simulate an unmarked ledger in the disposable schema, then restart from an empty schema.
 	// 在一次性测试 schema 中模拟旧账本，再从空库重新安装。
 	if _, err := admin.Exec(ctx, "CREATE TABLE schema_migrations (version text PRIMARY KEY, checksum char(64) NOT NULL)"); err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func TestMigrationEngineWithDisposableSchema(t *testing.T) {
 	if _, err := admin.Exec(ctx, "INSERT INTO schema_migrations VALUES($1,$2)", baseline[0].version, baseline[0].checksum); err != nil {
 		t.Fatal(err)
 	}
-	if err := runMigrationsInSchema(ctx, cfg, baseline, logDiscard, schema); err == nil || !strings.Contains(err.Error(), "pre-V3") {
+	if err := runMigrationsInSchema(ctx, cfg, baseline, logDiscard, schema); err == nil || !strings.Contains(err.Error(), "unsupported PostgreSQL migration history") {
 		t.Fatal("old database not rejected", err)
 	}
 	if _, err := admin.Exec(ctx, "DROP TABLE schema_migrations"); err != nil {
