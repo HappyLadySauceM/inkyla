@@ -114,9 +114,9 @@ export function ListFeedback({
   loading?: string;
   empty: string;
 }) {
-  if (error) return <span role="alert">{error}</span>;
+  if (error) return <span aria-live="assertive">{error}</span>;
   if (loading) return <LoadingRows label={loading} />;
-  return <span role="status">{empty}</span>;
+  return <span aria-live="polite">{empty}</span>;
 }
 
 export function Pager({

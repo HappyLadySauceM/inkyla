@@ -340,11 +340,11 @@ export function FriendAdmin() {
         </SafeLink>
       </div>
       {query.error ? (
-        <span role="alert">{message(query.error, ui)}</span>
+        <span aria-live="assertive">{message(query.error, ui)}</span>
       ) : query.isLoading ? (
         <LoadingRows label={ui("loadingLinks")} />
       ) : !list.length ? (
-        <p role="status" className="empty">{ui("noMatchingLinks")}</p>
+        <p aria-live="polite" className="empty">{ui("noMatchingLinks")}</p>
       ) : (
         <ul className="management-list divide-y rounded-xl border bg-card">
           {visible.map((item) => {

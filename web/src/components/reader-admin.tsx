@@ -193,7 +193,7 @@ export function ReaderAdmin() {
         ) : (
           !data?.rows.length && (
             <p
-              role={list.error ? "alert" : "status"}
+              aria-live={list.error ? "assertive" : "polite"}
               className="p-10 text-center text-muted-foreground"
             >
               {list.error ? message(list.error, ui) : ui("noMatchingUsers")}

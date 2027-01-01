@@ -574,6 +574,7 @@ export function NoteTools({
       <label className="tool-search">
         <Search size={15} />
         <input
+          aria-label={ui("findHeading")}
           placeholder={ui("findHeading")}
           value={q}
           onChange={(e) => search(e.target.value)}

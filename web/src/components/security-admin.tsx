@@ -151,7 +151,7 @@ export function AccessSettings({
   const v = draft ?? config.data;
   if (!v)
     return (
-      <p role={config.error ? "alert" : "status"}>
+      <p aria-live={config.error ? "assertive" : "polite"}>
         {config.error ? message(config.error, ui) : ui("loading3")}
       </p>
     );

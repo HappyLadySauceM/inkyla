@@ -774,6 +774,7 @@ test("编辑页折叠导航保留名称，属性弹窗逐层归还焦点", async
     /博客管理/,
   );
   const properties = p.getByRole("button", { name: "文章属性" });
+  await expect(p.getByRole("textbox", { name: "查找标题" })).toBeVisible();
   const custom = p.getByRole("button", { name: "编辑自定义属性" });
   await properties.press("Enter");
   await custom.press("Enter");
