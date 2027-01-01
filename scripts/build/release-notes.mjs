@@ -10,7 +10,7 @@ const groups = [
 ];
 
 export function validateNotes(text, version) {
-  assert.match(version, /^v3\.\d+\.\d+$/);
+  assert.match(version, /^v[34]\.\d+\.\d+$/);
   assert.ok(!/完整变更|## Download|容器镜像|<|!\[/.test(text), "Unexpected generated content or markup");
   const guide = repo + "/blob/" + version + "/";
   for (const link of text.match(/https?:[^)\s]+/g) ?? []) {
