@@ -460,3 +460,16 @@ func TestPublicUpdateChannel(t *testing.T) {
 		t.Fatal(c.Status())
 	}
 }
+
+func TestMajorUpdateBoundary(t *testing.T) {
+	for _, pair := range [][2]string{{"v4.0.0", "v4.0.1"}, {"v10.0.0", "v10.1.0"}} {
+		if !CanAdvance(pair[0], pair[1]) {
+			t.Fatal(pair)
+		}
+	}
+	for _, pair := range [][2]string{{"v3.2.0", "v4.0.0"}, {"v4.0.0", "v5.0.0"}, {"v4.1.0", "v4.0.0"}, {"v2.0.0", "v2.0.1"}} {
+		if CanAdvance(pair[0], pair[1]) {
+			t.Fatal(pair)
+		}
+	}
+}

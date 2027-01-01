@@ -24,10 +24,10 @@ assert.equal(repo, "HappyLadySauceM/inkyla");
 const first = !base && !previous;
 if (first) {
   assert.match(version, /^v3\.0\.0(-rc\.[1-9]\d*)?$/);
-  assert.equal(git("tag", "-l", "v3.*").split("\n").filter(t => /^v3\.\d+\.\d+$/.test(t)).length, 0);
+  assert.equal(git("tag", "-l", "v*").split("\n").filter(t => /^v(?:[3-9]|[1-9]\d{1,6})(?:\.(?:0|[1-9]\d{0,6})){2}$/.test(t)).length, 0);
 } else {
   for (const tag of [base, previous]) {
-    assert.match(tag || "", /^v3\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
+    assert.match(tag || "", /^v(?:[3-9]|[1-9]\d{1,6})(?:\.(?:0|[1-9]\d{0,6})){2}(-rc\.[1-9]\d*)?$/);
     git("merge-base", "--is-ancestor", tag, commit);
   }
 }

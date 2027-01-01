@@ -19,7 +19,7 @@ const { parse, stringify } = require("yaml");
 const version =
   process.env.RELEASE_VERSION ||
   (await readFile("pkg/version/VERSION", "utf8")).trim();
-assert.match(version, /^v3\.\d+\.\d+(-rc\.[1-9]\d*)?$/);
+assert.match(version, /^v(?:[3-9]|[1-9]\d{1,6})(?:\.(?:0|[1-9]\d{0,6})){2}(-rc\.[1-9]\d*)?$/);
 const template = "deploy/1panel";
 const app = parse(
   await readFile(template + "/data.yml", "utf8"),
@@ -78,7 +78,9 @@ try {
   for (const name of ["init.sh", "upgrade.sh"]) {
     const script = template + "/scripts/" + name;
     execFileSync("bash", ["-n", script]);
-    await copyFile(script, detail + "/scripts/" + name);
+    const source = await readFile(script, "utf8");
+    await writeFile(detail + "/scripts/" + name,
+      source.replace("@TARGET_MAJOR@", version.split(".")[0]), { mode: 0o755 });
   }
   await writeFile(
     detail + "/docker-compose.yml",

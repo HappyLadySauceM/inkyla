@@ -48,3 +48,11 @@ test("arm64 archives and swaps are isolated from amd64", () => {
   assert.throws(() => delivery({...pro, arch: "amd64"}, {}, manifest));
   assert.throws(() => delivery({...seed, arch: "arm"}, {}));
 });
+
+test("minimum product version follows the release major, launcher stays compatible", () => {
+  for (const major of [4, 5, 10]) {
+    const result = delivery({ version: "v" + major + ".1.0", edition: "free" }, {});
+    assert.equal(result.min_version, "v" + major + ".0.0");
+    assert.equal(result.min_launcher, 3);
+  }
+});

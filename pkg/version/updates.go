@@ -230,7 +230,7 @@ func (c *Checker) readOnce(ctx context.Context, endpoint string) ([]byte, int) {
 
 func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 	current := c.status.Current
-	if semver.Major(current.Version) != "v3" {
+	if !SupportedBuild(current.Version) {
 		return nil, "external"
 	}
 	if c.pro != nil {
@@ -264,7 +264,7 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 		return nil, "invalid_manifest"
 	}
 	target := latest.Tag
-	if !stableVersion.MatchString(target) || semver.Major(target) != "v3" {
+	if !stableVersion.MatchString(target) || semver.Major(target) != semver.Major(current.Version) {
 		return nil, "invalid_manifest"
 	}
 	base := releaseAssets + target + "/"
@@ -293,10 +293,16 @@ func validMigrations(items []Migration) bool {
 	return len(items) > 0
 }
 
+// SupportedBuild checks the minimum supported product generation independently of the launcher protocol.
+// SupportedBuild 将受支持的产品版本与启动器协议分开判断。
+func SupportedBuild(v string) bool {
+	return semver.Compare(semver.Major(v), "v3") >= 0
+}
+
 // CanAdvance allows only newer stable releases within the supported major version.
 // CanAdvance 只允许更新到同一主版本内更高的稳定版。
 func CanAdvance(current, target string) bool {
-	return semver.Major(current) == "v3" && semver.Major(target) == "v3" &&
+	return SupportedBuild(current) && semver.Major(target) == semver.Major(current) &&
 		stableVersion.MatchString(target) && semver.Compare(target, current) > 0
 }
 
@@ -309,7 +315,7 @@ func CanStage(current Info, target Target) bool {
 	if current.Version != target.Version {
 		return CanAdvance(current.Version, target.Version) && (current.Edition != "pro" || registeredProSource.Load() != nil)
 	}
-	return current.Edition == "free" && semver.Major(current.Version) == "v3" && stableVersion.MatchString(current.Version) && registeredProSource.Load() != nil
+	return current.Edition == "free" && SupportedBuild(current.Version) && stableVersion.MatchString(current.Version) && registeredProSource.Load() != nil
 }
 
 func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, string) {
@@ -322,8 +328,8 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		return nil, "invalid_signature"
 	}
 	var r Release
-	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || semver.Major(r.Version) != "v3" || (!pro && r.Version != target) ||
-		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != "v3" || r.MinLauncher < 1 ||
+	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || !SupportedBuild(r.Version) || (!pro && r.Version != target) ||
+		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != semver.Major(r.Version) || r.MinLauncher < 1 ||
 		r.Size <= 0 || r.Size >= 2<<30 || !digestPattern.MatchString(r.SHA256) ||
 		r.Runtime == "" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") || r.Platform != "linux/"+runtime.GOARCH {
 		return nil, "invalid_manifest"
@@ -337,7 +343,7 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		return nil, "invalid_manifest"
 	}
 	r.ManifestSHA256 = hex.EncodeToString(sum[:])
-	if semver.Major(current.Version) != "v3" {
+	if semver.Major(current.Version) != semver.Major(r.Version) {
 		return &r, "external"
 	}
 	if r.FromEdition != current.Edition || (current.Edition != "free" && current.Edition != "pro") ||

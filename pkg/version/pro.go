@@ -14,8 +14,6 @@ import (
 	"runtime"
 	"strings"
 	"time"
-
-	"golang.org/x/mod/semver"
 )
 
 // LicenseEndpoint and LicensePublicKey are build-time pins. Only unpinned builds use deployment settings.
@@ -198,7 +196,7 @@ func (c *Checker) SupportsProSwitch() bool {
 	s := c.Status()
 	return c.key != nil && c.client != nil && s.Combined && s.Current.Edition == "free" &&
 		(shortCommitPattern.MatchString(s.Current.Commit) || commitPattern.MatchString(s.Current.Commit)) &&
-		semver.Major(s.Current.Version) == "v3" && stableVersion.MatchString(s.Current.Version) &&
+		SupportedBuild(s.Current.Version) && stableVersion.MatchString(s.Current.Version) &&
 		runtime.GOOS == "linux" && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && os.Getenv("KNOWLEDGE_CORE_MANAGED") == "1"
 }
 
