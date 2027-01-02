@@ -473,3 +473,109 @@ func TestMajorUpdateBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestSignedMajorTransition(t *testing.T) {
+	key := updateTestKey(t)
+	source := &authorizedPackage{}
+	t.Setenv("KNOWLEDGE_CORE_MANAGED", "1")
+	t.Setenv("INKYLA_MAJOR_UPGRADE", "1")
+	for _, edition := range []string{"free", "pro"} {
+		for _, pair := range [][2]string{{"v3.2.1", "v4.0.1"}, {"v9.5.0", "v10.0.0"}} {
+			current, target := pair[0], pair[1]
+			r := editionRelease()
+			r.Edition, r.FromEdition = edition, edition
+			r.Version, r.MinVersion, r.UpgradeFrom = target, strings.Split(target, ".")[0]+".0.0", current
+			prefix := "knowledge-core-"
+			if edition == "pro" {
+				prefix = "inkyla-pro-"
+			}
+			r.Archive = prefix + target + "-linux-" + runtime.GOARCH + ".tar.gz"
+			c := NewChecker()
+			c.status.Current = Info{Version: current, Edition: edition}
+			c.status.Combined = true
+			check := func(r Release, want string) {
+				t.Helper()
+				source.sign(t, key, r)
+				if _, state := c.verify(source.raw, source.signature, target, edition == "pro"); state != want {
+					t.Fatalf("%s %s -> %s: %s want %s", edition, current, target, state, want)
+				}
+			}
+			want := "external"
+			if runtime.GOOS == "linux" && (runtime.GOARCH == "arm64" || runtime.GOARCH == "amd64") {
+				want = "available"
+			}
+			if !r.AllowsUpgrade(current) {
+				t.Fatal(pair)
+			}
+			check(r, want)
+			t.Setenv("INKYLA_MAJOR_UPGRADE", "")
+			check(r, "external")
+			c.launcher = true
+			check(r, want)
+			c.launcher = false
+			t.Setenv("INKYLA_MAJOR_UPGRADE", "1")
+			source.raw = append(source.raw, ' ')
+			if _, state := c.verify(source.raw, source.signature, target, edition == "pro"); state != "invalid_signature" {
+				t.Fatal(state)
+			}
+			bad := r
+			bad.UpgradeFrom = ""
+			bad.MinVersion = current
+			check(bad, "invalid_manifest")
+			bad.MinVersion = target
+			check(bad, "external")
+			bad = r
+			bad.UpgradeFrom = "v3.2.0"
+			if current == "v3.2.1" {
+				check(bad, "external")
+			} else {
+				check(bad, "invalid_manifest")
+			}
+			bad = r
+			bad.MinLauncher++
+			check(bad, "external")
+			bad = r
+			bad.FromEdition = "other"
+			check(bad, "invalid_manifest")
+		}
+	}
+	for _, pair := range [][2]string{{"v2.9.1", "v3.0.0"}, {"v4.0.0", "v6.0.0"}, {"v4.0.0", "v3.9.0"}, {"v4.0.0", "v5.0.0-rc.1"}, {"v4.0.0-rc.1", "v5.0.0"}, {"v4.0.0", "v05.0.0"}} {
+		if adjacentMajor(pair[0], pair[1]) {
+			t.Fatal(pair)
+		}
+	}
+}
+
+func TestBridgeRequiresExactImageAndBinding(t *testing.T) {
+	key := updateTestKey(t)
+	old := Version
+	Version = "v3.2.1"
+	t.Cleanup(func() { Version = old })
+	source := &authorizedPackage{}
+	if err := RegisterProSource(source); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { registeredProSource.Store(nil) })
+	r := editionRelease()
+	r.FromEdition = "pro"
+	r.RollbackCompatible = false
+	r.Version = Version
+	r.Archive = "inkyla-pro-" + Version + "-linux-" + runtime.GOARCH + ".tar.gz"
+	target := source.sign(t, key, r)
+	current := Info{Version: "v3.2.0", Edition: "pro"}
+	if got, err := BridgeTarget(t.Context(), current, r.Commit); runtime.GOOS == "linux" && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && (err != nil || got != target) {
+		t.Fatal(got, err)
+	}
+	if _, err := BridgeTarget(t.Context(), current, strings.Repeat("b", 40)); err == nil {
+		t.Fatal("wrong image accepted")
+	}
+	for _, other := range []Info{{Version: "v3.2.0", Edition: "free"}, {Version: "v3.1.0", Edition: "pro"}, {Version: "v4.0.0", Edition: "pro"}} {
+		if _, err := BridgeTarget(t.Context(), other, r.Commit); err == nil {
+			t.Fatal(other)
+		}
+	}
+	source.raw = append(source.raw, ' ')
+	if _, err := BridgeTarget(t.Context(), current, r.Commit); err == nil {
+		t.Fatal("modified bridge accepted")
+	}
+}

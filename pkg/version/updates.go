@@ -17,6 +17,7 @@ import (
 	"os"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -71,6 +72,7 @@ type Release struct {
 	Runtime      string    `json:"runtime"`
 	MinLauncher  int       `json:"min_launcher"`
 	MinVersion   string    `json:"min_version"`
+	UpgradeFrom  string    `json:"upgrade_from,omitempty"`
 	Archive      string    `json:"archive"`
 	Size         int64     `json:"size"`
 	SHA256       string    `json:"sha256"`
@@ -264,7 +266,7 @@ func (c *Checker) fetch(ctx context.Context) (*Release, string) {
 		return nil, "invalid_manifest"
 	}
 	target := latest.Tag
-	if !stableVersion.MatchString(target) || semver.Major(target) != semver.Major(current.Version) {
+	if !stableVersion.MatchString(target) || !SupportedBuild(target) {
 		return nil, "invalid_manifest"
 	}
 	base := releaseAssets + target + "/"
@@ -306,6 +308,31 @@ func CanAdvance(current, target string) bool {
 		stableVersion.MatchString(target) && semver.Compare(target, current) > 0
 }
 
+// adjacentMajor only identifies candidates. Installation requires an explicit signed source version.
+// adjacentMajor 仅识别候选版本，安装仍需签名清单明确指定来源版本。
+func adjacentMajor(current, target string) bool {
+	if !SupportedBuild(current) || !stableVersion.MatchString(current) || !stableVersion.MatchString(target) || !semver.IsValid(target) {
+		return false
+	}
+	major, err := strconv.ParseUint(semver.Major(current)[1:], 10, 32)
+	return err == nil && semver.Major(target) == "v"+strconv.FormatUint(major+1, 10)
+}
+
+// AllowsUpgrade binds an adjacent major transition to a single tested source release.
+// AllowsUpgrade 将相邻主版本升级限定到经过测试的确切来源版本。
+func (r Release) AllowsUpgrade(current string) bool {
+	return CanAdvance(current, r.Version) || (adjacentMajor(current, r.Version) && r.UpgradeFrom == current && r.validMinimum())
+}
+
+func (r Release) validMinimum() bool {
+	if r.UpgradeFrom == "" {
+		return semver.Major(r.MinVersion) == semver.Major(r.Version)
+	}
+	// The same-major floor remains readable by older clients. Only a separate signed exact source authorizes a major jump.
+	// 同主版本最低版本保留旧客户端兼容性，只有另行签名指定的确切来源才能跨主版本。
+	return r.MinVersion == semver.Major(r.Version)+".0.0" && adjacentMajor(r.UpgradeFrom, r.Version) && r.FromEdition == r.Edition
+}
+
 // CanStage checks the active build before the launcher records a job. The signed manifest remains mandatory.
 // CanStage 在启动器记录任务前核对正在运行的版本，后续仍须独立验证签名清单。
 func CanStage(current Info, target Target) bool {
@@ -313,7 +340,7 @@ func CanStage(current Info, target Target) bool {
 		return false
 	}
 	if current.Version != target.Version {
-		return CanAdvance(current.Version, target.Version) && (current.Edition != "pro" || registeredProSource.Load() != nil)
+		return (CanAdvance(current.Version, target.Version) || adjacentMajor(current.Version, target.Version)) && (current.Edition != "pro" || registeredProSource.Load() != nil)
 	}
 	return current.Edition == "free" && SupportedBuild(current.Version) && stableVersion.MatchString(current.Version) && registeredProSource.Load() != nil
 }
@@ -329,7 +356,7 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 	}
 	var r Release
 	if json.Unmarshal(raw, &r) != nil || r.SourceBranch != "main" || !stableVersion.MatchString(r.Version) || !SupportedBuild(r.Version) || (!pro && r.Version != target) ||
-		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || semver.Major(r.MinVersion) != semver.Major(r.Version) || r.MinLauncher < 1 ||
+		!commitPattern.MatchString(r.Commit) || r.PublishedAt.IsZero() || !stableVersion.MatchString(r.MinVersion) || !r.validMinimum() || r.MinLauncher < 1 ||
 		r.Size <= 0 || r.Size >= 2<<30 || !digestPattern.MatchString(r.SHA256) ||
 		r.Runtime == "" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") || r.Platform != "linux/"+runtime.GOARCH {
 		return nil, "invalid_manifest"
@@ -343,7 +370,8 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		return nil, "invalid_manifest"
 	}
 	r.ManifestSHA256 = hex.EncodeToString(sum[:])
-	if semver.Major(current.Version) != semver.Major(r.Version) {
+	if semver.Major(current.Version) != semver.Major(r.Version) && (!r.AllowsUpgrade(current.Version) ||
+		(!c.launcher && (os.Getenv("KNOWLEDGE_CORE_MANAGED") != "1" || os.Getenv("INKYLA_MAJOR_UPGRADE") != "1"))) {
 		return &r, "external"
 	}
 	if r.FromEdition != current.Edition || (current.Edition != "free" && current.Edition != "pro") ||
@@ -364,11 +392,11 @@ func (c *Checker) verify(raw, data []byte, target string, pro bool) (*Release, s
 		}
 	} else if semver.Compare(r.Version, current.Version) <= 0 {
 		return &r, "current"
-	} else if !CanAdvance(current.Version, r.Version) {
+	} else if !r.AllowsUpgrade(current.Version) {
 		return &r, "external"
 	}
 	if !c.status.Combined || runtime.GOOS+"/"+runtime.GOARCH != r.Platform || r.Runtime != "node24-musl" ||
-		r.MinLauncher != 3 || semver.Compare(current.Version, r.MinVersion) < 0 {
+		r.MinLauncher != 3 || (semver.Major(current.Version) == semver.Major(r.Version) && semver.Compare(current.Version, r.MinVersion) < 0) {
 		return &r, "external"
 	}
 	return &r, "available"

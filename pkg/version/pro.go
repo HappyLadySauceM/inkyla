@@ -103,6 +103,7 @@ func (p *ProClient) post(ctx context.Context, path string, payload any, secret, 
 }
 
 type proRequest struct {
+	Bridge     string `json:"bridge,omitempty"`
 	Product    string `json:"product"`
 	ID         string `json:"license_id"`
 	Instance   string `json:"instance_id"`
@@ -129,6 +130,8 @@ func (p *ProClient) read(ctx context.Context, current Info, target *Target) (*ht
 	}
 	if current.Edition == "free" {
 		req.Version = current.Version
+	} else if current.Edition == "pro" && BridgeImage(current.Version, Version) {
+		req.Bridge = Version
 	}
 	if target != nil {
 		path = "/v2/pro/download"
