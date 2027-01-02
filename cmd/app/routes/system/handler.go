@@ -138,8 +138,16 @@ func showUpdates(c *gin.Context, status version.UpdateStatus) {
 	common.Success(c, v1.UpdateStatusResponse{
 		Current: v1.VersionResponse(status.Current), State: status.State, Checking: status.Checking,
 		CheckedAt: status.CheckedAt, VerifiedAt: status.VerifiedAt, Managed: status.Managed,
-		Latest: releaseResponse(status.Latest), Jobs: common.MapSlice(status.Jobs, jobResponse), Combined: status.Combined,
+		Latest: installedReleaseResponse(status.Latest, status.Current.Version), Jobs: common.MapSlice(status.Jobs, jobResponse), Combined: status.Combined,
 	})
+}
+
+func installedReleaseResponse(v *version.Release, current string) *v1.ReleaseResponse {
+	out := releaseResponse(v)
+	if out != nil && v.UpgradeFrom != "" && v.UpgradeFrom == current && v.AllowsUpgrade(current) {
+		out.MinVersion = current
+	}
+	return out
 }
 
 func releaseResponse(v *version.Release) *v1.ReleaseResponse {

@@ -115,3 +115,12 @@ func TestVersionAndReleaseEditions(t *testing.T) {
 		t.Fatal("missing signed edition pair")
 	}
 }
+
+func TestUpgradeSourceDisplayedForExactBridgeOnly(t *testing.T) {
+	r := &version.Release{FromEdition: "pro", Edition: "pro", Version: "v4.0.1", MinVersion: "v4.0.0", UpgradeFrom: "v3.2.1"}
+	for current, want := range map[string]string{"v3.2.1": "v3.2.1", "v3.2.0": "v4.0.0", "v4.0.0": "v4.0.0"} {
+		if got := installedReleaseResponse(r, current); got.MinVersion != want || r.MinVersion != "v4.0.0" {
+			t.Fatal(current, got)
+		}
+	}
+}
