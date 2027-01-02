@@ -177,6 +177,12 @@ func (j *journal) needsPanelImage(target string) bool {
 func (m *manager) startInstalled(ctx context.Context) error {
 	target := os.Getenv("KNOWLEDGE_CORE_PANEL_IMAGE")
 	old := updatesDir + "/" + m.Current
+	if version.BridgeImage(m.Build.Version, version.Version) && m.needsPanelImage(version.Version) {
+		target = version.Version
+		if m.Build.Edition == "pro" {
+			return m.startProBridge(ctx, old)
+		}
+	}
 	if m.needsPanelImage(target) {
 		image, err := readBuild(seedDir)
 		if err != nil || image.Version != target {
@@ -473,4 +479,35 @@ func (m *manager) checkConfig() error {
 		return errors.New("storage configuration changed")
 	}
 	return nil
+}
+
+// startProBridge installs the image-matched private build through the normal backup and recovery path.
+// startProBridge 经标准备份与恢复流程安装与镜像对应的私有构建。
+func (m *manager) startProBridge(ctx context.Context, old string) error {
+	seed, err := readBuild(seedDir)
+	if err != nil || seed.Edition != "free" || seed.Version != version.Version {
+		return errors.New("invalid maintenance image")
+	}
+	prepare, cancel := context.WithTimeout(ctx, 20*time.Minute)
+	defer cancel()
+	target, err := version.BridgeTarget(prepare, m.Build.info(), seed.Commit)
+	if err == nil {
+		if err = m.begin("1panel", target); err != nil {
+			return err
+		}
+		var compatible bool
+		compatible, err = prepareRelease(prepare, old, m.Jobs[0], m.gate.report)
+		if err == nil {
+			err = m.precheck(ctx)
+		}
+		if err == nil {
+			return m.upgrade(ctx, compatible)
+		}
+		if saveErr := m.phase("failed"); saveErr != nil {
+			return saveErr
+		}
+	}
+	log.Printf("maintenance package unavailable, retaining installed build: %v", err)
+	_, err = m.start(ctx, old, false)
+	return err
 }

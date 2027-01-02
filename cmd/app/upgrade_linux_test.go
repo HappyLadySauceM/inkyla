@@ -310,3 +310,26 @@ func TestManagedStorageCombinations(t *testing.T) {
 		}
 	}
 }
+
+func TestMajorUpgradeRecoveryBoundary(t *testing.T) {
+	active := buildInfo{Version: "v3.2.1", Edition: "free"}
+	next := buildInfo{Version: "v4.0.1", Edition: "free"}
+	job := version.Job{Actor: "admin", From: active.Version, Target: version.Target{Version: next.Version, ManifestSHA256: strings.Repeat("a", 64)}}
+	if !validCandidate(active, next, job) {
+		t.Fatal("cannot recover a staged major transition")
+	}
+	job.Actor = "1panel"
+	if validCandidate(active, next, job) {
+		t.Fatal("panel bypassed the signed upgrade path")
+	}
+	job.Actor = "admin"
+	next.Edition = "pro"
+	if validCandidate(active, next, job) {
+		t.Fatal("mixed edition and major upgrade")
+	}
+	next.Edition = "free"
+	job.ManifestSHA256 = ""
+	if validCandidate(active, next, job) {
+		t.Fatal("missing manifest digest")
+	}
+}

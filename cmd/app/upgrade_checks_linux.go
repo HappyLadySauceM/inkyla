@@ -96,7 +96,8 @@ func validCandidate(active, next buildInfo, job version.Job) bool {
 	if version.CanAdvance(active.Version, next.Version) {
 		return active.Edition == next.Edition
 	}
-	return active.Version == next.Version && next.Edition == "pro" && job.Actor != "1panel" && version.CanStage(active.info(), job.Target)
+	return job.Actor != "1panel" && version.CanStage(active.info(), job.Target) &&
+		((active.Version == next.Version && next.Edition == "pro") || (active.Version != next.Version && active.Edition == next.Edition))
 }
 
 func (m *manager) verify(ctx context.Context, compatible bool) error {

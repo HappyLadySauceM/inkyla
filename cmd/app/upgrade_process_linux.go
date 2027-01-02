@@ -24,7 +24,7 @@ func (m *manager) api(ctx context.Context, dir string, args ...string) *exec.Cmd
 	asUser(cmd, 10001)
 	cmd.Env = append(os.Environ(), "KNOWLEDGE_CORE_COMBINED=1", "KNOWLEDGE_CORE_CANDIDATE=0", "KNOWLEDGE_CORE_MANAGED=0")
 	if m.supported() {
-		cmd.Env = append(cmd.Env, "KNOWLEDGE_CORE_MANAGED=1")
+		cmd.Env = append(cmd.Env, "KNOWLEDGE_CORE_MANAGED=1", "INKYLA_MAJOR_UPGRADE=1")
 	}
 	return cmd
 }

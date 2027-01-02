@@ -296,7 +296,7 @@ func validateRelease(old, dir string, active buildInfo, r *version.Release) erro
 		if active.Commit != build.Commit || !version.SupportedBuild(active.Version) || active.Edition != "free" || build.Edition != "pro" || !r.RollbackCompatible {
 			return errors.New("invalid edition transition")
 		}
-	} else if !version.CanAdvance(active.Version, build.Version) || active.Edition != build.Edition {
+	} else if !r.AllowsUpgrade(active.Version) || active.Edition != build.Edition {
 		return errors.New("unsupported release transition")
 	}
 	if err := checkInventory(old, dir, "sqlite", r.Migrations.SQLite, swap); err != nil {
